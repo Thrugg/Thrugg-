@@ -9,10 +9,12 @@ const DEF = () => ({
   theme: 'auto',            // 'auto' (night after sunset) | 'day' | 'night'
   name: '',                 // printed in the passport
   mine: {},                 // spot id → 'must' | 'want'
+  fav: {},                  // spot id → date it was hearted (the Favourites tab)
+  hidden: {},               // spot id → date it was hidden ("not for us": gone from the map, lists and suggestions)
   visits: {},               // spot id → { at, how: 'geo'|'exif'|'self', d (m), acc (m), duo, photo }
   notes: {},                // spot id → text
   trip: null,               // { start, end, base: { n, lat, lon }, days: { 'YYYY-MM-DD': { t, note, stops: [ids] } } }
-  ui: { tab: 'map', cats: [], xmas: true, mineOnly: false, todo: false, threeD: true }   // stays on the device
+  ui: { tab: 'map', cats: [], xmas: true, mineOnly: false, favOnly: false, todo: false, threeD: true }   // stays on the device
 });
 
 export let S = DEF();
@@ -22,7 +24,7 @@ export function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const x = JSON.parse(raw);
-      if (x && x.v === 1) { const d = DEF(); S = { ...d, ...x, mine: x.mine || {}, visits: x.visits || {}, notes: x.notes || {}, ui: { ...d.ui, ...(x.ui || {}) } }; fresh = false; }
+      if (x && x.v === 1) { const d = DEF(); S = { ...d, ...x, mine: x.mine || {}, fav: x.fav || {}, hidden: x.hidden || {}, visits: x.visits || {}, notes: x.notes || {}, ui: { ...d.ui, ...(x.ui || {}) } }; fresh = false; }
     } else { S = DEF(); fresh = true; }
   } catch (e) { S = DEF(); }
   return S;

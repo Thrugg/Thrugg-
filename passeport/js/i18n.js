@@ -1,6 +1,7 @@
 /* Passeport — French and English. {name} is replaced; [one|many] picks a form from n.
    The interface is in both languages; the guide's own descriptions are in English for now. */
 const EN = {
+  'tab.fav': 'Favourites', 'chip.fav': 'Favourites', 'fav.btn': 'Favourite', 'fav.add': 'Add to favourites', 'fav.remove': 'Remove from favourites', 'fav.added': 'Added to your favourites.', 'fav.removed': 'Removed from your favourites.', 'fav.sub': '[{n} favourite place|{n} favourite places], newest first.', 'fav.emptyH': 'No favourites yet', 'fav.empty': 'Tap ♡ Favourite on any place to keep it here, on its own heart tab.', 'hide.btn': 'Not for us', 'hide.h': 'Hide {n}?', 'hide.p': 'It disappears from the map, the lists, search and suggestions. You can bring it back at the bottom of the Favourites tab.', 'hide.yes': 'Hide it', 'hide.done': 'Hidden. Bring it back from the Favourites tab.', 'hide.list': '[{n} hidden place|{n} hidden places]', 'hide.undo': 'Bring back', 'hide.back': 'Back in the guide.', 
   'tab.map': 'Map', 'tab.lists': 'Lists', 'tab.passport': 'Passport', 'tab.plan': 'Trip', 'tab.settings': 'Settings',
   'a.close': 'Close', 'a.cancel': 'Cancel', 'a.save': 'Save', 'a.edit': 'Edit', 'a.back': 'Back', 'a.search': 'Search', 'a.share': 'Share', 'a.up': 'Move up', 'a.remove': 'Remove',
   'a.validate': 'Validate my visit', 'a.myStamp': 'My stamp', 'a.mine': 'My list', 'a.go': 'Go', 'a.plan': 'Trip', 'a.postcard': 'Postcard', 'a.seePlace': 'See the place',
@@ -72,6 +73,7 @@ const EN = {
 };
 
 const FR = {
+  'tab.fav': 'Favoris', 'chip.fav': 'Favoris', 'fav.btn': 'Favori', 'fav.add': 'Ajouter aux favoris', 'fav.remove': 'Retirer des favoris', 'fav.added': 'Ajouté à vos favoris.', 'fav.removed': 'Retiré de vos favoris.', 'fav.sub': '[{n} lieu favori|{n} lieux favoris], du plus récent au plus ancien.', 'fav.emptyH': 'Pas encore de favoris', 'fav.empty': 'Touchez ♡ Favori sur un lieu pour le garder ici, dans son propre onglet.', 'hide.btn': 'Pas pour nous', 'hide.h': 'Masquer {n} ?', 'hide.p': 'Il disparaît de la carte, des listes, de la recherche et des suggestions. Vous pouvez le faire revenir en bas de l’onglet Favoris.', 'hide.yes': 'Le masquer', 'hide.done': 'Masqué. Vous pouvez le faire revenir depuis l’onglet Favoris.', 'hide.list': '[{n} lieu masqué|{n} lieux masqués]', 'hide.undo': 'Faire revenir', 'hide.back': 'De retour dans le guide.', 
   'tab.map': 'Carte', 'tab.lists': 'Listes', 'tab.passport': 'Passeport', 'tab.plan': 'Séjour', 'tab.settings': 'Réglages',
   'a.close': 'Fermer', 'a.cancel': 'Annuler', 'a.save': 'Enregistrer', 'a.edit': 'Modifier', 'a.back': 'Retour', 'a.search': 'Rechercher', 'a.share': 'Partager', 'a.up': 'Monter', 'a.remove': 'Retirer',
   'a.validate': 'Valider ma visite', 'a.myStamp': 'Mon tampon', 'a.mine': 'Ma liste', 'a.go': 'Y aller', 'a.plan': 'Séjour', 'a.postcard': 'Carte postale', 'a.seePlace': 'Voir le lieu',

@@ -17,6 +17,9 @@ export const A = {
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches
 };
 
+/* every place except the ones hidden as "not for us" (visits, stamps and badges still count all of them) */
+export const shown = () => A.data.spots.filter(s => !S.hidden[s.id]);
+
 export function index(data) {
   A.data = data;
   for (const s of data.spots) s.en = s.n;

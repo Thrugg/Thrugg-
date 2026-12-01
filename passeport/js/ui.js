@@ -2,7 +2,7 @@
    the photo validation and sharing in flows.js. Every button carries data-act; one listener dispatches them. */
 import { S, save, saveUi } from './store.js';
 import { t, setLang } from './i18n.js';
-import { A, $, esc, today, fmtTime, fmtDay, fmtDist, catName, catColor, icon, stars, photo, credit, toast, dialog, closeDialog, shellText, localize } from './app.js';
+import { A, $, esc, today, fmtTime, fmtDay, fmtDist, catName, catColor, icon, stars, photo, credit, toast, dialog, closeDialog, shellText, localize, shown} from './app.js';
 import { closedOn, eventsOn, eventSpots, suggest, search, parksFor, hav } from './rules.js';
 import { sunTimes, isNight, nextSparkle, sparklingNow, paris } from './sky.js';
 import { stampSVG, INK_FILTER } from './stamp.js';
@@ -34,7 +34,7 @@ const shortName = n => {
 };
 function visibleSpots() {
   const cats = S.ui.cats || [], list = S.ui.list && A.listSet[S.ui.list];
-  return A.data.spots.filter(s => (!cats.length || cats.includes(s.c)) && (!S.ui.mineOnly || S.mine[s.id]) && (!S.ui.todo || !S.visits[s.id]) && (!list || list.has(s.id)));
+  return shown().filter(s => (!cats.length || cats.includes(s.c)) && (!S.ui.mineOnly || S.mine[s.id]) && (!S.ui.favOnly || S.fav[s.id]) && (!S.ui.todo || !S.visits[s.id]) && (!list || list.has(s.id)));
 }
 export function refreshMap() {
   if (!mapReady) return;
@@ -48,7 +48,7 @@ export function refreshMap() {
 function renderChips() {
   const cats = S.ui.cats || [];
   const special = [
-    ['mine', '★', t('chip.mine'), S.ui.mineOnly], ['todo', '○', t('chip.todo'), S.ui.todo], ['xmas', '❄', t('chip.xmas'), S.ui.xmas]
+    ['fav', '♥', t('chip.fav'), S.ui.favOnly], ['mine', '★', t('chip.mine'), S.ui.mineOnly], ['todo', '○', t('chip.todo'), S.ui.todo], ['xmas', '❄', t('chip.xmas'), S.ui.xmas]
   ].map(([k, g, l, on]) => `<button class="chip sp${on ? ' on' : ''}" data-act="chip-${k}" aria-pressed="${on}"><b>${g}</b>${esc(l)}</button>`).join('');
   const list = S.ui.list ? `<button class="chip on list" data-act="chip-list">${esc(listName(S.ui.list))} ✕</button>` : '';
   const all = `<button class="chip${cats.length ? '' : ' on'}" data-act="chip-all" aria-pressed="${!cats.length}">${esc(t('chip.all'))}</button>`;
@@ -91,7 +91,7 @@ export function renderNow() {
   const mins = sp ? Math.round((sp - now) / 6e4) : null;
   const live = eventsOn(A.data.events, day).filter(e => !['Closure', 'Practical', 'Exhibition', 'Free day'].includes(e.t));
   const ctx = { day, night, pos: A.pos || (mapCenter ? { lat: mapCenter.lat, lon: mapCenter.lng } : null), mine: S.mine, visits: S.visits, live: eventSpots(A.data.events, day), rain: A.weather && A.weather.rain };
-  const sug = suggest(A.data.spots, ctx, 8);
+  const sug = suggest(shown(), ctx, 8);
   const w = A.weather;
   $('#sheetBody').innerHTML = `<div class="now">
     <div class="now-head"><div><div class="k">${esc(t('now.where'))} · ${esc(fmtDay(day))}</div><h2>${esc(greeting(night, p))}</h2></div>
@@ -158,10 +158,12 @@ export async function renderSpot() {
     <div class="actions">
       ${v ? `<button class="btn gold" data-act="stamp" data-id="${s.id}">${stampSVG(s, v, { color: catColor(s.c), lang: S.lang, size: 26 })}${esc(t('a.myStamp'))}</button>`
         : `<button class="btn gold" data-act="validate" data-id="${s.id}"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>${esc(t('a.validate'))}</button>`}
+      <button class="btn heart${S.fav[s.id] ? ' on' : ''}" data-act="fav" data-id="${s.id}" aria-pressed="${!!S.fav[s.id]}" aria-label="${esc(t(S.fav[s.id] ? 'fav.remove' : 'fav.add'))}">${S.fav[s.id] ? '♥' : '♡'} ${esc(t('fav.btn'))}</button>
       <button class="btn${mine ? ' on' : ''}" data-act="mine" data-id="${s.id}" aria-pressed="${!!mine}">${mine === 'must' ? '★ ' + esc(t('mine.must')) : mine === 'want' ? '♡ ' + esc(t('mine.want')) : '☆ ' + esc(t('a.mine'))}</button>
       <button class="btn" data-act="go" data-id="${s.id}">➤ ${esc(t('a.go'))}</button>
       <button class="btn" data-act="addday" data-id="${s.id}">＋ ${esc(t('a.plan'))}</button>
       <button class="btn icon" data-act="share-spot" data-id="${s.id}" aria-label="${esc(t('a.share'))}">⤴</button>
+      <button class="btn ghost hide" data-act="hide" data-id="${s.id}">⊘ ${esc(t('hide.btn'))}</button>
     </div>
     <section><h3>${esc(t('s.why'))}</h3><p>${esc(s.why)}</p></section>
     ${s.shot ? `<section class="shot"><h3>${esc(t('s.shot'))}</h3><p>${esc(s.shot)}</p></section>` : ''}
@@ -180,16 +182,17 @@ function openSearch() {
   const d = dialog(`<div class="search"><div class="sbar"><input id="q" type="search" placeholder="${esc(t('search.ph'))}" autocomplete="off" enterkeyhint="search"><button class="round" data-act="dlg-close" aria-label="${esc(t('a.close'))}">✕</button></div><ul id="qres" class="res"></ul></div>`, 'top');
   const q = d.querySelector('#q'), res = d.querySelector('#qres');
   const draw = () => {
-    const r = q.value.trim() ? search(A.data.spots, q.value, catName, 30) : A.data.spots.filter(s => s.i >= 5);
+    const r = q.value.trim() ? search(shown(), q.value, catName, 30) : shown().filter(s => s.i >= 5);
     res.innerHTML = r.map(s => `<li><button data-act="open" data-id="${s.id}">${photo(s, 's', 'th')}<span><b>${esc(s.n)}</b><small>${esc(catName(s.c))}${s.a ? ' · ' + esc(s.a) : ''}</small></span>${stars(s.i)}</button></li>`).join('') || `<li class="muted pad">${esc(t('search.none'))}</li>`;
   };
   q.addEventListener('input', draw); draw(); setTimeout(() => q.focus(), 50);
 }
 
 /* ---------- tabs ---------- */
-const TABS = [['map', 'M12 2 3 6v16l9-4 9 4V6zM12 4.2v13.6L5 21V7.2zm2 13.6V4.2L19 7.2V21z'], ['lists', 'M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z'], ['passport', 'M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6zm6 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM8 18v1.5h8V18z'], ['plan', 'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5z'], ['settings', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.6 2.2-1.9-.4a7 7 0 0 0-.8-1.9l1.1-1.6-1.9-1.9-1.6 1.1a7 7 0 0 0-1.9-.8L13.2 2h-2.4l-.4 1.9a7 7 0 0 0-1.9.8L6.9 3.6 5 5.5l1.1 1.6a7 7 0 0 0-.8 1.9l-1.9.4v2.4l1.9.4c.2.7.4 1.3.8 1.9L5 15.7l1.9 1.9 1.6-1.1c.6.4 1.2.6 1.9.8l.4 1.9h2.4l.4-1.9a7 7 0 0 0 1.9-.8l1.6 1.1 1.9-1.9-1.1-1.6c.4-.6.6-1.2.8-1.9l1.9-.4z']];
+const favCount = () => Object.keys(S.fav).filter(id => A.spot.has(id) && !S.hidden[id]).length;
+const TABS = [['map', 'M12 2 3 6v16l9-4 9 4V6zM12 4.2v13.6L5 21V7.2zm2 13.6V4.2L19 7.2V21z'], ['lists', 'M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z'], ['fav', 'M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z'], ['passport', 'M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6zm6 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM8 18v1.5h8V18z'], ['plan', 'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5z'], ['settings', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.6 2.2-1.9-.4a7 7 0 0 0-.8-1.9l1.1-1.6-1.9-1.9-1.6 1.1a7 7 0 0 0-1.9-.8L13.2 2h-2.4l-.4 1.9a7 7 0 0 0-1.9.8L6.9 3.6 5 5.5l1.1 1.6a7 7 0 0 0-.8 1.9l-1.9.4v2.4l1.9.4c.2.7.4 1.3.8 1.9L5 15.7l1.9 1.9 1.6-1.1c.6.4 1.2.6 1.9.8l.4 1.9h2.4l.4-1.9a7 7 0 0 0 1.9-.8l1.6 1.1 1.9-1.9-1.1-1.6c.4-.6.6-1.2.8-1.9l1.9-.4z']];
 export function renderTabs() {
-  $('#tabs').innerHTML = TABS.map(([k, d]) => `<button data-act="tab" data-tab="${k}" class="${S.ui.tab === k ? 'on' : ''}" aria-current="${S.ui.tab === k ? 'page' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${esc(t('tab.' + k))}</span>${k === 'passport' && Object.keys(S.visits).length ? `<i>${Object.keys(S.visits).length}</i>` : ''}</button>`).join('');
+  $('#tabs').innerHTML = TABS.map(([k, d]) => `<button data-act="tab" data-tab="${k}" class="${S.ui.tab === k ? 'on' : ''}" aria-current="${S.ui.tab === k ? 'page' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${esc(t('tab.' + k))}</span>${k === 'passport' && Object.keys(S.visits).length ? `<i>${Object.keys(S.visits).length}</i>` : ''}${k === 'fav' && favCount() ? `<i>${favCount()}</i>` : ''}</button>`).join('');
   document.body.dataset.tab = S.ui.tab;
 }
 export function goTab(k) {
@@ -214,11 +217,19 @@ async function onClick(e) {
     if (k === 'all') S.ui.cats = [];
     else if (k === 'cat') { const c = b.dataset.c, cs = new Set(S.ui.cats || []); cs.has(c) ? cs.delete(c) : cs.add(c); S.ui.cats = [...cs]; }
     else if (k === 'mine') S.ui.mineOnly = !S.ui.mineOnly;
+    else if (k === 'fav') S.ui.favOnly = !S.ui.favOnly;
     else if (k === 'todo') S.ui.todo = !S.ui.todo;
     else if (k === 'xmas') S.ui.xmas = !S.ui.xmas;
     else if (k === 'list') S.ui.list = null;
     saveUi(); renderChips(); refreshMap(); if (!A.selected) renderNow(); return;
   }
+  if (act === 'fav') { if (S.fav[id]) delete S.fav[id]; else S.fav[id] = new Date().toISOString(); save(); renderSpot(); renderTabs(); if (S.ui.favOnly) refreshMap(); toast(t(S.fav[id] ? 'fav.added' : 'fav.removed')); return; }
+  if (act === 'hide') {
+    const s = A.spot.get(id);
+    dialog(`<div class="pad"><h2>${esc(t('hide.h', { n: s.n }))}</h2><p class="muted">${esc(t('hide.p'))}</p><div class="stack"><button class="btn wide danger" data-act="hide-yes" data-id="${id}">⊘ ${esc(t('hide.yes'))}</button><button class="btn ghost wide" data-act="dlg-close">${esc(t('a.cancel'))}</button></div></div>`);
+    return;
+  }
+  if (act === 'hide-yes') { S.hidden[id] = new Date().toISOString(); delete S.fav[id]; delete S.mine[id]; save(); closeDialog(); closeSpot(); refreshMap(); renderTabs(); toast(t('hide.done'), 3500); return; }
   if (act === 'mine') { const cur = S.mine[id]; if (!cur) S.mine[id] = 'want'; else if (cur === 'want') S.mine[id] = 'must'; else delete S.mine[id]; save(); renderSpot(); toast(t(S.mine[id] ? 'mine.set.' + S.mine[id] : 'mine.removed')); return; }
   if (act === 'go') {
     const s = A.spot.get(id), p = parksFor(s, A.pk)[0], dest = p || s, n = nav(dest.lat, dest.lon);
