@@ -1741,5 +1741,117 @@
   "how": "OSM: Parc Astérix, La Grèce antique, Neufmoulin, Plailly, Senlis, Oise, Hauts-de-France, France métropolitaine, 601",
   "osm": "way/19627882",
   "wikidata": "Q377592"
+ },
+ "Madonna": {
+  "lat": 48.875035,
+  "lon": 2.341242,
+  "how": "OSM: Madonna, 52, Rue La Fayette, Quartier du Faubourg-Montmartre, Paris 9e Arrondissement, Paris, Île-de-France, F",
+  "osm": "node/971476150",
+  "wikidata": ""
+ },
+ "Rori": {
+  "lat": 48.867761,
+  "lon": 2.378063,
+  "how": "OSM: RORI, 96, Rue Jean-Pierre Timbaud, Quartier de la Folie-Méricourt, Paris 11e Arrondissement, Paris, Île-de-Fra",
+  "osm": "node/3957247427",
+  "wikidata": ""
+ },
+ "Club Marigny": {
+  "lat": 48.868635,
+  "lon": 2.313579,
+  "how": "OSM: Club Marigny, 10 bis, Avenue des Champs-Élysées, Quartier des Champs-Élysées, Paris 8e Arrondissement, Paris, ",
+  "osm": "node/11160610511",
+  "wikidata": ""
+ },
+ "Perruche": {
+  "lat": 48.873999,
+  "lon": 2.327234,
+  "how": "OSM: Perruche, Rue du Havre, Quartier de la Chaussée-d'Antin, Paris 9e Arrondissement, Paris, Île-de-France, France",
+  "osm": "node/6767966789",
+  "wikidata": ""
+ },
+ "Les Jardins du Presbourg": {
+  "lat": 48.874161,
+  "lon": 2.292677,
+  "how": "OSM: Les jardins de Presbourg, 3, Avenue de la Grande Armée, Chaillot, Paris 16e Arrondissement, Paris, Île-de-Fran",
+  "osm": "node/9778393918",
+  "wikidata": ""
+ },
+ "Maxim's": {
+  "lat": 48.867315,
+  "lon": 2.322225,
+  "how": "OSM: Maxim's, Rue Royale, Quartier de la Madeleine, Paris 8e Arrondissement, Paris, Île-de-France, France métropoli",
+  "osm": "node/2271678887",
+  "wikidata": "Q1235554"
+ },
+ "Brach Paris (restaurant & rooftop)": {
+  "lat": 48.861286,
+  "lon": 2.274795,
+  "how": "OSM: Brach Paris, Rue Jean Richepin, Quartier de la Muette, Paris 16e Arrondissement, Paris, Île-de-France, France ",
+  "osm": "node/6072578512",
+  "wikidata": "Q111877118"
+ },
+ "Chimère": {
+  "lat": 48.86989,
+  "lon": 2.335508,
+  "how": "OSM: Chimère, 22, Rue du Quatre Septembre, Gaillon, Paris 2e Arrondissement, Paris, Île-de-France, France métropoli",
+  "osm": "node/12852941924",
+  "wikidata": ""
+ },
+ "L'Eldorado": {
+  "lat": 48.885072,
+  "lon": 2.325082,
+  "how": "OSM: Hôtel Eldorado, Rue des Dames, Quartier des Batignolles, Paris 17e Arrondissement, Paris, Île-de-France, Franc",
+  "osm": "node/3438437287",
+  "wikidata": ""
+ },
+ "Brasserie Mollard": {
+  "lat": 48.875321,
+  "lon": 2.32593,
+  "how": "OSM: Brasserie Mollard, Rue Saint-Lazare, Quartier de l'Europe, Paris 8e Arrondissement, Paris, Île-de-France, Fran",
+  "osm": "node/817244406",
+  "wikidata": "Q2924015"
+ },
+ "Andia": {
+  "lat": 48.858151,
+  "lon": 2.272295,
+  "how": "OSM: Andia, 19, Chaussée de la Muette, Quartier de la Muette, Paris 16e Arrondissement, Paris, Île-de-France, Franc",
+  "osm": "node/13248765110",
+  "wikidata": ""
+ },
+ "Bar Vendôme (Ritz Paris)": {
+  "lat": 48.867969,
+  "lon": 2.328845,
+  "how": "OSM: Le Ritz, Place Vendôme, Quartier Vendôme, Paris 1er Arrondissement, Paris, Île-de-France, France métropolitain",
+  "osm": "node/5755624024",
+  "wikidata": "Q656054"
+ },
+ "La Grande Cascade": {
+  "lat": 48.863424,
+  "lon": 2.241062,
+  "how": "OSM: La Grande Cascade, Paris, Île-de-France, France métropolitaine, 75016, France",
+  "osm": "node/4323046229",
+  "wikidata": ""
+ },
+ "Mun": {
+  "lat": 48.870465,
+  "lon": 2.306715,
+  "how": "OSM: Mun, Galerie Élysées - La Boétie, Quartier du Faubourg-du-Roule, Paris 8e Arrondissement, Paris, Île-de-France",
+  "osm": "node/9924914117",
+  "wikidata": ""
+ },
+ "Le Meurice (Le Dalí, Restaurant Le Meurice, Bar 228)": {
+  "lat": 48.865136,
+  "lon": 2.328266,
+  "how": "OSM: Le Meurice Alain Ducasse, 228, Rue de Rivoli, Quartier Vendôme, Paris 1er Arrondissement, Paris, Île-de-France",
+  "osm": "node/5029945222",
+  "wikidata": "Q125703075"
+ },
+ "Maceo": {
+  "lat": 48.866404,
+  "lon": 2.33806,
+  "how": "manual: OpenStreetMap spells it Macéo (15 rue des Petits-Champs)",
+  "osm": "",
+  "wikidata": ""
  }
 }

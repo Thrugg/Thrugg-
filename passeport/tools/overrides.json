@@ -74,5 +74,12 @@
    "Francette, Paris",
    "Port de Suffren, Paris"
   ]
+ },
+ "Maceo": {
+  "latlon": [
+   48.866404,
+   2.33806
+  ],
+  "why": "OpenStreetMap spells it Macéo (15 rue des Petits-Champs)"
  }
 }
