@@ -5,9 +5,9 @@
 | App | What it does | Link | Sync |
 |---|---|---|---|
 | Cordée | Hikes in the Alps: 3D map, weather, dog filter, logbook | https://thrugg.github.io/Thrugg-/ | Yes |
-| Safety Net Score | Emergency fund sized to unemployment insurance in 16 countries, plus the move planner and relocation sprints | https://thrugg.github.io/Thrugg-/safety-net/ | Yes |
+| Safety Net Score | Emergency fund sized to unemployment insurance in 16 countries, a strategy for what each month's saving does next and a plan for each goal (a car, a PC, a home deposit…), plus the move planner and relocation sprints | https://thrugg.github.io/Thrugg-/safety-net/ | Yes |
 | Gains & Greeks | Investor tax desk, country comparison, options lab | https://thrugg.github.io/Thrugg-/gains-greeks/ | Yes |
-| Forge | Calories that fit how you live, physique tracking, records ranked from Hobbit to Olympian God | https://thrugg.github.io/Thrugg-/forge/ | Yes (photos stay on the phone) |
+| Forge | Calories that fit how you live, physique tracking with a body-fat history (Renpho, typed or Apple Health), records ranked from Hobbit to Olympian God | https://thrugg.github.io/Thrugg-/forge/ | Yes (photos stay on the phone) |
 | Nocturne | Sleep as a variance bridge: target to actual by cause, regularity, and a bedtime plan counted back from a fixed wake time | https://thrugg.github.io/Thrugg-/nocturne/ | Yes, once switched on in its Settings |
 | Seuil | Rent or buy, for any place: the year buying wins, as a range, with every cost counted | https://thrugg.github.io/Thrugg-/seuil/ | Yes, sign in from its Settings |
 | The Funds Ladder | The next money targets after the emergency fund, as a ladder: what comes next and when you get there | https://thrugg.github.io/Thrugg-/ladder/ | Yes, sign in from its Settings |

@@ -8,13 +8,13 @@ import { t, setLang, getLang, nf, df } from './i18n.js';
 import { line, radar, pctBar, stack } from './charts.js';
 import { parseShortcut, readHealthFile, summarise } from './health.js';
 import { analyse, editor, measure } from './photo.js';
-import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration } from './renpho.js';
+import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration, bfHistory } from './renpho.js';
 import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS } from './coach.js';
-export const VERSION = '2026.11.1';
+export const VERSION = '2026.12.1';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-let tab = 'today', previewMode = null, ob = null;
+let tab = 'today', previewMode = null, ob = null, bfRange = 180;
 const ui = { photoUrls: {}, open: {}, rival: null };
 
 /* ---------- units ---------- */
@@ -283,6 +283,7 @@ function screenPhysique(M) {
     h += card(t('phys.bf'), `<div class="kpi">${nf(E.value, 1)}<small> %</small></div><p>${t('phys.bfRange', { lo: nf(lo, 0), hi: nf(hi, 0) })}</p>${sq != null ? `<p class="muted">${t('phys.subqLine', { v: nf(sq, 1) })}</p>` : ''}${confChip(E.sd < 2.5 ? 'high' : E.sd < 4 ? 'medium' : 'low')}
       <h3>${t('phys.methods')}</h3><ul class="meth">${E.items.map(i => `<li><span>${i.renpho ? t(i.cal ? 'phys.m.biaRenphoCal' : 'phys.m.biaRenpho', { n: i.n, o: (i.cal?.offset > 0 ? '+' : '−') + nf(Math.abs(i.cal?.offset || 0), 1) }) : t('phys.m.' + i.method)}${i.cal ? ' ✓' : ''}</span><b>${nf(i.value, 1)} %</b><small>±${nf(i.sd * 1.96, 1)} · ${df(i.date)} · ${t('phys.weight')} ${Math.round(i.weight * 100)} %</small></li>`).join('')}${M.bfx.stale.map(i => `<li class="stale"><span>${t('phys.m.' + i.method)}</span><b>${nf(i.value, 1)} %</b><small>${df(i.date)} · ${t('phys.stale')}</small></li>`).join('')}</ul>`, 'hero');
   } else if (!S.safety.ed) h += card(t('phys.bf'), `<p class="muted">${t('phys.bfNone')}</p>`, 'hero');
+  if (!S.safety.ed) h += bfHistoryCard(M);
   // comparisons
   if (p.sex && !S.safety.ed && !S.safety.under18) {
     let cmp = '';
@@ -501,6 +502,29 @@ function smartScaleCard() {
   let note = '';
   if (st.rWeightFat != null && st.rWeightFat > 0.9) note = `<p class="tip">${t('phys.rp.lockstep', { r: nf(st.rWeightFat, 2), f: nf(st.fatPerKg, 2), l: nf(st.lostSplit, 2) })}</p>`;
   return card(t('phys.rp.title'), `<p class="muted xs">${t('phys.rp.lead', { d: df(st.last), t: esc((L.t || '').slice(0, 5)) })}</p>${head}<table class="tbl"><thead><tr><th></th><th>${t('phys.rp.latest')}</th><th>${P ? t('phys.rp.change', { d: df(st.ref, { day: 'numeric', month: 'short' }) }) : ''}</th></tr></thead><tbody>${rows.map(([k, lbl, f]) => `<tr><td>${t(lbl)}</td><td>${f(L[k])}</td><td>${delta(k, f)}</td></tr>`).join('')}</tbody></table>${calLine}${note}${heightNote()}<p class="muted xs">${t('phys.rp.caveat')}</p>`);
+}
+
+/* Body fat over time: daily readings (Renpho first, then typed, then Apple Health), smoothed trend, scans, weekly means. */
+function bfHistoryCard(M) {
+  const cal = M.src === 'renpho' ? dxaCalibration(S.renpho.rows, S.scans) : null;
+  const H = bfHistory(M.L, { offset: cal ? cal.offset : 0 });
+  if (!H) return '';
+  const dm = { day: 'numeric', month: 'short' }, L = H.last;
+  if (H.pts.length < 2) return card(t('phys.bfh.title'), `<p class="muted">${t('phys.bfh.one', { v: nf(L.bf, 1), d: df(L.d) })}</p>`);
+  const pt = v => `${signed(v, 1)} ${t('phys.bfh.pts')}`, kgs = v => `${signed(kgShow(v), 1)} ${kgU()}`;
+  const tile = (k, c) => c ? `<div><span>${t('phys.bfh.' + k)}</span><b>${pt(c.bf)}</b>${c.fm != null ? `<small>${t('phys.bfh.fm')} ${kgs(c.fm)} · ${t('phys.bfh.lean')} ${kgs(c.lean)}</small>` : ''}</div>` : '';
+  const tiles = tile('c30', H.ch30) + tile('c90', H.ch90) + tile('c365', H.ch365);
+  const from = bfRange ? L.x - bfRange : -Infinity, shown = H.pts.filter(p => p.x >= from);
+  const scans = S.scans.filter(s => s.bf > 0 && s.date && C.dayNum(s.date) >= from).map(s => ({ x: C.dayNum(s.date), y: +s.bf }));
+  const seg = `<div class="seg sm">${[[90, 'r90'], [180, 'r180'], [365, 'r365'], [0, 'rAll']].map(([v, k]) => `<button class="${bfRange === v ? 'on' : ''}" data-act="bfrange" data-v="${v}">${t('phys.bfh.' + k)}</button>`).join('')}</div>`;
+  const chart = shown.length > 1 ? line({ series: [{ pts: shown.map(p => ({ x: p.x, y: p.bf })), dots: true, cls: 'raw' }, { pts: shown.map(p => ({ x: p.x, y: p.trend })), cls: 'trend' }, { pts: scans, dots: true, cls: 'scan', r: 4.5 }], yFmt: v => v.toFixed(1) + '%', label: t('phys.bfh.alt', { a: nf(shown[0].trend, 1), b: nf(L.trend, 1), n: shown.length }), xFmt: x => df(new Date(x * 864e5).toISOString().slice(0, 10), dm) }) : '';
+  const c = H.ch90?.fm != null ? H.ch90 : H.ch30?.fm != null ? H.ch30 : null;
+  const split = c ? `<p>${t('phys.bfh.split', { n: c.days, w: kgs(c.fm + c.lean), f: kgs(c.fm), l: kgs(c.lean) })}</p>` : '';
+  const rate = H.ratePerWeek == null ? '' : Math.abs(H.ratePerWeek) < 0.05 ? t('phys.bfh.rateFlat') : t('phys.bfh.rate', { v: signed(H.ratePerWeek, 2) });
+  const wks = H.weeks.slice(-8).reverse(), all = H.weeks;
+  const wTbl = `<h3>${t('phys.bfh.weeks')}</h3><table class="tbl"><thead><tr><th>${t('phys.bfh.weekOf')}</th><th>${t('phys.bfh.mean')}</th><th>${t('phys.bfh.vsPrev')}</th><th>${t('phys.bfh.n')}</th></tr></thead><tbody>${wks.map(w => { const i = all.indexOf(w), p = i > 0 ? all[i - 1] : null; return `<tr><td>${df(w.start, dm)}</td><td>${nf(w.mean, 1)} %</td><td>${p ? signed(w.mean - p.mean, 1) : '–'}</td><td>${w.n}</td></tr>`; }).join('')}</tbody></table>`;
+  const src = Object.entries(H.counts).filter(([, n]) => n).map(([k, n]) => t('phys.bfh.src' + { renpho: 'R', manual: 'M', health: 'H' }[k], { n })).join(', ');
+  return card(t('phys.bfh.title'), `<p class="eyebrow">${t('phys.bfh.now')}</p><div class="kpi">${nf(L.trend, 1)}<small> %</small></div><p class="muted">${t('phys.bfh.last', { v: nf(L.bf, 1), d: df(L.d) })}</p>${tiles ? `<div class="bfh-ch">${tiles}</div>` : ''}${seg}${chart}<p class="muted xs">${t('phys.bfh.note')}</p>${rate || split ? `<p>${rate} ${t('phys.bfh.lowest', { v: nf(H.lowest.trend, 1), d: df(H.lowest.d) })}</p>` : ''}${split}${wTbl}<p class="muted xs">${t('phys.bfh.src', { n: H.pts.length, s: src })}${cal ? ' ' + t('phys.bfh.cal', { o: (cal.offset > 0 ? '+' : '−') + nf(Math.abs(cal.offset), 1) }) : ''}</p>`);
 }
 
 /* ---------- sheets ---------- */
@@ -770,6 +794,7 @@ function onClick(e) {
     signin: () => window.Cloud?.dialog(() => render()),
     signout: async () => { await window.Cloud?.signOut(); render(); },
     signup: () => signupSheet(),
+    bfrange: () => { bfRange = +el.dataset.v; render(); },
     rpclear: () => { if (!confirm(t('set.rpClearConfirm'))) return; S.renpho = { rows: {}, imported: null, file: null, height: null }; save(); render(); },
     pastebox: () => pasteBox(), vitals: () => vitalsSheet(), season: () => seasonSheet(), checkin: () => checkinSheet(), whatsnew: () => whatsNewSheet(),
     duelshare: () => duelShareSheet(), dueladd: () => duelAddSheet(),

@@ -35,6 +35,37 @@ test('Safety Net: severance lowers the job-loss levels and never the resignation
   assert.ok(b.raw.good >= a.A.shockMonths * a.E, 'the surprise bill is always kept');
 });
 
+test('Safety Net strategy: the split follows the levels reached and always adds up to the monthly saving', () => {
+  const now = new Date(2026, 11, 1);
+  const r0 = sn.compute('DE', { ...EX, savings: 0 }, {});
+  const s0 = sn.strategy(r0, { ...EX, savings: 0 }, { now });
+  assert.equal(s0.stage, 0); assert.equal(s0.split.net, 500); assert.equal(s0.split.invest, 0);
+  for (const sv of [0, 3000, 8000, 15000, 25000, 40000, 200000]) {
+    const pr = { ...EX, savings: sv, goals: [{ id: 'a', kind: 'pc', amount: 3000, saved: 0, date: '2027-06' }] };
+    const st = sn.strategy(sn.compute('DE', pr, {}), pr, { now });
+    const sum = st.split.net + st.split.debt + st.split.goals + st.split.invest;
+    assert.ok(Math.abs(sum - 500) < 1e-6, `savings ${sv}: ${sum}`);
+    assert.ok(st.split.invest >= -1e-9);
+  }
+});
+test('Safety Net strategy: surplus above the Ceiling funds goals first, debt overrides goals, short goals get a later date', () => {
+  const now = new Date(2026, 11, 1);
+  const r = sn.compute('DE', { ...EX, savings: 1e6 }, {});
+  const pr = { ...EX, savings: 1e6, goals: [{ id: 'c', kind: 'car', amount: 60000, saved: 0, date: '2029-12' }] };
+  const st = sn.strategy(r, pr, { now });
+  assert.equal(st.stage, 5); assert.equal(st.plans[0].status, 'done'); assert.equal(st.plans[0].fromLump, 60000);
+  assert.ok(Math.abs(st.lumpLeft - (r.excess - 60000)) < 1e-6);
+  const d = sn.strategy(r, { ...pr, highDebt: true }, { now });
+  assert.ok(d.debt && d.split.goals === 0 && d.split.debt > 0 && d.lumpToDebt === r.excess);
+  const prS = { ...EX, savings: 5000, goals: [{ id: 'p', kind: 'pc', amount: 4000, saved: 0, date: '2027-03' }] };
+  const s2 = sn.strategy(sn.compute('DE', prS, {}), prS, { now });
+  const pl = s2.plans[0];
+  assert.equal(pl.months, 3); assert.equal(pl.vehicle, 'cash'); assert.equal(pl.status, 'short');
+  assert.ok(pl.eta > pl.months, 'a stretched goal lands later than wanted');
+  const long = sn.strategy(sn.compute('DE', prS, {}), { ...prS, goals: [{ id: 'h', kind: 'home', amount: 80000, date: '2033-01' }] }, { now });
+  assert.equal(long.plans[0].vehicle, 'equity');
+});
+
 /* ---------- Gains & Greeks ---------- */
 const gg = (() => {
   const html = read('gains-greeks/index.html');

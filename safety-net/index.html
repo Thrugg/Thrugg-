@@ -164,6 +164,31 @@ details.adv[open] summary::after { content: "–"; }
 .lrow .st.ok { color: var(--good-ink); }
 .lrow .st.todo { color: var(--ink-2); }
 .lrow.cur { background: linear-gradient(90deg, var(--accent-wash), transparent 70%); border-radius: 8px; }
+.splitbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); margin-top: 4px; }
+.splitbar span { display: block; height: 100%; }
+.splitleg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
+.splitleg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.splitleg b { font-variant-numeric: tabular-nums; color: var(--ink); }
+.chkrow { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); margin-top: 12px; line-height: 1.4; }
+.chkrow input { margin-top: 2px; }
+.steps { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13.5px; line-height: 1.45; }
+.steps li::marker { font-weight: 700; color: var(--ink-2); }
+.steps li.done { color: var(--muted); }
+.steps li.now { font-weight: 600; }
+.steps li small { display: block; font-weight: 400; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.steps a, .goal a { color: inherit; }
+.goals { display: grid; gap: 10px; margin-top: 10px; }
+.goal { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.goal .gf { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.goal .gf .field input { width: 100%; }
+.goal .gplan { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.goal .gplan b { color: var(--ink); }
+.goal .gst { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
+.goal .gst.ok, .goal .gst.done { background: var(--accent-wash); color: var(--good-ink); }
+.goal .gst.short { background: var(--warn-wash); color: var(--crit); }
+.goal ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); display: grid; gap: 3px; }
+.goal .rm { appearance: none; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); border-radius: 8px; width: 34px; height: 34px; font-size: 16px; cursor: pointer; }
+@media (max-width: 640px) { .goal .gf { grid-template-columns: 1fr 1fr; } .goal .gf .gname { grid-column: 1 / -1; } }
 @media (max-width: 640px) {
   .lrow { grid-template-columns: 18px minmax(0, 1fr) auto; }
   .lrow .why { grid-column: 2 / -1; }
@@ -371,6 +396,22 @@ dl.facts dd { margin: 0; color: var(--ink); line-height: 1.45; }
           <div class="plegend" id="plegend"></div>
           <div class="ladder" id="ladder" style="margin-top:8px"></div>
           <p class="note" id="nextNote" style="margin-top:12px"></p>
+        </div>
+
+        <div class="panel pad" id="stratPanel">
+          <div class="cardhead">
+            <div><h2>Strategy</h2><p id="stratSub"></p></div>
+          </div>
+          <div class="lbl">Where each month's saving goes</div>
+          <div class="splitbar" id="stratBar" aria-hidden="true"></div>
+          <div class="splitleg" id="stratLeg"></div>
+          <label class="chkrow"><input type="checkbox" id="stratDebt"> I carry consumer debt: credit card, overdraft, buy-now-pay-later or a personal loan above about 6 % a year. A car loan or mortgage at a low rate does not count.</label>
+          <ol class="steps" id="stratSteps"></ol>
+          <h3 style="margin-top:20px">Goals</h3>
+          <p class="muted" style="font-size:13px;margin-top:4px">What you want next. Each goal gets a monthly amount, where to keep the money until then, and a date it is realistic for.</p>
+          <div class="btnrow" id="goalPresets" style="margin-top:10px"></div>
+          <div class="goals" id="goalList"></div>
+          <p class="note" id="goalNote" style="margin-top:12px" hidden></p>
         </div>
         <div class="panel pad" id="hhPanel">
           <div class="cardhead"><div><h2>Household</h2><p id="hhSub">Add a partner who shares the budget, to see what happens if either of you, or both, lose work.</p></div>
@@ -1329,6 +1370,7 @@ This leaves margin for friction the rules do not capture.</div>
     const f = D.FX[toCur] / D.FX[fromCur];
     const o = Object.assign({}, pr);
     ['grossAnnual', 'netMonthly', 'essential', 'otherIncome', 'savings', 'monthlySaving', 'severance'].forEach(k => { if (o[k] != null) o[k] = Math.round(Number(o[k]) * f); });
+    if (Array.isArray(o.goals)) o.goals = o.goals.map(g => Object.assign({}, g, { amount: Math.round(Number(g.amount || 0) * f), saved: Math.round(Number(g.saved || 0) * f) }));
     o.netBenefitOverride = null;
     if (pr.partner) { o.partner = Object.assign({}, pr.partner); ['grossAnnual', 'netMonthly', 'severance'].forEach(k => { if (o.partner[k] != null) o.partner[k] = Math.round(Number(o.partner[k]) * f); }); }
     return o;
@@ -1366,7 +1408,54 @@ This leaves margin for friction the rules do not capture.</div>
     return { cases, savings: Math.max(0, Number(pr.savings || 0)), A };
   }
 
-  const API = { household, DPM, deAlg, deTariff, plan, simulate, compute, convertProfile, scoreOf, bandOf, BANDS, ANCHORS, DEFAULT_ASSUMPTIONS, DATA: D };
+  /* Strategy: where each month's saving goes once the levels are known, and a plan for each goal.
+     Shares of the monthly saving by stage (levels reached): [safety net, goals, long-term investing].
+     With consumer debt, everything past Basic goes mostly to the debt. Money above the Ceiling is a lump that
+     funds the goals in date order; what is left of it goes to long-term investing. */
+  const SPLIT = [[1, 0, 0], [0.8, 0.1, 0.1], [0.5, 0.25, 0.25], [0.25, 0.4, 0.35], [0.1, 0.5, 0.4], [0, 0.55, 0.45]];
+  const monthsUntil = (ym, now) => {
+    const m = /^(\d{4})-(\d{2})/.exec(String(ym || '')); if (!m) return null;
+    return (Number(m[1]) - now.getFullYear()) * 12 + (Number(m[2]) - 1 - now.getMonth());
+  };
+  const vehicleFor = months => months <= 12 ? 'cash' : months <= 36 ? 'term' : months <= 60 ? 'balanced' : 'equity';
+  function strategy(r, pr, opt) {
+    opt = opt || {};
+    const now = opt.now instanceof Date ? opt.now : new Date();
+    const s = Math.max(0, Number(pr.savings || 0)), save = Math.max(0, Number(pr.monthlySaving || 0));
+    const stage = r.T.filter(t => s >= t).length;
+    const debt = !!pr.highDebt && stage >= 1;
+    let [fNet, fGoal, fInv] = SPLIT[stage], fDebt = 0;
+    if (debt) { fDebt = stage >= 5 ? 1 : stage >= 4 ? 0.9 : 0.7; fNet = 1 - fDebt; fGoal = 0; fInv = 0; }
+    const goals = (Array.isArray(pr.goals) ? pr.goals : []).filter(g => g && Number(g.amount) > 0)
+      .map(g => ({ g, m: monthsUntil(g.date, now) }))
+      .sort((a, b) => (a.m == null ? 1e9 : a.m) - (b.m == null ? 1e9 : b.m));
+    let lump = debt ? 0 : r.excess;
+    const lumpToDebt = debt ? r.excess : 0;
+    const flex = save * (fGoal + fInv), floor = stage >= 2 && !debt ? save * 0.1 : 0;
+    let budget = debt ? 0 : Math.max(0, flex - floor);   // goals may use the investing share down to a 10 % floor
+    const plans = goals.map(({ g, m }) => {
+      const months = Math.max(1, m == null ? 12 : m);
+      const fromLump = Math.min(lump, Math.max(0, Number(g.amount) - Math.max(0, Number(g.saved || 0)))); lump -= fromLump;
+      const gap = Math.max(0, Number(g.amount) - Math.max(0, Number(g.saved || 0)) - fromLump);
+      const need = gap / months;
+      return { id: g.id, name: g.name, kind: g.kind, amount: Number(g.amount), months, past: m != null && m < 1, fromLump, gap, need, vehicle: vehicleFor(months), alloc: 0, status: 'ok', eta: null };
+    });
+    plans.forEach(p => { p.alloc = Math.min(p.need, budget); budget -= p.alloc; p.status = p.gap <= 0 ? 'done' : (p.alloc >= p.need - 0.5 ? 'ok' : 'short'); });
+    /* month by month: goals in date order take their scheduled amount; one that is late takes what is left */
+    const B = debt ? 0 : Math.max(0, flex - floor);
+    if (plans.some(p => p.status === 'short') && B > 0) {
+      const rem = plans.map(p => p.gap);
+      for (let mo = 1; mo <= 600 && plans.some((p, i) => rem[i] > 0 && p.eta == null); mo++) {
+        let left = B;
+        plans.forEach((p, i) => { if (rem[i] <= 0) return; const take = Math.min(rem[i], left, mo <= p.months ? p.need : Infinity); rem[i] -= take; left -= take; if (rem[i] <= 1e-6 && p.eta == null) p.eta = mo; });
+      }
+    }
+    const goalUse = plans.reduce((a, p) => a + p.alloc, 0);
+    const split = { net: save * fNet, debt: save * fDebt, goals: goalUse, invest: debt ? 0 : save - save * fNet - goalUse };
+    return { stage, debt, split, plans, lumpLeft: lump, lumpToDebt, excess: r.excess, save, short: plans.filter(p => p.status === 'short').reduce((a, p) => a + p.need - p.alloc, 0) };
+  }
+
+  const API = { household, strategy, SPLIT, DPM, deAlg, deTariff, plan, simulate, compute, convertProfile, scoreOf, bandOf, BANDS, ANCHORS, DEFAULT_ASSUMPTIONS, DATA: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.NETSCORE = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1756,9 +1845,169 @@ This leaves margin for friction the rules do not capture.</div>
       $(id).addEventListener('input', e => { P()[k] = e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)); save(); renderHousehold(); }));
     $('hhTax').addEventListener('change', e => { P().deTaxClass = e.target.value; save(); renderHousehold(); });
   })();
+  // ---------- strategy and goals ----------
+  const GOAL_KINDS = {
+    car: { name: 'Sports car', eur: 60000, months: 36, tips: [
+      'Budget the whole cost, not the price: insurance, tax, tyres, servicing, and a loss of value of 15–25 % a year over the first three years.',
+      ['Écurie checks any car: its fair price, what it costs at your mileage, and whether these finances carry it.', '../ecurie/'],
+      'Keep all car costs under about 15 % of net income. If you finance, put 20 % or more down and keep the loan under four years.'] },
+    pc: { name: 'Gaming PC', eur: 3000, months: 6, tips: [
+      ['Prisme picks the parts for your games, screen and budget, checks they fit, and says when to buy.', '../prisme/'],
+      'Prices dip around Black Friday and Prime Day, and graphics cards fall once the next generation is announced.',
+      'Pay from this pot in cash: 0 % instalments often switch to a high rate after one late payment.'] },
+    screen: { name: 'TV or monitor', eur: 2500, months: 6, tips: [
+      ['Prisme matches the size and panel to your distance and use, and flags burn-in risk on OLED.', '../prisme/'],
+      'Last year’s model in spring is often 30–40 % cheaper for nearly the same picture.'] },
+    home: { name: 'Home deposit', eur: 60000, months: 60, tips: [
+      'Aim for 20 % of the price plus the purchase costs: about 9–12 % in Germany (transfer tax, notary, agent), about 7–8 % for an older home in France.',
+      ['Seuil shows the year buying beats renting for the place, with every cost counted.', '../seuil/'],
+      'Money for a purchase within three years stays out of shares, whatever the market does.'] },
+    trip: { name: 'Big trip', eur: 6000, months: 12, tips: [
+      'Book long-haul flights two to four months ahead, and pay with a card without foreign-exchange fees.',
+      ['Grand Tour rates the hotels and their value for the grade.', '../grand-tour/']] },
+    wedding: { name: 'Wedding', eur: 20000, months: 24, tips: ['Fix the guest list first: it drives most of the cost.', 'Venue and caterer deposits are due a year ahead: fund those first.'] },
+    other: { name: 'Something else', eur: 5000, months: 12, tips: [] }
+  };
+  const VEHICLE = {
+    cash: 'an instant-access savings account (Tagesgeld, Livret A) or a money-market fund. The date is too close to take any risk.',
+    term: 'fixed-term deposits or short government bonds that mature just before the date. A ladder of deposits keeps some money free each year.',
+    balanced: 'up to about a third in a world equity ETF and the rest in bonds or deposits. Move it all to cash 12 to 18 months before the date.',
+    equity: 'mostly a broad world equity ETF, shifting to bonds and cash over the last three years.'
+  };
+  const INVEST_TIP = {
+    DE: 'Take any employer pension match (bAV) first: it is free money. Then a monthly savings plan in a broad world ETF (accumulating, fees under 0.25 % a year) at a low-cost broker, with a Freistellungsauftrag so the first 1,000 € of gains a year stay tax-free (2,000 € for a married couple).',
+    FR: 'Take any employer matching (abondement on a PEE or PER) first. Then a PEA for world ETFs (tax advantages after five years) and an assurance-vie for flexibility.',
+    CH: 'Fill pillar 3a up to the yearly maximum first: it lowers your income tax. Then a world ETF at a low-cost broker.',
+    AT: 'Take any employer pension contribution first, then a monthly savings plan in a broad, low-fee world ETF that reports its income to the Austrian tax office.',
+    NL: 'Use any employer pension top-up first, then a low-fee world ETF. Box 3 taxes your assets each year, so keep costs low.',
+    UK: 'Take the full employer pension match, then fill a Stocks and Shares ISA with a low-fee world ETF.'
+  };
+  const goalCur = () => C[S.active].cur;
+  const niceRound = x => { const p = Math.pow(10, Math.max(1, Math.floor(Math.log10(Math.max(1, x))) - 1)); return Math.round(x / p) * p; };
+  const ymAdd = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const fmtYM = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
+  let goalKey = '';
+  function renderGoalPresets() {
+    const box = $('goalPresets'); if (box.childElementCount) return;
+    Object.entries(GOAL_KINDS).forEach(([k, g]) => box.appendChild(el('button', { class: 'btn', type: 'button', 'data-gadd': k, text: '+ ' + g.name })));
+  }
+  function renderGoalList() {
+    const p = prof(), goals = p.goals || [], code = S.active;
+    const key = code + '|' + goals.map(g => g.id).join(',');
+    if (key === goalKey) return; goalKey = key;
+    const box = $('goalList'); box.textContent = '';
+    goals.forEach(g => {
+      const f = (cls, lab, inp) => { const d = el('div', { class: 'field' + (cls ? ' ' + cls : '') }); d.appendChild(el('label', { text: lab })); d.appendChild(inp); return d; };
+      const inp = (k, attrs) => { const i = el('input', Object.assign({ 'data-g': g.id, 'data-k': k }, attrs)); i.value = g[k] == null ? '' : g[k]; return i; };
+      const card = el('div', { class: 'goal' });
+      const gf = el('div', { class: 'gf' });
+      gf.appendChild(f('gname', 'Goal', inp('name', { type: 'text', maxlength: '60' })));
+      gf.appendChild(f('', 'Costs (' + C[code].cur + ')', inp('amount', { type: 'number', inputmode: 'decimal', min: '0', step: '100' })));
+      gf.appendChild(f('', 'Put aside already', inp('saved', { type: 'number', inputmode: 'decimal', min: '0', step: '100' })));
+      gf.appendChild(f('', 'Wanted by', inp('date', { type: 'month' })));
+      gf.appendChild(el('button', { class: 'rm', type: 'button', 'data-grm': g.id, title: 'Remove this goal', 'aria-label': 'Remove ' + (g.name || 'goal'), text: '×' }));
+      card.appendChild(gf);
+      card.appendChild(el('div', { class: 'gplan', id: 'gp-' + g.id }));
+      box.appendChild(card);
+    });
+  }
+  function renderStrategy(r) {
+    const p = prof(), code = S.active, cur = C[code].cur;
+    renderGoalPresets(); renderGoalList();
+    const st = N.strategy(r, p), sp = st.split, save = st.save;
+    $('stratDebt').checked = !!p.highDebt;
+    const phase = [
+      'Phase 1: build Basic. Until it is there, every spare ' + cur + ' goes to it, and goals wait.',
+      'Phase 2: Basic is in place. Good comes next; a little already goes to goals and investing so the habit starts.',
+      'Phase 3: Good is in place, so a typical job loss is covered. Saving now splits three ways.',
+      'Phase 4: Very good is in place. Most new saving now goes to goals and long-term investing.',
+      'Phase 5: Excellent is in place, so you could resign tomorrow. Only a small top-up to the Ceiling remains.',
+      'Your safety net is complete. Everything you save now goes to goals and long-term investing.'][st.stage];
+    $('stratSub').textContent = (st.debt ? 'Consumer debt comes first: with Basic in place, most of what you save pays it off. ' : phase) + (save > 0 ? '' : ' Enter what you save per month to see the split in amounts.');
+    const parts = [['Safety net', sp.net, 'var(--lv-2)'], ['Debt', sp.debt, 'var(--crit)'], ['Goals', sp.goals, 'var(--s-b)'], ['Long-term investing', sp.invest, 'var(--good-ink)']].filter(x => x[1] > 0.5);
+    const bar = $('stratBar'), leg = $('stratLeg'); bar.textContent = ''; leg.textContent = '';
+    parts.forEach(([n, v, c]) => {
+      const b = el('span'); b.style.background = c; b.style.width = (save > 0 ? v / save * 100 : 0) + '%'; bar.appendChild(b);
+      const i = el('i'); i.style.background = c;
+      leg.appendChild(el('span', {}, [i, document.createTextNode(n + ' '), el('b', { text: fmtC(v, code) }), document.createTextNode(save > 0 ? ' (' + Math.round(v / save * 100) + ' %)' : '')]));
+    });
+    if (!parts.length) leg.appendChild(el('span', { text: 'Nothing saved per month yet.' }));
+    // steps
+    const s = Math.max(0, p.savings || 0), T = r.T, ol = $('stratSteps'); ol.textContent = '';
+    const step = (cls, title, small, link) => {
+      const li = el('li', { class: cls }); li.appendChild(document.createTextNode(title));
+      if (small || link) { const sm = el('small'); if (small) sm.appendChild(document.createTextNode(small + (link ? ' ' : ''))); if (link) sm.appendChild(el('a', { href: link[1], text: link[0] })); li.appendChild(sm); }
+      ol.appendChild(li);
+    };
+    const reached = i => s >= T[i];
+    step(reached(0) ? 'done' : 'now', (reached(0) ? '✓ ' : '') + 'Basic: ' + fmtC(T[0], code), reached(0) ? '' : 'In an instant-access account at a bank covered by deposit insurance, separate from your current account. Set a standing order for payday so it happens before you can spend it.');
+    if (p.highDebt) step(st.debt ? 'now' : '', 'Pay off consumer debt, highest rate first', 'Every ' + cur + ' repaid earns that rate with no risk, which beats any savings account or fund. Pay the minimum on the others, then close the revolving credit.');
+    step(reached(1) ? 'done' : (st.stage === 1 && !st.debt ? 'now' : ''), (reached(1) ? '✓ ' : '') + 'Good: ' + fmtC(T[1], code), reached(1) ? '' : 'Covers a typical job loss. This is the level that matters most.');
+    step(st.stage >= 2 && !st.debt ? 'now' : '', 'Invest for the long term every month', INVEST_TIP[code] || 'Take any employer pension match first: it is free money. Then a monthly savings plan in a broad, low-fee world ETF inside your country’s tax-advantaged account.', ['Gains & Greeks compares what investing costs in tax by country.', '../gains-greeks/']);
+    step(reached(3) ? 'done' : '', (reached(3) ? '✓ ' : '') + 'Very good and Excellent: ' + fmtC(T[2], code) + ' and ' + fmtC(T[3], code), reached(3) ? '' : 'They buy the freedom to resign or to sit out a long search. Keep topping up with the safety-net share; there is no need to rush them.');
+    step((p.goals || []).length ? 'now' : '', 'Fund goals in date order', 'Below, from the goals share. Money needed within three years stays out of shares.');
+    if (r.excess > 0) {
+      const toGoals = r.excess - st.lumpLeft - st.lumpToDebt;
+      step('now', 'Put the ' + fmtC(r.excess, code) + ' above your Ceiling to work', st.debt ? 'Use it to clear the debt first: idle cash should not sit next to a debt that costs more than the cash earns.' :
+        [toGoals > 0.5 ? fmtC(toGoals, code) + ' goes to your goals now, soonest first.' : '', st.lumpLeft > 0.5 ? fmtC(st.lumpLeft, code) + ' can go into long-term investing, in one go or spread over 6 to 12 months if a lump feels uncomfortable.' : ''].filter(Boolean).join(' '));
+    }
+    step('', 'Plan what comes after the safety net', 'Lays out the next money targets with dates.', ['The Funds Ladder', '../ladder/']);
+    step('', 'Raise the rate over time', 'Send half of every pay rise and bonus to savings, and look at this split each January.');
+    // goals
+    st.plans.forEach(pl => {
+      const box = $('gp-' + pl.id); if (!box) return; box.textContent = '';
+      const kind = GOAL_KINDS[pl.kind] || GOAL_KINDS.other;
+      const line = el('div');
+      let html = '';
+      if (pl.past) html = '<span class="gst short">Date passed</span>Pick a new date to get a plan.';
+      else if (pl.status === 'done') html = '<span class="gst done">Funded</span>' + (pl.fromLump > 0 ? fmtC(pl.fromLump, code) + ' comes from the surplus above your Ceiling; ' : '') + 'nothing more to put aside.';
+      else if (pl.status === 'ok') html = '<span class="gst ok">On track</span><b>' + fmtC(pl.need, code) + ' a month</b> for ' + pl.months + (pl.months === 1 ? ' month' : ' months') + (pl.fromLump > 0 ? ', after ' + fmtC(pl.fromLump, code) + ' from the surplus above your Ceiling' : '') + '.';
+      else {
+        const why = st.debt ? 'It starts once the debt is cleared.' : st.stage === 0 ? 'It starts once Basic is in place.' : (pl.eta ? 'At the pace the plan allows it is ready around <b>' + fmtYM(pl.eta) + '</b>.' : 'The plan has nothing spare for it yet.');
+        html = '<span class="gst short">Stretch</span>' + (pl.fromLump > 0 ? fmtC(pl.fromLump, code) + ' comes from the surplus above your Ceiling. The rest needs <b>' : 'Needs <b>') + fmtC(pl.need, code) + ' a month</b>; the plan has ' + fmtC(pl.alloc, code) + ' for it. ' + why + ' Push the date back, lower the amount, or save ' + fmtC(pl.need - pl.alloc, code) + ' more a month.';
+      }
+      line.innerHTML = html; box.appendChild(line);
+      if (pl.status !== 'done' && !pl.past) box.appendChild(el('div', { style: 'margin-top:4px', text: 'Keep it in ' + VEHICLE[pl.vehicle] }));
+      if (kind.tips.length) {
+        const ul = el('ul');
+        kind.tips.forEach(t => { const li = el('li'); if (Array.isArray(t)) { li.appendChild(document.createTextNode(t[0] + ' ')); li.appendChild(el('a', { href: t[1], text: 'Open' })); } else li.textContent = t; ul.appendChild(li); });
+        box.appendChild(ul);
+      }
+    });
+    (p.goals || []).forEach(g => { if (!(Number(g.amount) > 0)) { const b = $('gp-' + g.id); if (b) b.textContent = 'Enter what it costs to get a plan.'; } });
+    const gn = $('goalNote');
+    if (st.plans.length && st.debt) { gn.hidden = false; gn.textContent = 'Goals wait while the debt is paid off: the interest saved is worth more than anything this money could earn. Their dates are kept.'; }
+    else if (st.plans.length && save > 0) {
+      gn.hidden = false;
+      gn.textContent = 'Goals take ' + fmtC(sp.goals, code) + ' of the ' + fmtC(save, code) + ' you save a month' + (sp.invest > 0.5 ? '; ' + fmtC(sp.invest, code) + ' still goes to long-term investing' : '') + '.' + (st.short > 0.5 ? ' To hit every date you would need ' + fmtC(st.short, code) + ' more a month.' : '');
+    } else gn.hidden = true;
+  }
+  (function () {
+    $('stratDebt').addEventListener('change', e => { prof().highDebt = e.target.checked; save(); renderStrategy(res()); });
+    $('goalPresets').addEventListener('click', e => {
+      const b = e.target.closest('[data-gadd]'); if (!b) return;
+      const k = b.dataset.gadd, g = GOAL_KINDS[k], p = prof();
+      p.goals = p.goals || [];
+      const f = D.FX[goalCur()] / D.FX.EUR;
+      p.goals.push({ id: 'g' + Date.now().toString(36), kind: k, name: g.name, amount: niceRound(g.eur * f), saved: 0, date: ymAdd(g.months) });
+      save(); renderStrategy(res());
+      const last = $('goalList').lastElementChild; if (last) { const i = last.querySelector('input'); if (i) i.focus(); }
+    });
+    $('goalList').addEventListener('click', e => {
+      const b = e.target.closest('[data-grm]'); if (!b) return;
+      const p = prof(); p.goals = (p.goals || []).filter(g => g.id !== b.dataset.grm); save(); renderStrategy(res());
+    });
+    $('goalList').addEventListener('input', e => {
+      const i = e.target.closest('[data-g]'); if (!i) return;
+      const g = (prof().goals || []).find(x => x.id === i.dataset.g); if (!g) return;
+      const k = i.dataset.k;
+      g[k] = (k === 'amount' || k === 'saved') ? (i.value === '' ? 0 : Math.max(0, Number(i.value))) : i.value;
+      save(); renderStrategy(res());
+    });
+  })();
   function renderScore() {
     const r = res();
-    renderRing(r); renderVerdict(r); renderTiles(r); renderLadder(r); renderChart(r); renderCountryNote(r); renderHistory(r); renderHousehold();
+    renderRing(r); renderVerdict(r); renderTiles(r); renderLadder(r); renderStrategy(r); renderChart(r); renderCountryNote(r); renderHistory(r); renderHousehold();
     document.querySelectorAll('[data-span]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.span) === S.span)));
   }
 

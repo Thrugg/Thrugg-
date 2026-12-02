@@ -55,6 +55,7 @@ const EN = {
     howText: 'Resting metabolism: an ensemble of published equations. Mifflin-St Jeor always; when your body fat is known and you lift 3+ times a week, 75 % comes from lean-mass equations built on athletes (Tinsley 2019, ten Haaf 2014, Cunningham 1980). Daily life: awake hours at your job’s MET level. Steps: 0.5 kcal per kg per km above rest (ACSM walking equation), minus the steps of your workouts. Workouts: (MET − 1) × your own resting rate × hours, METs from the 2024 Adult Compendium; runs with a pace use 1 kcal per kg per km. After-burn: 5 % of moderate and hard sessions. Digestion: 10 % of intake. The band combines ±10 % on resting metabolism and ±25 % on activity. Once you log, a regression of your weight trend against your intake replaces the guesswork; weight change is converted with the Forbes partition and Hall’s tissue energies.'
   },
   phys: {
+    bfh: { title: 'Body fat history', now: 'Trend now', last: 'Last reading {v} % on {d}', c30: '30 days', c90: '90 days', c365: '1 year', pts: 'pts', fm: 'fat mass', lean: 'lean', rate: 'Last four weeks: {v} points a week.', rateFlat: 'Last four weeks: steady.', lowest: 'Lowest trend so far: {v} % on {d}.', weeks: 'Week by week', weekOf: 'Week of', mean: 'Average', vsPrev: 'vs week before', n: 'Readings', src: 'From {n} readings: {s}.', srcR: '{n} Renpho', srcM: '{n} typed', srcH: '{n} Apple Health', cal: 'Renpho readings are shifted by {o} points, from your DEXA.', note: 'Dots: daily readings. Line: smoothed trend. Large dots: scans (DEXA, Bod Pod…). A scale reading moves one to two points with water, salt and training from one day to the next: read the line, not single days.', split: 'Over {n} days the weight trend moved {w}: {f} of fat mass and {l} of lean mass.', alt: 'Body fat trend from {a} % to {b} % over {n} readings', r90: '3 M', r180: '6 M', r365: '1 Y', rAll: 'All', one: 'One reading so far ({v} % on {d}). The history starts with the second.' },
     bf: 'Body fat', bfRange: 'Most likely {lo}–{hi} %', bfNone: 'No estimate yet. Add tape measurements, a scan or a photo check-in.', methods: 'What it is based on', weight: 'weight', stale: 'older than 30 days — not used',
     m: { dxa: 'DXA scan', bodpod: 'BodPod', bia_pro: 'Pro bioimpedance (InBody)', bia: 'Smart scale', biaRenpho: 'Renpho scale (mean of {n} readings)', biaRenphoCal: 'Renpho scale, corrected by your DEXA ({o} points; mean of {n} readings)', navy: 'Tape: US Navy', rfm: 'Tape: Relative Fat Mass', navy_photo: 'Photo: US Navy', rfm_photo: 'Photo: Relative Fat Mass', deurenberg: 'BMI formula (Deurenberg)', visual: 'Your own estimate' },
     compare: 'How you compare', vsAdults: 'Leaner than {p} % of {sex} aged {a}–{b}', vsSrc: 'NHANES 1999–2004 DXA (Hologic), US adults. Compare with DXA results first; tape and photo estimates carry more error. European adults are leaner on average.',
@@ -211,6 +212,7 @@ const FR = {
     howText: 'Métabolisme de repos : un ensemble d’équations publiées. Mifflin-St Jeor toujours ; quand ta masse grasse est connue et que tu fais de la musculation 3 fois par semaine ou plus, 75 % vient d’équations de masse maigre construites sur des sportifs (Tinsley 2019, ten Haaf 2014, Cunningham 1980). Vie quotidienne : heures d’éveil au niveau MET de ton travail. Pas : 0,5 kcal par kg et par km au-dessus du repos (équation de marche ACSM), moins les pas de tes séances. Séances : (MET − 1) × ton propre métabolisme de repos × heures, MET du Compendium 2024 ; les courses avec allure utilisent 1 kcal par kg et par km. Post-combustion : 5 % des séances modérées et intenses. Digestion : 10 % des apports. La fourchette combine ±10 % sur le métabolisme de repos et ±25 % sur l’activité. Dès que tu saisis, une régression de ta tendance de poids contre tes apports remplace les hypothèses ; la variation de poids est convertie avec la répartition de Forbes et les énergies tissulaires de Hall.'
   },
   phys: {
+    bfh: { title: 'Historique de la masse grasse', now: 'Tendance actuelle', last: 'Dernière mesure {v} % le {d}', c30: '30 jours', c90: '90 jours', c365: '1 an', pts: 'pts', fm: 'masse grasse', lean: 'maigre', rate: 'Quatre dernières semaines : {v} point par semaine.', rateFlat: 'Quatre dernières semaines : stable.', lowest: 'Tendance la plus basse : {v} % le {d}.', weeks: 'Semaine par semaine', weekOf: 'Semaine du', mean: 'Moyenne', vsPrev: 'vs semaine d’avant', n: 'Mesures', src: 'À partir de {n} mesures : {s}.', srcR: '{n} Renpho', srcM: '{n} saisies', srcH: '{n} Apple Santé', cal: 'Les mesures Renpho sont décalées de {o} points, d’après ton DEXA.', note: 'Points : mesures du jour. Ligne : tendance lissée. Gros points : examens (DEXA, Bod Pod…). Une balance varie d’un à deux points d’un jour à l’autre avec l’eau, le sel et l’entraînement : lis la ligne, pas les jours isolés.', split: 'Sur {n} jours, la tendance du poids a bougé de {w} : {f} de masse grasse et {l} de masse maigre.', alt: 'Tendance de masse grasse de {a} % à {b} % sur {n} mesures', r90: '3 M', r180: '6 M', r365: '1 A', rAll: 'Tout', one: 'Une seule mesure pour l’instant ({v} % le {d}). L’historique commence à la deuxième.' },
     bf: 'Masse grasse', bfRange: 'Le plus probable : {lo}–{hi} %', bfNone: 'Pas encore d’estimation. Ajoute des mensurations, un examen ou des photos.', methods: 'Sur quoi elle repose', weight: 'poids', stale: 'plus de 30 jours — non utilisé',
     m: { dxa: 'Examen DXA', bodpod: 'BodPod', bia_pro: 'Impédancemètre pro (InBody)', bia: 'Balance connectée', biaRenpho: 'Balance Renpho (moyenne de {n} mesures)', biaRenphoCal: 'Balance Renpho, corrigée par ton DEXA ({o} points ; moyenne de {n} mesures)', navy: 'Mètre ruban : US Navy', rfm: 'Mètre ruban : Relative Fat Mass', navy_photo: 'Photo : US Navy', rfm_photo: 'Photo : Relative Fat Mass', deurenberg: 'Formule IMC (Deurenberg)', visual: 'Ta propre estimation' },
     compare: 'Où tu te situes', vsAdults: 'Plus sec que {p} % des {sex} de {a} à {b} ans', vsSrc: 'DXA NHANES 1999–2004 (Hologic), adultes américains. Compare d’abord avec un DXA ; les estimations au ruban ou en photo sont moins précises. Les adultes européens sont en moyenne plus secs.',
@@ -452,12 +454,9 @@ const EN2 = {
   },
   lvl: { kicker: 'New tier in {ev}', from: 'Up from {a}.', first: 'Your first ranked record here.', ok: 'Onwards' },
   new: {
-    title: 'What changed in this version', lead: 'Explosive power is no longer judged on the vertical jump alone.',
+    title: 'What changed in this version', lead: 'Body fat now has its own history.',
     items: [
-      ['Standing long jump (ranked)', 'Horizontal power, which the vertical jump misses. The adult reference is thin (one Spanish study), so it counts half as much as the vertical jump and says so.'],
-      ['Wattbike 6-second peak power (tracked)', 'Your raw power in watts and watts per kg. No population data exist, so you get a progress line and no tier.'],
-      ['Seated medicine-ball throw (tracked)', 'Upper-body power, which no jump can show. Tracked against yourself for the same reason.'],
-      ['Leg power in watts', 'Your vertical jump now also shows the peak power it implies for your bodyweight (Sayers formula).']
+      ['Body fat history (Physique)', 'Every reading over time, from the Renpho file first, then typed values and Apple Health: a smoothed trend line, your scans as large dots, the change over 30 days, 90 days and a year, how much of the weight change was fat and how much lean, and a week-by-week table. Renpho readings are shifted by your DEXA correction when you have one.'],
     ]
   },
   set: {
@@ -623,12 +622,9 @@ const FR2 = {
   },
   lvl: { kicker: 'Nouveau palier en {ev}', from: 'Tu viens de {a}.', first: 'Ton premier record classé ici.', ok: 'En avant' },
   new: {
-    title: 'Ce qui a changé dans cette version', lead: 'L’explosivité n’est plus jugée sur la seule détente verticale.',
+    title: 'Ce qui a changé dans cette version', lead: 'La masse grasse a maintenant son historique.',
     items: [
-      ['Saut en longueur sans élan (classé)', 'La puissance horizontale, que la détente verticale ne voit pas. La référence adulte est mince (une étude espagnole) : l’épreuve compte moitié moins que la détente verticale, et c’est indiqué.'],
-      ['Wattbike pic de puissance 6 s (suivi)', 'Ta puissance brute en watts et en watts par kg. Aucune donnée de population n’existe : tu as une courbe de progression, pas de palier.'],
-      ['Lancer de médecine-ball assis (suivi)', 'La puissance du haut du corps, qu’aucun saut ne montre. Suivi face à toi-même pour la même raison.'],
-      ['Puissance des jambes en watts', 'Ta détente verticale affiche aussi la puissance maximale qu’elle implique pour ton poids (formule de Sayers).']
+      ['Historique de la masse grasse (Physique)', 'Chaque mesure dans le temps, d’abord du fichier Renpho, puis des saisies et d’Apple Santé : une tendance lissée, tes examens en gros points, l’évolution sur 30 jours, 90 jours et un an, la part de masse grasse et de masse maigre dans l’évolution du poids, et un tableau semaine par semaine. Les mesures Renpho sont corrigées par ton DEXA si tu en as un.'],
     ]
   },
   set: {

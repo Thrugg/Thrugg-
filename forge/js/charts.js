@@ -17,7 +17,7 @@ export function line({ series, band, W = 340, H = 150, yFmt = v => v.toFixed(1),
   g += `<text class="ax" x="${L}" y="${H - 6}">${esc(xFmt(x0))}</text><text class="ax" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(xFmt(x1))}</text>`;
   if (band) g += `<path class="band" d="${path(band.hi)}L${[...band.lo].reverse().map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('L')}Z"/>`;
   for (const s of series) {
-    if (s.dots) g += s.pts.map(p => `<circle class="${s.cls || ''}" cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.2"/>`).join('');
+    if (s.dots) g += s.pts.map(p => `<circle class="${s.cls || ''}" cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${s.r || 2.2}"/>`).join('');
     else g += `<path class="ln ${s.cls || ''}" d="${path(s.pts)}"${s.dash ? ' stroke-dasharray="4 4"' : ''}/>`;
   }
   return g + '</svg>';

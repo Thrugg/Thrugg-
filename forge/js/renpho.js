@@ -190,3 +190,40 @@ export function dxaCalibration(rows, scans, maxDays = 7, asOf = null) {
   }
   return null;
 }
+
+/* Body-fat history from the merged daily view: one reading a day (scale, typed or Apple Health), the scale's
+   readings shifted by the DEXA correction when there is one. A scale reading swings one to two points with water
+   from one day to the next, so the trend is smoothed exponentially (per day, so gaps count). With weight on the same
+   days, the same smoothing on weight splits a change into fat mass and lean mass. */
+export function bfHistory(L, opts = {}) {
+  const off = opts.offset || 0, alpha = opts.alpha ?? 0.15;
+  const days = Object.keys(L || {}).filter(d => L[d].bf > 2 && L[d].bf < 70).sort();
+  if (!days.length) return null;
+  let tr = null, wt = null, px = null, pwx = null;
+  const counts = { renpho: 0, manual: 0, health: 0 };
+  const pts = days.map(d => {
+    const r = L[d], src = r._s?.bf || 'health', bf = r.bf + (src === 'renpho' ? off : 0), x = dn(d);
+    counts[src] = (counts[src] || 0) + 1;
+    tr = tr == null ? bf : tr + (1 - (1 - alpha) ** Math.min(60, x - px)) * (bf - tr); px = x;
+    const w = r.w > 0 ? r.w : null;
+    if (w) { wt = wt == null ? w : wt + (1 - (1 - alpha) ** Math.min(60, x - pwx)) * (w - wt); pwx = x; }
+    const fm = wt != null ? wt * tr / 100 : null;
+    return { d, x, bf, src, trend: tr, w, wTrend: wt, fm, lean: fm != null ? wt - fm : null };
+  });
+  const last = pts[pts.length - 1];
+  const change = n => {
+    let ref = null, best = 1e9;
+    for (const p of pts) { const gap = Math.abs(last.x - p.x - n); if (p.x < last.x && gap < best && gap <= Math.max(4, n * 0.25)) { best = gap; ref = p; } }
+    if (!ref) return null;
+    return { from: ref.d, days: last.x - ref.x, bf: last.trend - ref.trend, fm: last.fm != null && ref.fm != null ? last.fm - ref.fm : null, lean: last.lean != null && ref.lean != null ? last.lean - ref.lean : null };
+  };
+  // weekly means, weeks starting on Monday
+  const wk = new Map();
+  for (const p of pts) { const mon = p.x - ((p.x + 3) % 7); const e = wk.get(mon) || { x: mon, sum: 0, n: 0 }; e.sum += p.bf; e.n++; wk.set(mon, e); }
+  const weeks = [...wk.values()].sort((a, b) => a.x - b.x).map(e => ({ start: new Date(e.x * 864e5).toISOString().slice(0, 10), mean: e.sum / e.n, n: e.n }));
+  // rate over the last four weeks, from the raw readings
+  const r28 = pts.filter(p => p.x > last.x - 28);
+  const ratePerWeek = r28.length >= 6 && r28[r28.length - 1].x - r28[0].x >= 14 ? slope(r28.map(p => p.x), r28.map(p => p.bf)) * 7 : null;
+  const bfs = pts.map(p => p.bf);
+  return { pts, last, weeks, ch30: change(30), ch90: change(90), ch365: change(365), ratePerWeek, counts, offset: off, min: Math.min(...bfs), max: Math.max(...bfs), lowest: pts.reduce((m, p) => p.trend < m.trend ? p : m, pts[0]) };
+}

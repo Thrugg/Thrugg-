@@ -65,3 +65,35 @@ import('../js/renpho.js').then(({ dxaCalibration }) => {
   const mid = dxaCalibration(rr, scan, 7, '2027-08-10'); assert.ok(mid.sd > 4.5 && mid.sd < 5.3, 'widening in between: ' + mid.sd); assert.ok(Math.abs(mid.offset + 1.8) < 1e-9, 'the offset itself is kept');
   console.log('renpho tests passed');
 });
+
+import('../js/renpho.js').then(({ bfHistory }) => {
+  // body-fat history: trend, weekly means, changes, fat/lean split and DEXA shift
+  {
+    assert.equal(bfHistory({}), null);
+    const L = {};
+    // 120 days, body fat falling 0.02 point a day with ±1 point water noise, weight falling 0.05 kg a day
+    for (let i = 0; i < 120; i++) {
+      const d = new Date(Date.UTC(2026, 6, 1) + i * 864e5).toISOString().slice(0, 10);
+      L[d] = { bf: 22 - 0.02 * i + (i % 2 ? 1 : -1), w: 85 - 0.05 * i, _s: { bf: 'renpho', w: 'renpho' } };
+    }
+    L['2026-07-03']._s.bf = 'manual';
+    const H = bfHistory(L);
+    assert.equal(H.pts.length, 120);
+    assert.equal(H.counts.renpho, 119); assert.equal(H.counts.manual, 1);
+    assert.ok(Math.abs(H.ch30.bf + 0.6) < 0.25, `30-day change ${H.ch30.bf}`);
+    assert.ok(Math.abs(H.ch90.bf + 1.8) < 0.3, `90-day change ${H.ch90.bf}`);
+    assert.equal(H.ch365, null);
+    assert.ok(H.ratePerWeek < -0.05 && H.ratePerWeek > -0.3, `rate ${H.ratePerWeek}`);
+    assert.ok(H.ch90.fm < 0 && Math.abs(H.ch90.fm + H.ch90.lean - (H.last.wTrend - H.pts.find(p => p.d === H.ch90.from).wTrend)) < 1e-9);
+    // the smoothed line swings far less than the raw readings
+    const sw = a => Math.max(...a.slice(-14).map((v, i, x) => i ? Math.abs(v - x[i - 1]) : 0));
+    assert.ok(sw(H.pts.map(p => p.trend)) < 0.5 * sw(H.pts.map(p => p.bf)));
+    assert.ok(H.weeks.length >= 17 && H.weeks.every(w => w.n >= 1 && w.n <= 7));
+    assert.equal(new Date(H.weeks[1].start + 'T00:00:00Z').getUTCDay(), 1, 'weeks start on Monday');
+    // DEXA offset shifts scale readings only
+    const S2 = bfHistory(L, { offset: 2 });
+    assert.ok(Math.abs(S2.pts[5].bf - H.pts[5].bf - 2) < 1e-9);
+    assert.equal(S2.pts.find(p => p.d === '2026-07-03').bf, H.pts.find(p => p.d === '2026-07-03').bf);
+  }
+  console.log('body-fat history ok');
+});

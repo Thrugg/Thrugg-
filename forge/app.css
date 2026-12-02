@@ -122,7 +122,7 @@ pre{white-space:pre-wrap;font-size:12px}
 .mk-l{stroke-width:3;vector-effect:non-scaling-stroke}.mk-l.lim{stroke:#47a6ff;stroke-dasharray:6 4}.mk-l.n{stroke:#ffc371}.mk-l.w{stroke:#ff7a33}.mk-l.hp{stroke:#b36bff}.mk-h{fill:rgba(255,255,255,.85);stroke:#111;stroke-width:2;vector-effect:non-scaling-stroke;cursor:grab}.mk-h.mid{fill:rgba(255,122,51,.85)}
 
 /* charts */
-.chart{width:100%;height:auto;display:block;margin-top:6px}.chart .grid{stroke:var(--line);stroke-width:1}.chart .ax{fill:var(--muted);font-size:10.5px}.chart .ln{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.chart .trend{stroke:var(--ember)}.chart circle.raw{fill:var(--muted);opacity:.55}.chart .band{fill:color-mix(in srgb,var(--ember) 20%,transparent)}
+.chart{width:100%;height:auto;display:block;margin-top:6px}.chart .grid{stroke:var(--line);stroke-width:1}.chart .ax{fill:var(--muted);font-size:10.5px}.chart .ln{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.chart .trend{stroke:var(--ember)}.chart circle.raw{fill:var(--muted);opacity:.55}.chart circle.scan{fill:var(--ember);stroke:var(--bg);stroke-width:1.5}.chart .band{fill:color-mix(in srgb,var(--ember) 20%,transparent)}
 .radar{width:100%;max-width:380px;display:block;margin:10px auto 4px}.radar .ring{fill:none;stroke:var(--line)}.radar .ring.mid{stroke-dasharray:3 3;stroke:var(--muted)}.radar .spoke{stroke:var(--line)}.radar .shape{fill:color-mix(in srgb,var(--ember) 30%,transparent);stroke:var(--ember);stroke-width:2.2;stroke-linejoin:round}.radar .shape2{fill:color-mix(in srgb,var(--steel) 16%,transparent);stroke:var(--steel);stroke-width:2;stroke-dasharray:6 4}.radar .dot{fill:var(--ember)}.radar .rl{fill:var(--muted);font-size:11.5px;font-weight:600}.radar .rv{fill:var(--ink);font-size:15px;font-weight:800;font-family:var(--display)}
 .legend{display:flex;gap:6px;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}.legend i{width:18px;height:0;border-top:3px solid var(--ember);margin-left:10px}.legend i.them{border-top:3px dashed var(--steel)}
 
@@ -160,3 +160,5 @@ dialog#sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:620px;ma
 @media (max-width:360px){.g3{grid-template-columns:1fr 1fr}.kpi{font-size:48px}h1{font-size:38px}.hsgrid{grid-template-columns:1fr}}
 
 .steps{margin:8px 0;padding-left:20px;display:grid;gap:5px;font-size:14px}
+
+.bfh-ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:10px 0 4px}.bfh-ch div{background:var(--sunk);border-radius:4px;padding:8px 10px;display:grid;gap:2px}.bfh-ch span{font-size:12px;color:var(--muted)}.bfh-ch b{font-size:17px;font-variant-numeric:tabular-nums}.bfh-ch small{font-size:11.5px;color:var(--muted);line-height:1.3}
