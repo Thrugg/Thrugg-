@@ -1853,5 +1853,68 @@
   "how": "manual: OpenStreetMap spells it Macéo (15 rue des Petits-Champs)",
   "osm": "",
   "wikidata": ""
+ },
+ "Il Bambini Club": {
+  "lat": 48.864558,
+  "lon": 2.296733,
+  "how": "OSM: Bambini, Place de Tokyo, Chaillot, Paris 16e Arrondissement, Paris, Île-de-France, France métropolitaine, 7511",
+  "osm": "node/9664147117",
+  "wikidata": ""
+ },
+ "Monsieur Bleu": {
+  "lat": 48.864196,
+  "lon": 2.296895,
+  "how": "OSM: Monsieur Bleu, 20, Avenue de New York, Chaillot, Paris 16e Arrondissement, Paris, Île-de-France, France métrop",
+  "osm": "node/4331160117",
+  "wikidata": ""
+ },
+ "Bonnie (SO/ Paris rooftop)": {
+  "lat": 48.849983,
+  "lon": 2.362442,
+  "how": "OSM: SO/ Paris Hôtel, 10, Rue Agrippa d'Aubigné, Quartier de l'Arsenal, Paris 4e Arrondissement, Paris, Île-de-Fran",
+  "osm": "node/9755433500",
+  "wikidata": "Q125591006"
+ },
+ "Laurent": {
+  "lat": 48.869225,
+  "lon": 2.313131,
+  "how": "OSM: Le Laurent, 41, Avenue Gabriel, Quartier des Champs-Élysées, Paris 8e Arrondissement, Paris, Île-de-France, Fr",
+  "osm": "way/67028566",
+  "wikidata": "Q108824569"
+ },
+ "Minim's": {
+  "lat": 48.867553,
+  "lon": 2.322401,
+  "how": "OSM: Minim's, Rue Royale, Quartier de la Madeleine, Paris 8e Arrondissement, Paris, Île-de-France, France métropoli",
+  "osm": "node/3980577963",
+  "wikidata": ""
+ },
+ "Le Piaf": {
+  "lat": 48.871964,
+  "lon": 2.312534,
+  "how": "OSM: Le Piaf, Rue Jean Mermoz, Quartier de la Madeleine, Paris 8e Arrondissement, Paris, Île-de-France, France métr",
+  "osm": "node/840927501",
+  "wikidata": ""
+ },
+ "Mondaine de Pariso": {
+  "lat": 48.870742,
+  "lon": 2.309268,
+  "how": "OSM: 23, Rue de Ponthieu, Quartier du Faubourg-du-Roule, Paris 8e Arrondissement, Paris, Île-de-France, France métr",
+  "osm": "node/840887120",
+  "wikidata": ""
+ },
+ "La Suite (Girafe, Trocadéro)": {
+  "lat": 48.86289,
+  "lon": 2.288981,
+  "how": "OSM: Cité de l'Architecture et du Patrimoine, 1, Place du Trocadéro et du 11 Novembre 1918, Chaillot, Paris 16e Arr",
+  "osm": "node/1296750671",
+  "wikidata": "Q537515"
+ },
+ "Gigi Rigolatto Paris": {
+  "lat": 48.865817,
+  "lon": 2.302904,
+  "how": "manual: On the roof of the Théâtre des Champs-Élysées (15 avenue Montaigne); OpenStreetMap has no entry for Gigi",
+  "osm": "",
+  "wikidata": ""
  }
 }

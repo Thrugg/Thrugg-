@@ -81,5 +81,12 @@
    2.33806
   ],
   "why": "OpenStreetMap spells it Macéo (15 rue des Petits-Champs)"
+ },
+ "Gigi Rigolatto Paris": {
+  "latlon": [
+   48.865817,
+   2.302904
+  ],
+  "why": "On the roof of the Théâtre des Champs-Élysées (15 avenue Montaigne); OpenStreetMap has no entry for Gigi"
  }
 }
