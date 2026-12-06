@@ -9,30 +9,40 @@ const DEF = () => ({
   lang: (navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en',
   theme: 'night',
   target: 510,                                // 8 h 30
-  activity: 'regular',                        // training load for the guide: light, regular, heavy, or 'forge' (read from Forge)
-  ifthen: {},                                 // wake date → 1 when the if-then plan was kept that evening
+  activity: 'regular',                        // training load: light, regular, heavy, elite, or 'forge' (read from Forge)
+  ifthen: {},                                 // evening date → 1 when the if-then plan was kept that evening
   nights: {},                                 // by wake date, see sleep.js
   tags: {},                                   // by wake date: { t: ['screen', …] or ['clean'], n: 'note' }
-  plan: { wake: { work: null, weekend: null, off: null }, gain: 50, conv: 0.65, wind: 45, start: null, base: null },
+  hard: {},                                   // day of a hard training session → 1 (the night after it gets 15 min more)
+  plan: { start: null, pace: 'steady', l0: null, wake: { work: null, weekend: null, off: null }, wind: 45 },
   off: [],                                    // time off: [{ a: 'YYYY-MM-DD', b: 'YYYY-MM-DD' }], by wake date
   imp: null,                                  // last import: { at, file, n, first, last, added, updated, bedOnly, sources }
   demo: false,
-  ui: { tab: 'bridge', span: 7 }              // stays on the device (see main.js)
+  ui: { tab: 'tonight', span: 28 }              // stays on the device (see main.js)
 });
 
 export let S = DEF();
 function merge(base, x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return x ?? base;
   const out = { ...base };
-  for (const [k, v] of Object.entries(x)) out[k] = (base && typeof base[k] === 'object' && !Array.isArray(base[k]) && base[k] !== null && k !== 'nights' && k !== 'tags' && k !== 'base') ? merge(base[k], v) : v;
+  for (const [k, v] of Object.entries(x)) out[k] = (base && typeof base[k] === 'object' && !Array.isArray(base[k]) && base[k] !== null && k !== 'nights' && k !== 'tags' && k !== 'hard') ? merge(base[k], v) : v;
   return out;
 }
-/* Plans made before the three kinds of night had one wake time and one starting point: keep the wake time for
-   workdays and ask for a restart, since the old starting point mixed weekdays and weekends. */
+/* Older saves: a single wake time, then the earlier plan (gain, conversion, frozen starting point). The wake times and the
+   wind-down are kept; the glide path starts afresh, since it measures progress differently. Old tab names map to the
+   new screens. */
+const TAB_MAP = { bridge: 'tonight', plan: 'tonight', numbers: 'trends', nights: 'journal', guide: 'coach' };
 function migrate(x) {
-  if (typeof x.plan.wake === 'number' || x.plan.wake == null) x.plan.wake = { work: x.plan.wake ?? null, weekend: null, off: null };
-  if (x.plan.base && !x.plan.base.work) { x.plan.base = null; x.plan.start = null; }
+  const p = x.plan || {};
+  if (typeof p.wake === 'number' || p.wake == null) p.wake = { work: p.wake ?? null, weekend: null, off: null };
+  if ('gain' in p || 'conv' in p || 'base' in p) { delete p.gain; delete p.conv; delete p.base; p.start = null; p.l0 = null; }
+  if (!p.pace) p.pace = 'steady';
+  if (p.wind == null) p.wind = 45;
+  x.plan = p;
   if (!Array.isArray(x.off)) x.off = [];
+  if (!x.hard || typeof x.hard !== 'object') x.hard = {};
+  if (x.activity === 'very') x.activity = 'elite';
+  if (x.ui && TAB_MAP[x.ui.tab]) x.ui.tab = TAB_MAP[x.ui.tab];
   return x;
 }
 export function load() {

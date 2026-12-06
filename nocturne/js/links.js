@@ -9,7 +9,7 @@ export function forgeLoad(forge) {
   if (!ws || !forge.profile || !forge.profile.onboarded) return null;
   const raw = ws.reduce((s, w) => s + (Number(w.minutes) || 0) * (Number(w.perWeek) || 0), 0);
   const min = ws.reduce((s, w) => s + (Number(w.minutes) || 0) * (Number(w.perWeek) || 0) * (FACT[w.intensity] || 1), 0);
-  return { load: min < 180 ? 'light' : min < 420 ? 'regular' : 'heavy', hours: Math.round(raw / 6) / 10 };
+  return { load: min < 180 ? 'light' : min < 420 ? 'regular' : min < 720 ? 'heavy' : 'elite', hours: Math.round(raw / 6) / 10 };
 }
 /* the if-then plan for a cause: implementation intentions, one concrete trigger and one action */
 export const IFTHEN = { winddown: 'winddown', screen: 'screen', training: 'training', social: 'social', travel: 'travel', dog: 'dog', other: 'other' };

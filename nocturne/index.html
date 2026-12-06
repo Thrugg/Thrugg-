@@ -4,22 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nocturne</title>
-<meta name="description" content="The gap between the sleep you want and the sleep you get, as a bridge you can act on.">
-<meta name="theme-color" content="#0e1528">
+<meta name="description" content="A sleep coach for athletes: your real trend, a goal that rises by small weekly steps, and verdicts that make sense.">
+<meta name="theme-color" content="#05060b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nocturne">
+<meta name="view-transition" content="same-origin">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <script src="../cloud.js"></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--violet)"/><stop offset=".55" style="stop-color:var(--blue)"/><stop offset="1" style="stop-color:var(--teal)"/></linearGradient>
+  <linearGradient id="trendGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--violet)"/><stop offset=".5" style="stop-color:var(--blue)"/><stop offset="1" style="stop-color:var(--teal)"/></linearGradient>
+  <linearGradient id="actGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--violet)"/><stop offset="1" style="stop-color:var(--blue)"/></linearGradient>
+  <linearGradient id="wkGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--blue)"/><stop offset="1" style="stop-color:var(--violet);stop-opacity:.55"/></linearGradient>
+</defs></svg>
 <div id="notice" role="status" hidden></div>
-<header id="top"><a class="mark" href="../apps/" aria-label="All apps">Nocturne</a><button id="impChip" class="quiet" data-act="import-open"></button></header>
+<header id="top"><a class="mark" href="../apps/" aria-label="Nocturne, all apps">Nocturne</a><button id="impChip" class="pill-btn" data-act="import-open" hidden></button></header>
 <main id="main"></main>
 <nav id="tabs" aria-label="Sections"></nav>
 <dialog id="sheet" aria-modal="true"></dialog>

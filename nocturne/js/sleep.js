@@ -16,9 +16,6 @@ export const CLEAN = 'clean';
 export const WIN0 = -360, WIN1 = 1080;          // 18:00 → 18:00
 export const SESSION_GAP = 120;                 // asleep stretches less than 2 h apart belong to one sleep
 export const LATENCY = 15;                      // minutes assumed to fall asleep when "in bed" was not recorded
-export const BASE_DAYS = 28;                    // look-back for the plan's starting point
-export const ORDINARY_DAYS = 56, ORDINARY_MIN = 3; // look-back and minimum count for the "ordinary night" level
-export const STEP_MIN = 15, STEP_NIGHTS = 3;    // bedtime moves 15 min earlier every 3 nights
 
 /* ---------- dates ---------- */
 const DAY_MS = 864e5;
@@ -127,160 +124,23 @@ export function summary(nights, dates, target) {
   };
 }
 
-/* ---------- the bridge: target → actual, split by cause ----------
-   Every night first carries the ordinary-night shortfall (target − ordinary night). What a tagged night lost beyond
-   an ordinary night is split equally between its causes; an untagged night's difference goes to "untagged"; a night
-   tagged "nothing special" keeps its own difference in the ordinary-night bar. Until three nights are tagged
-   "nothing special" there is no ordinary-night level, so causes carry the whole shortfall of their nights.
-   Whatever the tags, the bars add up to target − average: each night's shortfall is handed out exactly once. */
+/* ---------- tags ---------- */
 export const isClean = t => !!t && Array.isArray(t.t) && t.t.includes(CLEAN);
 export const causesOf = t => (t && Array.isArray(t.t) ? t.t.filter(c => CAUSES.includes(c)) : []);
-export function ordinaryLevel(nights, tags, end) {
-  const xs = range(end, ORDINARY_DAYS).filter(d => nights[d] && isClean(tags[d])).map(d => nights[d].a);
-  return { n: xs.length, value: xs.length >= ORDINARY_MIN ? mean(xs) : null };
-}
-export function bridge(nights, tags, dates, target) {
-  const ds = dates.filter(d => nights[d]); const N = ds.length;
-  if (!N) return null;
-  const ord = ordinaryLevel(nights, tags, dates[dates.length - 1]);
-  const R = ord.value ?? target;
-  const rows = { ordinary: { v: 0, nights: [] }, untagged: { v: 0, nights: [] } };
-  for (const c of CAUSES) rows[c] = { v: 0, nights: [] };
-  const put = (k, d, v) => { rows[k].v += v / N; rows[k].nights.push({ d, v }); };
-  for (const d of ds) {
-    const a = nights[d].a, t = tags[d], cs = causesOf(t);
-    if (isClean(t) && !cs.length) { put('ordinary', d, target - a); continue; }
-    rows.ordinary.v += (target - R) / N;
-    if (cs.length) for (const c of cs) put(c, d, (R - a) / cs.length);
-    else put('untagged', d, R - a);
-  }
-  const avg = mean(ds.map(d => nights[d].a)), gap = target - avg;
-  const keys = ['ordinary', ...CAUSES, 'untagged'].filter(k => rows[k].nights.length || Math.abs(rows[k].v) > 1e-9);
-  const gapMin = Math.round(gap), shown = roundToSum(keys.map(k => rows[k].v), gapMin);
-  return {
-    n: N, of: dates.length, target, avg, gap, gapMin, actualMin: target - gapMin, ordinary: ord,
-    rows: keys.map((k, i) => ({ k, v: rows[k].v, min: shown[i], nights: rows[k].nights })),
-    tagged: ds.filter(d => isClean(tags[d]) || causesOf(tags[d]).length).length
-  };
-}
-/* The same gap split another way: time you were not in bed at all, and time in bed that was not sleep. */
-export function bedBridge(nights, dates, target) {
-  const ns = dates.filter(d => nights[d]).map(d => nights[d]); if (!ns.length) return null;
-  const a = mean(ns.map(n => n.a)), b = mean(ns.map(n => n.b));
-  const gapMin = Math.round(target - a), [notInBed, awake] = roundToSum([target - b, b - a], gapMin);
-  return { target, gapMin, actualMin: target - gapMin, rows: [{ k: 'notInBed', v: target - b, min: notInBed }, { k: 'awakeInBed', v: b - a, min: awake }] };
-}
 
-/* ---------- the plan: a wake time as the anchor, bedtime worked out backwards ----------
-   plan = { wake, gain, conv, wind, start, base }. `base` is frozen when the plan starts, so progress is measured
-   against the same starting point all the way through. */
-export function baselineOf(ns, end) {
-  if (!ns.length) return null;
-  const meas = ns.filter(n => n.m);
-  const useMeasured = meas.length >= ns.length / 2;   // most nights have "in bed" recorded: trust it
-  const b = useMeasured ? mean(meas.map(n => n.b)) : mean(ns.map(n => n.off - n.on)) + LATENCY;
-  const bed = useMeasured ? median(meas.map(n => n.bs)) : median(ns.map(n => n.on)) - LATENCY;
-  return { n: ns.length, a: Math.round(mean(ns.map(n => n.a))), b: Math.round(b), bed: Math.round(bed), wake: Math.round(median(ns.map(n => n.off))), wakeAvg: Math.round(mean(ns.map(n => n.off))), measured: useMeasured ? 1 : 0, end };
-}
-export const baseline = (nights, end, days = BASE_DAYS) => baselineOf(range(end, days).filter(d => nights[d]).map(d => nights[d]), end);
-
-/* Three kinds of night, named after the day you wake up on: a workday, a weekend day, or time off (date ranges the
-   person enters: holidays, leave, public holidays). Each has its own wake time, its own starting point and its own
-   bedtime; nothing in the plan assumes the week is uniform. */
+/* ---------- kinds of day ----------
+   A night is named after the day you wake up on: a workday, a weekend day, or time off (date ranges the person
+   enters: holidays, leave, public holidays). Each kind has its own wake time in the plan. */
 export const TYPES = ['work', 'weekend', 'off'];
 const weekendDay = d => { const w = new Date(toMs(d)).getUTCDay(); return w === 0 || w === 6; };
 export const dayType = (d, off = []) => (off || []).some(r => d >= r.a && d <= r.b) ? 'off' : weekendDay(d) ? 'weekend' : 'work';
 export const tonightWake = (now = new Date()) => localDate(new Date(now.getTime() + 9 * 36e5));   // from 15:00 on, "tonight" ends tomorrow
-export const OFF_DAYS = 180, TYPE_MIN = 3;
-/* A starting point per kind of night. With fewer than 3 nights of a kind, it is borrowed (time off ← weekend ← workday ← all) and says so. */
-export function baselineBy(nights, end, off = []) {
-  const of = (ty, days) => { const ns = range(end, days).filter(d => nights[d] && dayType(d, off) === ty).map(d => nights[d]); return ns.length >= TYPE_MIN ? baselineOf(ns, end) : null; };
-  const all = baseline(nights, end) || baselineOf(Object.keys(nights).sort().slice(-BASE_DAYS).map(d => nights[d]), end);
-  const out = { work: of('work', BASE_DAYS), weekend: of('weekend', BASE_DAYS), off: of('off', OFF_DAYS) };
-  if (!out.work) out.work = { ...all, from: 'all' };
-  if (!out.weekend) out.weekend = { ...out.work, from: out.work.from || 'work' };
-  if (!out.off) out.off = { ...out.weekend, from: out.weekend.from || 'weekend' };
-  return out;
-}
-export function planTimes(base, plan) {
-  const extraBed = Math.round(plan.gain / plan.conv);          // extra time in bed needed for the planned extra sleep
-  const bed = plan.wake - (base.b + extraBed);                 // lights out, counted back from the wake time
-  const shift = base.bed - bed;                                // how much earlier than today's habit
-  const steps = shift > 0 ? Math.ceil(shift / STEP_MIN) : 0;
-  return { extraBed, bed, wind: bed - plan.wind, shift, steps, goal: base.a + plan.gain, days: steps * STEP_NIGHTS };
-}
-export function tonight(base, plan, today) {
-  const t = planTimes(base, plan);
-  if (!plan.start || t.steps === 0) return { ...t, bedTonight: t.bed, windTonight: t.wind, step: t.steps, final: true };
-  const step = Math.min(t.steps, 1 + Math.floor(Math.max(0, diffDays(today, plan.start)) / STEP_NIGHTS));
-  const bedTonight = Math.max(t.bed, base.bed - STEP_MIN * step);
-  return { ...t, bedTonight, windTonight: bedTonight - plan.wind, step, final: bedTonight === t.bed };
-}
-/* Nights since the plan started against the frozen starting point, and how much of the extra time in bed became sleep. */
-export function progress(nights, plan, base) {
-  if (!plan.start) return null;
-  const ns = Object.keys(nights).filter(d => d > plan.start).sort().map(d => nights[d]); if (!ns.length) return { n: 0 };
-  const a = mean(ns.map(n => n.a)), measNow = ns.filter(n => n.m);
-  const b = base.measured ? (measNow.length ? mean(measNow.map(n => n.b)) : null) : mean(ns.map(n => n.off - n.on)) + LATENCY;
-  const dA = a - base.a, dB = b == null ? null : b - base.b;
-  const last7 = ns.slice(-7), a7 = mean(last7.map(n => n.a));
-  return { n: ns.length, a, dA, dB, conv: ns.length >= 5 && dB != null && dB >= 15 ? dA / dB : null, a7, done: last7.length >= 7 && a7 >= base.a + plan.gain };
-}
 
-/* The plan for each kind of night. plan.wake = { work, weekend, off } (minutes); the extra sleep asked of a kind of
-   night stops at the target, so a weekend already close to it is not pushed further. */
-export function planBy(bases, plan, target, today) {
-  const out = {};
-  for (const ty of TYPES) {
-    const base = bases[ty], gain = Math.max(0, Math.min(plan.gain, target - base.a)), wake = plan.wake[ty] ?? Math.round(base.wake / 5) * 5;
-    out[ty] = { ...tonight(base, { ...plan, wake, gain }, today), wake, gain, base };
-  }
-  const mid = x => (x.bed + x.wake) / 2;
-  out.week = { goal: Math.round((5 * out.work.goal + 2 * out.weekend.goal) / 7), base: Math.round((5 * bases.work.a + 2 * bases.weekend.a) / 7), gap: Math.round(mid(out.weekend) - mid(out.work)) };
-  return out;
-}
-export function progressBy(nights, plan, bases, off, target) {
-  if (!plan.start) return null;
-  const ds = Object.keys(nights).filter(d => d > plan.start).sort(); if (!ds.length) return { n: 0 };
-  const goalOf = ty => bases[ty].a + Math.max(0, Math.min(plan.gain, target - bases[ty].a));
-  const rows = ds.map(d => { const ty = dayType(d, off), n = nights[d]; return { ty, a: n.a, dA: n.a - bases[ty].a, dB: (bases[ty].measured ? (n.m ? n.b : null) : n.off - n.on + LATENCY), baseB: bases[ty].b, toGoal: n.a - goalOf(ty) }; });
-  const by = {}; for (const ty of TYPES) { const r = rows.filter(x => x.ty === ty); if (r.length) by[ty] = { n: r.length, a: mean(r.map(x => x.a)), dA: mean(r.map(x => x.dA)) }; }
-  const withB = rows.filter(x => x.dB != null), dB = withB.length ? mean(withB.map(x => x.dB - x.baseB)) : null, dA = mean(rows.map(x => x.dA)), last7 = rows.slice(-7);
-  return { n: rows.length, by, dA, dB, conv: rows.length >= 5 && dB != null && dB >= 15 ? dA / dB : null, done: last7.length >= 7 && mean(last7.map(x => x.toGoal)) >= 0 };
-}
-
-/* ---------- example nights (neutral, invented; the repository is public) ---------- */
-export function demo(today, count = 63) {
-  let x = 20261113; const rnd = () => { x |= 0; x = x + 0x6D2B79F5 | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.2;
-  const nights = {}, tags = {};
-  range(today, count).forEach((d, i) => {
-    if (rnd() < 0.05 && i < count - 8) return;                 // the odd night without a watch
-    const dow = new Date(toMs(d)).getUTCDay(), weekend = dow === 0 || dow === 6, recent = i >= count - 21;
-    const cs = [];
-    if (recent) { if (rnd() < 0.24) cs.push('screen'); if (rnd() < 0.2) cs.push('winddown'); if (weekend && rnd() < 0.6) cs.push('social'); if (!weekend && rnd() < 0.14) cs.push('training'); if (rnd() < 0.05) cs.push('travel'); }
-    else { if (rnd() < 0.2) cs.push('screen'); if (weekend && rnd() < 0.5) cs.push('social'); }
-    const late = (cs.includes('screen') ? 38 : 0) + (cs.includes('winddown') ? 30 : 0) + (cs.includes('social') ? 85 : 0) + (cs.includes('training') ? 40 : 0) + (cs.includes('travel') ? 55 : 0) + (weekend && !cs.length ? 25 : 0);
-    const bs = Math.round(-25 + late + gauss() * 14), lat = Math.round(9 + rnd() * 14), on = bs + lat;
-    const off = Math.round((weekend ? 440 : 405) + (cs.includes('social') ? 12 : 0) + gauss() * (weekend ? 22 : 9));
-    const cuts = 2 + Math.floor(rnd() * 3), s = []; let t = on, w = 0;
-    for (let k = 0; k < cuts; k++) { const stop = Math.round(on + (off - on) * (k + 1) / (cuts + 1) + gauss() * 15), g = Math.round(4 + rnd() * 9); if (stop - t < 20) continue; s.push([t, stop]); t = stop + g; w += g; }
-    s.push([t, off]);
-    const a = off - on - w, deep = Math.round(a * (0.13 + rnd() * 0.05)), rem = Math.round(a * (0.2 + rnd() * 0.05));
-    nights[d] = { a, b: off + Math.round(3 + rnd() * 9) - bs, on, off, w, s, m: 1, bs, d: [a - deep - rem, deep, rem], src: 'Example watch' };
-    if (recent) tags[d] = { t: cs.length ? cs : [CLEAN] };
-  });
-  return { nights, tags };
-}
-
-/* ---------- the guide: what the numbers suggest ----------
-   Working ranges of sleep by training load, in minutes: [bottom, top, aim]. They are a starting point, not a measured
-   need: adults are advised 7–9 h; elite athletes report needing 8.3 h (SD 0.9) to feel rested (Sargent 2021) and the
-   2021 consensus on athlete sleep asks for an individual figure rather than one rule (Walsh 2021). */
-export const ACTIVITY = { light: [420, 540, 465], regular: [450, 540, 495], heavy: [480, 570, 525] };
+/* Median onset, wake and mid-sleep, and the difference of mid-sleep between free days (weekend or time off) and
+   workdays ("social jetlag"), once there are 3 workdays and 2 free days. */
 export const SRI_REF = [74, 81, 86];            // UK Biobank quartiles (Windred 2024)
 export function timing(nights, dates, off = []) {
-  const isFree = d => dayType(d, off) !== 'work';   // woke up on a weekend day or during time off
+  const isFree = d => dayType(d, off) !== 'work';
   const ds = dates.filter(d => nights[d]); if (!ds.length) return null;
   const mid = d => (nights[d].on + nights[d].off) / 2;
   const work = ds.filter(d => !isFree(d)), free = ds.filter(isFree);
@@ -289,19 +149,39 @@ export function timing(nights, dates, off = []) {
     midWork: mw, midFree: mf, jetlag: work.length >= 3 && free.length >= 2 ? mf - mw : null,
     late: ds.filter(d => nights[d].on >= 0).length };
 }
-/* Findings ranked by how much they call for action: level 2 = change this first, 1 = keep an eye on it, 0 = fine. */
-export function advice(nights, tags, dates, target, activity = 'regular', off = []) {
-  const s = summary(nights, dates, target); if (!s.n) return null;
-  const tm = timing(nights, dates, off), [low, high, aim] = ACTIVITY[activity] || ACTIVITY.regular, items = [];
-  const a = Math.round(s.a);
-  items.push({ k: 'volume', level: a < low ? 2 : a < aim ? 1 : 0, short: low - a, toAim: aim - a });
-  if (target > high || target < low) items.push({ k: 'target', level: 1, over: target > high });
-  items.push({ k: 'onset', level: tm.onMed >= 0 ? (a < low ? 2 : 1) : 0, late: tm.late });
-  if (tm.jetlag != null) items.push({ k: 'jetlag', level: Math.abs(tm.jetlag) >= 60 ? 2 : Math.abs(tm.jetlag) >= 30 ? 1 : 0, v: Math.round(tm.jetlag) });
-  if (s.sri.pairs >= 4) items.push({ k: 'sri', level: s.sri.value < SRI_REF[0] ? 2 : s.sri.value < SRI_REF[1] ? 1 : 0, v: Math.round(s.sri.value) });
-  items.push({ k: s.conv < 0.85 ? 'convLow' : 'convHigh', level: s.conv < 0.85 ? 1 : 0, v: Math.round(s.conv * 100) });
-  const b = bridge(nights, tags, dates, target), top = b.rows.filter(r => CAUSES.includes(r.k) && r.min > 0).sort((x, y) => y.min - x.min)[0];
-  if (top) items.push({ k: 'cause', level: top.min >= 5 ? 1 : 0, cause: top.k, perNight: top.min, perWeek: top.min * 7, nights: top.nights.length });
-  items.sort((x, y) => y.level - x.level);
-  return { s, tm, low, high, aim, a, items };
+
+/* ---------- example nights (invented; the repository is public) ----------
+   Twelve weeks of an athlete who trains five or six times a week: four weeks of habit (about 6 h 55 on workdays, later
+   and longer at weekends), then a glide path started at week five that climbs by small steps. Short nights carry a
+   cause, the way a person would answer the morning question; good nights carry nothing. */
+export function demo(today, count = 84) {
+  let x = 20261206; const rnd = () => { x |= 0; x = x + 0x6D2B79F5 | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.2;
+  const nights = {}, tags = {}, hard = {};
+  const start = addDays(today, -(count - 29));
+  range(today, count).forEach((d, i) => {
+    const eve = new Date(toMs(addDays(d, -1))).getUTCDay(), wake = new Date(toMs(d)).getUTCDay(), weekend = wake === 0 || wake === 6;
+    if ([1, 3, 6].includes(eve) || (eve === 4 && rnd() < 0.5)) hard[addDays(d, -1)] = 1;
+    if (rnd() < 0.04 && i < count - 6) return;                                 // the odd night without the watch
+    const weeksIn = Math.max(0, (i - 28) / 7), gainNow = Math.min(70, weeksIn * 11);   // the plan's effect, slowly
+    const cs = [];
+    if (eve === 5 && rnd() < 0.55) cs.push('social');
+    if (eve === 6 && rnd() < 0.25) cs.push('social');
+    if ((eve === 2 || eve === 4) && rnd() < 0.3) cs.push('training');
+    if (rnd() < (i < 28 ? 0.18 : 0.08)) cs.push('screen');
+    if (rnd() < 0.05) cs.push('winddown');
+    if (rnd() < 0.02 && i > 10) cs.push('travel');
+    const late = (cs.includes('social') ? 95 : 0) + (cs.includes('training') ? 35 : 0) + (cs.includes('screen') ? 32 : 0) + (cs.includes('winddown') ? 25 : 0) + (cs.includes('travel') ? 60 : 0);
+    const bed0 = weekend ? -5 : -35;                                              // lights out 23:55 / 23:25 before the plan
+    const bs = Math.round(bed0 - gainNow * 1.05 + late + gauss() * 12), lat = Math.round(7 + rnd() * 12), on = bs + lat;
+    const off = Math.round((weekend ? 470 : 405) + (cs.includes('social') ? 25 : 0) + gauss() * (weekend ? 20 : 7));
+    const cuts = 2 + Math.floor(rnd() * 3), s = []; let t = on, w = 0;
+    const brk = cs.includes('training') || rnd() < 0.06;                         // a restless night now and then
+    for (let k = 0; k < cuts; k++) { const stop = Math.round(on + (off - on) * (k + 1) / (cuts + 1) + gauss() * 15), g = Math.round((brk ? 10 : 3) + rnd() * (brk ? 18 : 8)); if (stop - t < 20) continue; s.push([t, stop]); t = stop + g; w += g; }
+    s.push([t, off]);
+    const a = off - on - w, deep = Math.round(a * (0.14 + rnd() * 0.05 + (hard[addDays(d, -1)] ? 0.02 : 0))), rem = Math.round(a * (0.2 + rnd() * 0.05));
+    nights[d] = { a, b: off + Math.round(3 + rnd() * 8) - bs, on, off, w, s, m: 1, bs, d: [a - deep - rem, deep, rem], src: 'Example watch' };
+    if (cs.length && i < count - 1) tags[d] = { t: cs };
+  });
+  return { nights, tags, hard, start };
 }
