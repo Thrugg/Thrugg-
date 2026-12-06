@@ -6,21 +6,22 @@ Forge is a static web app (no build step). Open `forge/` on GitHub Pages; everyt
 
 | Path | What it does |
 |---|---|
-| `index.html`, `app.css` | Shell, tab bar, design tokens (light and dark) |
+| `index.html`, `app.css` | Shell, floating tab bar, design tokens (dark by default, light when the device asks for it), desktop bento grid |
 | `js/main.js` | Start-up, cloud sync hook (`../cloud.js`, app key `forge`, localStorage key `forge.v1`) |
 | `js/ui.js` | All screens: Today, Fuel, Physique, Arena, Settings, onboarding, sheets |
 | `js/calc.js` | The engine (pure functions): RMR, maintenance, adaptive maintenance, plans, body fat, percentiles, tiers, Peak/Balance |
 | `js/data.js` | Benchmark packs, Compendium activity catalogue, tiers, helplines. **Every number has a source in `SOURCES`.** |
-| `js/coach.js` | Pure functions for the weekly review, weekly quests, 12-week seasons, closest level-ups, duel codes and healthspan bands. Nothing extra is stored: everything is recomputed from the logs |
+| `js/coach.js` | Pure functions for the weekly review, weekly quests, 12-week seasons, closest level-ups, duel codes, healthspan bands and the Today signals (`signals`, `rhrShift`, `streak`). Nothing extra is stored: everything is recomputed from the logs |
 | `js/renpho.js` | Renpho smart-scale CSV import and the source rule that merges Renpho, Apple Health and typed values into the daily view every calculation uses |
 | `js/health.js` | Apple Health import: Shortcut text payload and Health `export.zip` / `export.xml` (streamed in 4 MB slices) |
 | `js/photo.js` | On-device photo measurement (MediaPipe Pose Landmarker, GPU delegate for the mask) and the marker editor |
+| `js/demo.js` | The example athlete behind “Explore with an example athlete”: 18 weeks of logs (12 of them a cut), tapes, a DXA scan, records. Seeded, counted back from today, invented |
 | `js/store.js` | State, persistence, photos in IndexedDB (never synced), backups |
 | `js/i18n.js` | English and French text |
 | `vendor/fflate.min.js` | Zip reader (fflate 0.8.2, MIT) |
-| `fonts/` | Big Shoulders Display (variable, latin subset, SIL OFL), self-hosted: works offline and sends no request to Google |
+| `fonts/` | Big Shoulders Display (numbers and headings) and Inter Tight (reading text), both variable, latin subset, SIL OFL, self-hosted: works offline and sends no request to Google |
 | `sw.js` | Offline cache, network first. When a new version takes over, `main.js` shows a "reload" bar instead of swapping silently |
-| `test/*.mjs` | `node forge/test/calc.test.mjs`, `node forge/test/coach.test.mjs`, `node forge/test/renpho.test.mjs` and `node forge/test/health.test.mjs <path to fflate/umd/index.js>` |
+| `test/*.mjs` | `node forge/test/calc.test.mjs`, `coach.test.mjs`, `renpho.test.mjs`, `today.test.mjs`, `arena.test.mjs`, `links.test.mjs` and `node forge/test/health.test.mjs <path to fflate/umd/index.js>` |
 
 ## Engine (as approved in the design framework v0.9)
 
@@ -118,3 +119,19 @@ No direct connection: MyFitnessPal writes Dietary Energy and macros to Apple Hea
 - **Test day** card: the order of a full test session and which of the six areas has a result from the last 12 weeks.
 - Not added for lack of a readable reference distribution: Concept2 2,000 m (rankings exist but no published percentiles), power clean and front squat (no Strength Level tables at hand), agility tests (no adult population norms).
 - Checks: `node forge/test/arena.test.mjs`.
+
+## Today and the design (December 2026)
+
+Today answers three questions in this order: what to eat now, what this week says, where the weight is heading.
+
+- **Hero (the anvil).** A ring of today’s food against the target with the kcal left in the middle, the three macros as bars against their targets, and the two numbers typed most often (weight, kcal) inside the same plate. Calm mode swaps the ring to protein only. No plan yet: one sentence and the button to Fuel.
+- **Strip.** Trend weight with its 7-day change, maintenance with its ± band, body fat with lean mass, Peak with its tier. Each tile only appears when its number exists.
+- **Signals** (`coach.signals`, tested in `coach.test.mjs`). At most six sentences, ranked: energy availability, pace against the plan (with the kcal a day that would close the gap: kg/week × energy density / 7), short sleep from Nocturne, a resting heart rate week ≥ 4 bpm above the 28 days before, protein, steps against what maintenance assumes (one tap to use the measured average), goal date, measured against formula maintenance, a level-up within 5 %, areas untested for 12 weeks, logging streak. Calm mode hides the energy and maintenance ones.
+- **Trend chart.** Weigh-ins as dots, the trend as a line over a fading area, the goal as a dashed line, and the plan ahead as a dotted line from today to the goal or a quarter of the range ahead. 28, 56 or 112 days.
+- Then the weekly quests, the weekly review and any set-up steps (hidden for the example athlete).
+
+Arena keeps every tested event in full and folds the untested ones into a row of dashed chips per area; the test-day order and the tier meanings sit behind “how” toggles. Fuel shows training sessions as a short list with the full editor folded below.
+
+Design: warm soot background lit from the top, glass plates (22 px radius, blur), the hero plate dark in every theme with a fire glow from below, ember for the plan and gold for figures worth reading (`*word*` and `~figure~` in signal strings). Numbers count up and plates rise once on arrival (`render(true)` on a tab change, never while typing); View Transitions on tab change; all of it off under `prefers-reduced-motion`. At ≥ 980 px the screen is a 12-column bento: hero 7 + signals 5, other plates in halves, the trend and the Arena hero full width.
+
+The example athlete (`demo.js`) is written over the state in one go (`store.replace`) and marked `demo: true`. “Start with my own data” (banner on Today, button in Settings) resets everything except the language and units and goes back to onboarding.

@@ -66,3 +66,29 @@ t('healthspan bands', () => {
   const g = C.gripT('m', 26); assert.equal(g.band, 'weak'); near(g.t, (26 - 51.9) / 9.9, 1e-9, 'T-score'); assert.equal(C.gripT('f', 25).band, 'ok');
 });
 console.log(`\n${n} test groups passed`);
+
+/* ---------- signals (December 2026) ---------- */
+{
+  const K = await import('../js/coach.js'), C2 = await import('../js/calc.js'), { demoState } = await import('../js/demo.js');
+  const td = C2.today();
+  const base = { R: {}, plan: null, mode: null, L: {}, td };
+  const ks = c => K.signals({ ...base, ...c }).map(x => x.k);
+  console.assert(ks({}).length === 0, 'nothing to say without data');
+  const R = { delta: -1.1, expected: -0.4, protein: 120, proteinTarget: 170, steps: 6000, stepsAssumed: 9000, sN: 7 };
+  const out = K.signals({ ...base, R, plan: { ed: 7000, eaLevel: 'red', ea: 22 }, mode: 'cut' });
+  if (out[0].k !== 'eaRed') throw new Error('low energy availability comes first');
+  if (!out.some(x => x.k === 'tooFast' && x.v.k === 700)) throw new Error('0.7 kg/week too fast is about 700 kcal a day');
+  if (!out.some(x => x.k === 'protLow' && x.tone === 'warn')) throw new Error('low protein in a cut is a warning');
+  if (!out.some(x => x.k === 'stepsLow' && x.act.v === 6000)) throw new Error('steps signal offers the measured average');
+  if (!ks({ R: { delta: -0.42, expected: -0.4 }, mode: 'cut', plan: { ed: 7000 } }).includes('onPace')) throw new Error('on pace');
+  // resting heart rate: a week 5 bpm above the month before
+  const L = {}; for (let i = 1; i <= 35; i++) L[C2.addDays(td, -i)] = { rhr: i <= 7 ? 57 : 52, w: 80 };
+  const sh = K.rhrShift(L, td); if (!sh || sh.d !== 5) throw new Error('rhr shift ' + JSON.stringify(sh));
+  if (!ks({ L }).includes('rhrUp')) throw new Error('rhr up signal');
+  if (K.streak(L, td) !== 35) throw new Error('streak counts back from yesterday');
+  // the example athlete gives a full, believable set
+  const D = demoState(td);
+  if (Object.keys(D.logs).length < 120 || !D.logs[td].kcal || D.logs[td].kcal > 2000) throw new Error('demo: about four months, today half logged');
+  if (!(D.logs[C2.addDays(td, -1)].p > 0)) throw new Error('demo macros use the log keys p, c, f');
+  console.log('ok signals');
+}

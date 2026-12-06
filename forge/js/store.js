@@ -100,3 +100,5 @@ export async function importBackup(text) {
   for (const [k, data] of Object.entries(x.images || {})) { const blob = await (await fetch(data)).blob(); await putPhoto(k, blob); }
   save(true); return x.forgeMerge ? 'merge' : 'replace';
 }
+/* the example athlete (demo.js) replaces the state in one go; "remove example" goes back to a fresh start in the same language */
+export function replace(x) { S = merge(DEF(), x); save(true); }

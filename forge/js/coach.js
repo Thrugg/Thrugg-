@@ -2,7 +2,7 @@
    duel codes and the healthspan bands. Everything is derived from the logs, so nothing extra is stored:
    a past week's quests can always be recomputed. Tested in test/coach.test.mjs. */
 import { dayNum, addDays, mean, clamp } from './calc.js';
-import { DOMAINS } from './data.js';
+import { DOMAINS, EVENTS } from './data.js';
 
 /* ---------- weeks and seasons ---------- */
 export const weekStart = d => addDays(d, -((dayNum(d) + 3) % 7)); // Monday (1 Jan 1970 was a Thursday)
@@ -140,3 +140,72 @@ export function duelScore(me, them) {
 export const vo2Band = p => p == null ? null : p < 0.25 ? 'low' : p < 0.5 ? 'below' : p < 0.75 ? 'above' : p < 0.977 ? 'high' : 'elite';
 export const whtrBand = r => r == null ? null : r < 0.5 ? 'ok' : r < 0.6 ? 'mid' : 'high';
 export const stanceBand = s => s == null ? null : s >= 10 ? 'ok' : 'low';
+
+/* ---------- signals: what the numbers say this week, most important first ----------
+   Each signal is one sentence the person can act on. The UI turns { k, tone, v } into text with t('sig.' + k, v).
+   Inputs are all already derived elsewhere, so this stays a pure function and is tested on its own. */
+export function signals(c) {
+  const out = [], R = c.R || {}, P = c.plan, push = (k, tone, v = {}, act = null, rank = 50) => out.push({ k, tone, v, act, rank });
+  // 1. safety first: energy availability too low for training
+  if (P && P.eaLevel === 'red') push('eaRed', 'bad', { ea: Math.round(P.ea) }, { act: 'tab', tab: 'fuel' }, 0);
+  else if (P && P.eaLevel === 'amber') push('eaAmber', 'warn', { ea: Math.round(P.ea) }, { act: 'tab', tab: 'fuel' }, 5);
+  // 2. pace against the plan (a week of trend; kcal per day ≈ kg per week × energy density / 7)
+  if (R.delta != null && R.expected != null && c.mode && c.mode !== 'maintain') {
+    const e = R.expected, d = R.delta, tol = Math.max(0.15, 0.4 * Math.abs(e)), ed = (P && P.ed) || 7000;
+    const gapK = Math.round(Math.abs(d - e) * ed / 7 / 10) * 10;
+    if (Math.abs(d - e) <= tol) push('onPace', 'good', { d, e }, null, 30);
+    else if (c.mode === 'cut' && d < e) push('tooFast', 'warn', { d, e, k: gapK }, { act: 'tab', tab: 'fuel' }, 10);
+    else if (c.mode === 'cut') push('slow', 'info', { d, e, k: gapK }, null, 20);
+    else if (c.mode === 'bulk' && d > e) push('bulkFast', 'warn', { d, e, k: gapK }, null, 12);
+    else push('bulkSlow', 'info', { d, e, k: gapK }, null, 22);
+  }
+  // 3. goal date
+  if (c.eta && c.goal) push('eta', 'info', { g: c.goal, mid: c.eta.mid, lo: c.eta.lo, hi: c.eta.hi }, null, 35);
+  // 4. protein: the one food number that protects muscle in a cut
+  if (!c.noFood && R.protein != null && R.proteinTarget) {
+    const r = R.protein / R.proteinTarget;
+    if (r >= 0.9) push('protOk', 'good', { p: Math.round(R.protein), t: Math.round(R.proteinTarget) }, null, 45);
+    else push('protLow', c.mode === 'cut' ? 'warn' : 'info', { p: Math.round(R.protein), t: Math.round(R.proteinTarget), g: Math.round(R.proteinTarget - R.protein) }, null, 15);
+  }
+  // 5. steps against what the maintenance estimate assumes
+  if (R.steps != null && R.stepsAssumed && R.sN >= 4) {
+    const r = R.steps / R.stepsAssumed;
+    if (r < 0.8 || r > 1.25) push(r < 1 ? 'stepsLow' : 'stepsHigh', 'info', { s: Math.round(R.steps / 100) * 100, a: R.stepsAssumed }, { act: 'usesteps', v: Math.round(R.steps / 100) * 100 }, 25);
+  }
+  // 6. sleep from Nocturne, when it is on this device
+  if (c.sleep && c.sleep.nights >= 4) {
+    if (c.sleep.short >= 3) push('sleepShort', 'warn', { n: c.sleep.short, of: c.sleep.nights }, null, 8);
+    else if (c.sleep.avg >= 450) push('sleepOk', 'good', { m: c.sleep.avg }, null, 55);
+  }
+  // 7. resting heart rate: a week well above the four weeks before often means fatigue, illness or too hard a deficit
+  const rhr = rhrShift(c.L, c.td);
+  if (rhr && rhr.d >= 4) push('rhrUp', 'warn', rhr, null, 9);
+  else if (rhr && rhr.d <= -2) push('rhrDown', 'good', rhr, null, 60);
+  // 8. measured maintenance against the formula
+  if (c.obs && c.obs.ok && c.pred && Math.abs(c.obs.tdee - c.pred.tdee) >= 150) push(c.obs.tdee > c.pred.tdee ? 'tdeeHigh' : 'tdeeLow', 'info', { o: Math.round(c.obs.tdee / 10) * 10, f: Math.round(c.pred.tdee / 10) * 10 }, null, 40);
+  // 9. a level-up within 5 %
+  const b = bosses(c.best, 1)[0];
+  if (b && b.rel <= 0.05) push('boss', 'good', { id: b.id, target: b.target, level: b.level, tier: b.tier }, { act: 'event', id: b.id }, 28);
+  // 10. areas with no test in 12 weeks
+  if (c.best && Object.keys(c.best).length) {
+    const last = {}; for (const x of Object.values(c.best)) { const dm = EVENTS[x.pr.event]?.domain; if (dm && (!last[dm] || x.pr.date > last[dm])) last[dm] = x.pr.date; }
+    const due = DOMAINS.filter(dm => !last[dm] || dayNum(c.td) - dayNum(last[dm]) > 84);
+    if (due.length) push('testsDue', 'info', { n: due.length, list: due }, { act: 'tab', tab: 'arena' }, 65);
+  }
+  // 11. logging streak
+  const st = streak(c.L, c.td);
+  if (st >= 7) push('streak', 'good', { n: st }, null, 70);
+  return out.sort((a, b2) => a.rank - b2.rank);
+}
+/* mean resting heart rate of the last 7 complete days against the 28 days before them */
+export function rhrShift(L, td) {
+  const get = (a, b) => { const v = []; for (let i = a; i <= b; i++) { const x = L?.[addDays(td, -i)]?.rhr; if (x > 0) v.push(x); } return v; };
+  const now = get(1, 7), base = get(8, 35);
+  if (now.length < 4 || base.length < 14) return null;
+  const a = mean(now), b = mean(base);
+  return { now: Math.round(a), base: Math.round(b), d: Math.round(a - b) };
+}
+/* consecutive complete days (yesterday backwards) with a weigh-in or a food log */
+export function streak(L, td) {
+  let n = 0; for (let i = 1; i < 400; i++) { const x = L?.[addDays(td, -i)]; if (x && (x.w > 0 || x.kcal > 0)) n++; else break; } return n;
+}

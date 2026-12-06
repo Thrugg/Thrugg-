@@ -1,16 +1,17 @@
 /* Forge — screens. Vanilla JS: each screen is a function of the derived model; inputs bind to state paths. */
 import { sleepBetween } from './links.js';
-import { S, save, set, upsert, remove, logDay, uid, storeImage, getPhoto, delPhoto, exportBackup, importBackup, reset, clearPhotos } from './store.js';
+import { S, save, set, upsert, remove, logDay, uid, storeImage, getPhoto, delPhoto, exportBackup, importBackup, reset, clearPhotos, replace } from './store.js';
+import { demoState } from './demo.js';
 import * as C from './calc.js';
 import { CATALOGUE, INTENSITIES, EVENTS, TIERS, TIER_P, DOMAINS, SOURCES, DATA_VERSION, HELPLINES } from './data.js';
 const LEAN_KEY = 'lean';
 import { t, setLang, getLang, nf, df } from './i18n.js';
-import { line, radar, pctBar, stack } from './charts.js';
+import { line, radar, pctBar, stack, ring, bars } from './charts.js';
 import { parseShortcut, readHealthFile, summarise } from './health.js';
 import { analyse, editor, measure } from './photo.js';
 import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration, bfHistory } from './renpho.js';
-import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS } from './coach.js';
-export const VERSION = '2026.12.1';
+import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS, signals } from './coach.js';
+export const VERSION = '2026.12.6';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +31,7 @@ const field = (label, input, hint) => `<label class="field"><span>${label}</span
 const numIn = (bind, val, { conv, step = 'any', ph = '', unit } = {}) => `<div class="inp">${'<input type="number" inputmode="decimal" step="' + step + '" data-bind="' + bind + '"' + (conv ? ` data-conv="${conv}"` : '') + ` value="${val ?? ''}" placeholder="${ph}">`}${unit ? `<em>${unit}</em>` : ''}</div>`;
 const selIn = (bind, val, opts, attrs = '') => `<select data-bind="${bind}" ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const chk = (bind, val, label) => `<label class="chk"><input type="checkbox" data-bind="${bind}"${val ? ' checked' : ''}><span>${label}</span></label>`;
-const card = (title, body, cls = '') => `<section class="card ${cls}">${title ? `<h2>${title}</h2>` : ''}${body}</section>`;
+const card = (title, body, cls = '') => `<section class="card rise ${cls}">${title ? `<h2>${title}</h2>` : ''}${body}</section>`;
 const chip = (txt, cls = '') => `<span class="chip ${cls}">${esc(txt)}</span>`;
 const how = (title, body, key = title) => `<details class="how" data-k="${esc(key)}"${ui.open[key] ? ' open' : ''}><summary>${title}</summary><div>${body}</div></details>`;
 /* Progress as a bar of steel being heated: the colour at the tip runs from dull red to white-hot as it fills. */
@@ -120,6 +121,12 @@ function workoutsEditor() {
     return `<div class="wrow">${field(t('fuel.type'), selIn(b + 'type', w.type, types))}<div class="g3">${field(t('fuel.minutes'), numIn(b + 'minutes', w.minutes, { step: 5 }))}${field(t('fuel.per'), numIn(b + 'perWeek', w.perWeek, { step: 0.5 }))}${extra}</div>${field(t('fuel.intensity'), selIn(b + 'intensity', w.intensity, INTENSITIES.map(k => [k, t(lbl + k)])))}${hint}<button class="lnk danger" data-act="wdel" data-i="${i}">${t('common.del')}</button></div>`;
   }).join('')}</div><button class="btn ghost" data-act="wadd">+ ${t('ob.addWorkout')}</button>`;
 }
+/* the week of training at a glance; the full editor folds away under it */
+function sessionSummary() {
+  const ws = S.activity.workouts; if (!ws.length) return `<p class="muted">${t('fuel.noSessions')}</p>`;
+  const mins = ws.reduce((a, w) => a + (+w.minutes || 0) * (+w.perWeek || 0), 0);
+  return `<ul class="sess">${ws.map(w => `<li><b>${esc((CATALOGUE[w.type] || CATALOGUE.other)[getLang()])}</b><span>${t('fuel.sessLine', { n: nf(+w.perWeek || 0, (+w.perWeek || 0) % 1 ? 1 : 0), m: nf(+w.minutes || 0) })}</span></li>`).join('')}</ul><p class="muted xs">${t('fuel.sessTotal', { h: nf(mins / 60, 1) })}</p>`;
+}
 const kcalBand = tdee => `${nf(rnd(tdee.value - tdee.sd, 50))}–${nf(rnd(tdee.value + tdee.sd, 50))}`;
 
 /* ---------- TODAY ---------- */
@@ -167,41 +174,107 @@ function reviewCard(M, td) {
   const fix = (R.adjust === 'stepsLow' || R.adjust === 'stepsHigh') ? `<button class="btn ghost sm" data-act="usesteps" data-v="${Math.round(R.steps / 100) * 100}">${t('review.useSteps', { s: vars.s })}</button>` : '';
   return card(t('review.title'), `<p class="muted xs">${df(R.from, dm)} – ${df(R.to, dm)}</p>${tiles.length ? `<div class="tiles">${tiles.map(([l, v, sub]) => `<div><span>${l}</span><b>${v}</b><small>${sub}</small></div>`).join('')}</div>` : ''}${R.win ? `<p class="rv win"><b>${t('review.winL')}</b> ${t('review.win.' + R.win, vars)}</p>` : ''}<p class="rv adj"><b>${t('review.adjL')}</b> ${t('review.adj.' + R.adjust, vars)}</p>${fix}${sleepNote}`);
 }
-function screenToday(M) {
-  const p = S.profile, td = C.today(), log = M.L[td] || {}, rpToday = log._s?.w === 'renpho';
-  const se = season(S.meta.created, td, M.L, M.cctx);
-  let h = `<header class="hdr"><p class="eyebrow">${esc(df(td, { weekday: 'long', day: 'numeric', month: 'long' }))}</p><h1>${p.name ? t('today.hello', { name: esc(p.name) }) : t('app')}</h1>${seasonStrip(se)}</header>`;
-  h += installTip();
-  const macros = pl => `<div class="macros">${[['protein', pl.protein, 'p'], ['carbs', pl.carbs, 'c'], ['fat', pl.fat, 'f']].map(([k, g, cls]) => `<div class="mac ${cls}"><b>${nf(rnd(g, 5))} g</b><span>${t('today.' + k)}</span></div>`).join('')}</div>`;
-  if (M.plan && S.plan.mode) {
-    const pl = M.plan;
-    h += M.noFood
-      ? card(t('today.target'), `<p class="kpi sm">${nf(rnd(pl.protein, 5))} g <small>${t('today.protein').toLowerCase()}</small></p><p class="muted">${t('today.calm')}</p>`, 'hero')
-      : card(t('today.target'), `<div class="kpi">${nf(rnd(pl.kcal, 10))}<small> kcal</small></div><p class="muted">${t('fuel.mode.' + M.mode)}${M.tdee.source === 'blended' ? ', ' + t('fuel.src.blendedShort') : ''}</p>${macros(pl)}`, 'hero');
-  } else h += card(t('today.target'), `<p class="muted">${t('today.noPlan')}</p><button class="btn pri" data-act="tab" data-tab="fuel">${t('today.setPlan')}</button>`, 'hero');
-  const wIn = rpToday ? `<div class="field"><span>${t('today.weight')} (${kgU()})</span><div class="kpi sm">${nf(kgShow(log.w), 2)}</div><small class="muted">${t('today.fromRenpho', { t: esc((S.renpho.rows[td]?.t || '').slice(0, 5)) })}</small></div>` : field(`${t('today.weight')} (${kgU()})`, numIn('logtoday.w', r1(kgShow(log.w)), { conv: 'kg' }));
-  const y = M.L[C.addDays(td, -1)], mfp = !M.noFood && y?.kcal && y._s?.kcal !== 'manual' ? `<p class="xs muted">${t('today.fromMfp', { k: nf(y.kcal) })}</p>` : '';
-  h += card(t('today.quick'), `<div class="g2">${wIn}${M.noFood ? '' : field(`${t('today.intake')} (kcal)`, numIn('logtoday.kcal', log.kcal, { step: 10 }))}</div>${mfp}<button class="btn ghost sm" data-act="paste">${t('today.paste')}</button>`);
-  h += questCard(M, td);
+/* ---------- signals: one sentence each, with the numbers set in gold ---------- */
+const rich = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/~([^~]+)~/g, '<b class="fig">$1</b>');
+const SIG_IC = { good: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', warn: '<path d="M12 7v6M12 16.5v.5"/>', bad: '<path d="M12 7v6M12 16.5v.5"/>', info: '<path d="M12 11v6M12 7.5v.5"/>' };
+function signalsCard(M, td, R, sl) {
+  if (!M.ok) return '';
+  let eta = null;
+  const goal = S.plan.goalKg, pl = M.plan;
+  if (goal > 0 && pl && pl.ed && S.plan.mode) eta = C.etaWeeks({ kg: M.kg, goal, tdee: M.tdee.value, sd: M.tdee.sd, kcal: pl.kcal, ed: pl.ed, kPerKg: M.pred.kPerKg });
+  const list = signals({ R, plan: S.plan.mode ? pl : null, mode: S.plan.mode ? M.mode : null, eta, goal, sleep: sl, L: M.L, td, obs: M.obs, pred: M.pred, best: M.ar?.best, noFood: M.noFood }).filter(x => !(M.noFood && /^(ea|tdee)/.test(x.k))).slice(0, 6);
+  if (!list.length) return '';
+  const kgS = v => `${signed(kgShow(v))} ${kgU()}`, wd = w => df(C.addDays(td, Math.round(w * 7)), { day: 'numeric', month: 'short' }), hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+  const fmt = x => { const v = x.v; switch (x.k) {
+    case 'onPace': case 'tooFast': case 'slow': case 'bulkFast': case 'bulkSlow': return { d: kgS(v.d), e: kgS(v.e), k: nf(v.k) };
+    case 'eta': return { g: `${nf(kgShow(v.g), 1)} ${kgU()}`, mid: wd(v.mid), lo: v.lo != null ? wd(v.lo) : '…', hi: v.hi != null ? wd(v.hi) : t('fuel.etaOpen') };
+    case 'protOk': case 'protLow': return { p: nf(v.p), t: nf(v.t), g: nf(v.g) };
+    case 'stepsLow': case 'stepsHigh': return { s: nf(v.s), a: nf(v.a) };
+    case 'sleepOk': return { m: hm(v.m) };
+    case 'rhrUp': case 'rhrDown': return { d: nf(Math.abs(v.d)), now: nf(v.now), base: nf(v.base) };
+    case 'tdeeHigh': case 'tdeeLow': return { o: nf(v.o), f: nf(v.f) };
+    case 'boss': return { ev: t('arena.ev.' + v.id), v: fmtVal(v.id, v.target), to: v.level ? 'FFA ' + v.level : tierName(v.tier)[0] };
+    case 'testsDue': return { n: v.n, list: v.list.map(d => t('arena.dom.' + d).toLowerCase()).join(', ') };
+    default: return v; } };
+  const btn = x => { const a = x.act; if (!a) return '';
+    if (a.act === 'usesteps') return `<button class="btn ghost sm" data-act="usesteps" data-v="${a.v}">${t('review.useSteps', { s: nf(a.v) })}</button>`;
+    if (a.act === 'event') return `<button class="lnk go" data-act="event" data-id="${a.id}">${t('sig.act.event')}</button>`;
+    return `<button class="lnk go" data-act="tab" data-tab="${a.tab}">${t('sig.act.' + a.tab)}</button>`; };
+  const key = x => x.k === 'testsDue' && x.v.n === 1 ? 'testsDue1' : x.k;
+  const good = list.filter(x => x.tone === 'good').length, warn = list.filter(x => x.tone === 'warn' || x.tone === 'bad').length;
+  return `<section class="card sigc rise"><div class="ch"><div><p class="eyebrow">${t('sig.k')}</p><h2>${t('sig.title')}</h2></div><span class="sigsum">${warn ? `<span><i class="warn"></i>${t('sig.nWarn', { n: warn })}</span>` : ''}${good ? `<span><i class="good"></i>${t('sig.nGood', { n: good })}</span>` : ''}</span></div><ul class="sig">${list.map(x => `<li class="${x.tone}"><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24">${SIG_IC[x.tone]}</svg></span><div><p>${rich(t('sig.' + key(x), fmt(x)))}</p>${btn(x)}</div></li>`).join('')}</ul></section>`;
+}
+
+/* ---------- TODAY ---------- */
+function todayHero(M, td, log) {
+  const pl = M.plan, on = M.plan && S.plan.mode;
+  if (!on) return `<section class="card hero th rise"><p class="eyebrow">${t('th.k')}</p><h2 class="big">${rich(t('th.noPlanH'))}</h2><p class="muted">${t('today.noPlan')}</p><button class="btn pri" data-act="tab" data-tab="fuel">${t('today.setPlan')}</button></section>`;
+  const rate = M.mode === 'maintain' ? t('fuel.mode.maintain') : `${t('fuel.mode.' + M.mode)} · ${signed(pl.weeklyPct, 2)} %${t('common.perWeek')}`;
+  if (M.noFood) {
+    const p = log.p || 0;
+    return `<section class="card hero th rise"><p class="eyebrow">${t('th.k')} · ${esc(rate)}</p><div class="thg"><div class="thr">${ring(p / pl.protein, { size: 148 })}<div class="in"><b data-count="${Math.round(p)}">${nf(p)}</b><small>${t('th.ofP', { g: nf(rnd(pl.protein, 5)) })}</small></div></div><div class="thm"><p class="muted">${t('today.calm')}</p></div></div></section>`;
+  }
+  const eaten = log.kcal || 0, left = pl.kcal - eaten, frac = eaten / pl.kcal;
+  const mac = [['p', 'protein', pl.protein], ['c', 'carbs', pl.carbs], ['f', 'fat', pl.fat]].map(([k, n, g]) => { const got = log[k] || 0, f = C.clamp(got / g, 0, 1.2); return `<div class="mb ${k}"><div class="mbh"><span>${t('today.' + n)}</span><b>${eaten ? `${nf(got)}<i> / ${nf(rnd(g, 5))} g</i>` : `${nf(rnd(g, 5))}<i> g</i>`}</b></div><div class="mbb"><i style="width:${Math.min(100, f * 100)}%"></i></div></div>`; }).join('');
+  const center = eaten ? (left >= 0 ? `<b data-count="${Math.round(left)}">${nf(rnd(left, 10))}</b><small>${t('th.left')}</small>` : `<b class="over">+${nf(rnd(-left, 10))}</b><small>${t('th.over')}</small>`) : `<b data-count="${Math.round(pl.kcal)}">${nf(rnd(pl.kcal, 10))}</b><small>${t('th.toEat')}</small>`;
+  const sub = eaten ? t('th.eaten', { e: nf(eaten), t: nf(rnd(pl.kcal, 10)) }) : t('th.nothing');
+  const rpToday = log._s?.w === 'renpho';
+  const wIn = rpToday ? `<div class="field"><span>${t('today.weight')} (${kgU()})</span><div class="kpi sm">${nf(kgShow(log.w), 2)}</div></div>` : field(`${t('today.weight')} (${kgU()})`, numIn('logtoday.w', r1(kgShow(log.w)), { conv: 'kg' }));
+  return `<section class="card hero th rise"><div class="thtop"><p class="eyebrow">${t('th.k')} · ${esc(rate)}</p>${M.tdee.source === 'blended' ? `<span class="pill">${t('th.adaptive')}</span>` : ''}</div>
+    <div class="thg"><div class="thr">${ring(frac, { size: 156 })}<div class="in">${center}</div></div><div class="thm"><p class="thsub">${esc(sub)}</p>${mac}</div></div>
+    <div class="thq">${wIn}${field(`${t('today.intake')} (kcal)`, numIn('logtoday.kcal', log.kcal, { step: 10 }))}<button class="btn ghost sm" data-act="paste">${t('today.paste')}</button></div></section>`;
+}
+function todayStrip(M, td) {
+  const tiles = [];
   if (M.series.length) {
-    const last = M.series.slice(-30), pts = last.map(s => ({ x: C.dayNum(s.date), y: kgShow(s.w) })), tr = last.map(s => ({ x: C.dayNum(s.date), y: kgShow(s.trend) }));
-    const wkAgo = M.series.filter(s => C.dayNum(s.date) <= C.dayNum(td) - 7).pop();
-    const ch = wkAgo ? M.series[M.series.length - 1].trend - wkAgo.trend : null;
-    h += card(t('today.trend'), `<div class="kpi">${nf(kgShow(M.kg), 1)}<small> ${kgU()}</small></div>${ch != null ? `<p class="muted">${signed(kgShow(ch))} ${kgU()} ${t('today.week')} (${signed(ch / M.kg * 100)} %)</p>` : ''}${line({ series: [{ pts, dots: true, cls: 'raw' }, { pts: tr, cls: 'trend' }], label: t('today.trendAlt', { a: nf(kgShow(last[0].trend), 1), b: nf(kgShow(M.kg), 1), u: kgU(), n: last.length }), xFmt: x => df(new Date(x * 864e5).toISOString().slice(0, 10), { day: 'numeric', month: 'short' }) })}<p class="muted xs">${t('today.trendNote')}</p>`);
-  } else h += card(t('today.trend'), `<p class="muted">${t('today.noWeight')}</p>`);
+    const wkAgo = M.series.filter(s => C.dayNum(s.date) <= C.dayNum(td) - 7).pop(), ch = wkAgo ? M.kg - wkAgo.trend : null;
+    tiles.push(`<div class="st"><span>${t('strip.trend')}</span><b><em data-count10="${Math.round(kgShow(M.kg) * 10)}">${nf(kgShow(M.kg), 1)}</em><i> ${kgU()}</i></b><small class="${ch == null ? '' : (S.plan.mode === 'bulk' ? ch > 0 : ch < 0) ? 'up' : 'flat'}">${ch != null ? `${signed(kgShow(ch))} ${kgU()} ${t('today.week')}` : t('strip.noWeek')}</small></div>`);
+  }
+  if (M.tdee && !M.noFood) tiles.push(`<div class="st"><span>${t('today.maintenance')}</span><b><em data-count="${rnd(M.tdee.value, 10)}">${nf(rnd(M.tdee.value, 10))}</em><i> kcal</i></b><small>± ${nf(rnd(M.tdee.sd, 10))} · ${t('common.conf.' + C.confidence(M.tdee.sd)).toLowerCase()}</small></div>`);
+  if (M.bf != null && !S.safety.ed) tiles.push(`<div class="st"><span>${t('strip.bf')}</span><b><em>${nf(M.bf, 1)}</em><i> %</i></b><small>${t('strip.lean', { v: nf(kgShow(M.ffm), 1), u: kgU() })}</small></div>`);
+  if (M.ar && M.ar.peak != null) tiles.push(`<div class="st go2" data-act="tab" data-tab="arena"><span>${t('today.peak')}</span><b><em data-count="${Math.floor(M.ar.peak)}">${sc(M.ar.peak)}</em></b><small>${tierBadge(C.scoreTier(M.ar.peak))}</small></div>`);
+  return tiles.length ? `<div class="strip rise">${tiles.join('')}</div>` : '';
+}
+function trendCard(M, td) {
+  if (!M.series.length) return card(t('today.trend'), `<p class="muted">${t('today.noWeight')}</p>`, 'trendc');
+  const n = ui.trendN || 56, x0 = C.dayNum(td) - n, last = M.series.filter(s => C.dayNum(s.date) > x0);
+  const xy = (arr, k) => arr.map(s => ({ x: C.dayNum(s.date), y: kgShow(s[k]) }));
+  const ser = [{ pts: xy(last, 'w'), dots: true, cls: 'raw' }, { pts: xy(last, 'trend'), cls: 'trend', area: true }];
+  const wk = S.plan.mode && M.plan && M.mode !== 'maintain' ? M.plan.weeklyKg : 0, goal = S.plan.goalKg > 0 ? S.plan.goalKg : null;
+  let projTxt = '';
+  if (wk) { const ahead = Math.round(n / 4), x = C.dayNum(td); let end = M.kg + wk * ahead / 7; if (goal && (goal - M.kg) * wk > 0 && (end - goal) * wk > 0) end = goal; ser.push({ pts: [{ x, y: kgShow(M.kg) }, { x: x + Math.abs((end - M.kg) / wk * 7), y: kgShow(end) }], cls: 'proj', dash: '2 5' }); projTxt = `<span><i class="lp"></i>${t('trend.proj')}</span>`; }
+  const xFmt = x => df(new Date(x * 864e5).toISOString().slice(0, 10), { day: 'numeric', month: 'short' });
+  const seg = `<div class="seg sm mini">${[28, 56, 112].map(d => `<button data-act="trendn" data-n="${d}" class="${n === d ? 'on' : ''}">${t('trend.d', { n: d })}</button>`).join('')}</div>`;
+  const chart = line({ series: ser, goal: goal ? { y: kgShow(goal), label: t('trend.goal', { v: nf(kgShow(goal), 1) }) } : null, now: wk ? C.dayNum(td) : null, end: nf(kgShow(M.kg), 1), ...(innerWidth >= 980 ? { W: 760, H: 250 } : { W: 400, H: 190 }), label: t('today.trendAlt', { a: nf(kgShow(last[0].trend), 1), b: nf(kgShow(M.kg), 1), u: kgU(), n: last.length }), xFmt });
+  return `<section class="card trendc wide rise"><div class="ch"><div><p class="eyebrow">${t('today.trend')}</p><h2>${rich(t('trend.h', { c: signed(kgShow(M.kg - last[0].trend), 1), u: kgU(), n: Math.round(C.dayNum(td) - C.dayNum(last[0].date)) }))}</h2></div>${seg}</div>${chart}<p class="legend flow"><span><i class="ld"></i>${t('trend.raw')}</span><span><i class="lt"></i>${t('trend.line')}</span>${projTxt}${goal ? `<span><i class="lg"></i>${t('trend.goalL')}</span>` : ''}</p><p class="muted xs">${t('today.trendNote')}</p></section>`;
+}
+function screenToday(M) {
+  const p = S.profile, td = C.today(), log = M.L[td] || {};
+  const se = season(S.meta.created, td, M.L, M.cctx);
+  const R = weeklyReview(M.L, { td, series: M.series, plan: S.plan.mode && M.plan ? M.plan : null, mode: S.plan.mode ? M.mode : null, stepsAvg: S.activity.stepsAvg, noFood: M.noFood });
+  const sl = sleepBetween(readJSON('nocturne.v1'), R.from, R.to);
+  const hr = new Date().getHours(), greet = t(hr < 5 ? 'th.night' : hr < 12 ? 'th.morning' : hr < 18 ? 'th.afternoon' : 'th.evening');
+  let h = `<header class="hdr rise"><p class="eyebrow">${esc(df(td, { weekday: 'long', day: 'numeric', month: 'long' }))}</p><h1>${p.name ? esc(greet + ', ' + p.name) : esc(greet)}</h1>${seasonStrip(se)}</header>`;
+  if (S.demo) h += `<div class="demo rise"><span>${t('demo.on')}</span><button class="btn sm" data-act="demooff">${t('demo.clear')}</button></div>`;
+  h += installTip();
+  h += todayHero(M, td, log);
+  h += todayStrip(M, td);
+  h += signalsCard(M, td, R, sl);
+  h += trendCard(M, td);
+  h += questCard(M, td);
   h += reviewCard(M, td);
-  if (M.tdee && !M.noFood) h += card(t('today.maintenance'), `<div class="kpi">${nf(rnd(M.tdee.value, 10))}<small> kcal</small></div><p class="muted">${t('fuel.band68')}: ${kcalBand(M.tdee)}. ${t('fuel.src.' + M.tdee.source)}.</p>${confChip(C.confidence(M.tdee.sd))}`);
-  if (M.ar && S.prs.length && M.ar.peak != null) h += card(t('today.arena'), `<div class="g2"><div><p class="eyebrow">${t('today.peak')}</p><div class="kpi sm">${sc(M.ar.peak)}</div>${tierBadge(C.scoreTier(M.ar.peak))}</div><div><p class="eyebrow">${t('today.balance')}</p><div class="kpi sm">${M.ar.balance != null ? sc(M.ar.balance) : '–'}</div>${M.ar.balance != null ? tierBadge(C.scoreTier(M.ar.balance)) : ''}</div></div><div class="badges">${Object.values(M.ar.best).sort((a, b) => b.r.p - a.r.p).slice(0, 4).map(b => `<span class="bb">${tierBadge(b.r.tier)} ${esc(t('arena.ev.' + b.pr.event))}</span>`).join('')}</div><button class="lnk go" data-act="tab" data-tab="arena">${t('today.openArena')}</button>`);
   // set-up steps: things done once, or imports that have gone stale
   const todo = [];
-  if (M.src === 'renpho') { if (daysSince(S.renpho.imported) > 7) todo.push(['today.t_renpho', 'settings']); }
-  else if (!log.w) todo.push(['today.t_weigh']);
-  if (daysSince(S.health.last) > 7) todo.push(['today.t_health', 'settings']);
-  if (!M.noFood && !Object.entries(M.L).some(([d, v]) => d > C.addDays(td, -7) && v.kcal)) todo.push(['today.t_mfp', 'settings']);
-  if (daysSince(lastOf(S.photos)?.date) > 120) todo.push(['today.t_photoFirst', 'physique']);
-  if (!M.bfx.usable && !S.safety.ed) todo.push(['today.t_bf', 'physique']);
-  if (!S.prs.length) todo.push(['today.t_pr', 'arena']);
-  if (todo.length) h += card(t('today.todo'), `<ul class="todo">${todo.map(([k, tb]) => `<li${tb ? ` class="go" data-act="tab" data-tab="${tb}"` : ''}>${t(k)}</li>`).join('')}</ul>`);
+  if (!S.demo) {
+    if (M.src === 'renpho') { if (daysSince(S.renpho.imported) > 7) todo.push(['today.t_renpho', 'settings']); }
+    else if (!log.w) todo.push(['today.t_weigh']);
+    if (daysSince(S.health.last) > 7) todo.push(['today.t_health', 'settings']);
+    if (!M.noFood && !Object.entries(M.L).some(([d, v]) => d > C.addDays(td, -7) && v.kcal)) todo.push(['today.t_mfp', 'settings']);
+    if (daysSince(lastOf(S.photos)?.date) > 120) todo.push(['today.t_photoFirst', 'physique']);
+    if (!M.bfx.usable && !S.safety.ed) todo.push(['today.t_bf', 'physique']);
+    if (!S.prs.length) todo.push(['today.t_pr', 'arena']);
+  }
+  if (todo.length) h += card(t('today.todo'), `<ul class="todo">${todo.map(([k, tb]) => `<li${tb ? ` class="go" data-act="tab" data-tab="${tb}"` : ''}>${t(k)}</li>`).join('')}</ul>`, 'rise');
   return h;
 }
 
@@ -214,7 +287,7 @@ function screenFuel(M0) {
   const parts = [['rmr', P.rmr.value, 'k1'], ['neat', P.neat, 'k2'], ['steps', P.stepsKcal, 'k3'], ['flights', P.flightsKcal, 'k3'], ['ex', P.exercise, 'k4'], ['epoc', P.epoc, 'k4'], ['tef', P.tef, 'k5']].filter(x => x[1] > 0.5);
   const rmrNames = { mifflin: 'Mifflin-St Jeor', katch: 'Katch-McArdle', cunningham: 'Cunningham', tinsleyFFM: 'Tinsley (FFM)', tinsleyBW: 'Tinsley (weight)', tenHaafFFM: 'ten Haaf (FFM)', tenHaafBW: 'ten Haaf (weight)' };
   h += card(t('fuel.breakdown'), stack(parts.map(([k, v, cls]) => ({ v, cls, label: t('fuel.c_' + k) }))) + `<dl class="brk">${parts.map(([k, v, cls]) => `<dt><i class="${cls}"></i>${t('fuel.c_' + k)}</dt><dd>${nf(rnd(v, 5))}</dd>` + (k === 'rmr' ? (M.src === 'renpho' ? rpBmr() : '') + `<dd class="sub">${t('fuel.rmrMethod', { m: P.rmr.parts.map(([e, w]) => `${rmrNames[e]} ${Math.round(w * 100)} %`).join(', ') })}</dd>` : k === 'steps' ? `<dd class="sub">${t('fuel.stepsDetail', { steps: nf(P.steps), km: nf(P.km, 1), c: nf(P.kcalPerKgKm, 2), v: nf((a.walkSpeed || 1.25) * 3.6, 1) })}</dd>` : k === 'ex' ? P.items.map(i => `<dd class="sub">${esc(CATALOGUE[i.type]?.[getLang()] || i.type)}: ${nf(i.kcalDay)} kcal${t('common.perDay')} · ${nf(i.session)} ${t('fuel.perSession')} · ${i.method === 'pace' ? 'ACSM' : `${i.met} MET (${i.code})`}${i.watch ? ` · <b class="${i.session > 1.25 * i.watch ? 'warnTxt' : ''}">${t('fuel.watchCmp', { k: nf(i.watch) })}</b>` : ''}</dd>`).join('') + (P.items.some(i => i.watch && i.session > 1.25 * i.watch) ? `<dd class="sub warnTxt">${t('fuel.watchHigh')}</dd>` : '') : '')).join('')}</dl>` + how(t('common.how'), `<p>${t('fuel.howText')}</p><p><a href="${SOURCES.compendium.url}" target="_blank" rel="noopener">${esc(SOURCES.compendium.name)}</a><br><a href="${SOURCES.walk.url}" target="_blank" rel="noopener">${esc(SOURCES.walk.name)}</a></p>`));
-  h += card(t('fuel.activity'), `<div class="g2">${field(t('fuel.stepsAvg'), numIn('activity.stepsAvg', a.stepsAvg, { step: 100 }))}${field(t('ob.occupation'), selIn('activity.occupation', a.occupation, ['desk', 'mixed', 'standing', 'manual'].map(k => [k, t('ob.occ.' + k)])))}${field(t('ob.sleep'), numIn('activity.sleepH', a.sleepH, { step: 0.5 }))}${field(t('ob.years'), numIn('activity.years', a.years, { step: 0.5 }))}</div>${chk('activity.stepsInc', a.stepsInc, t('fuel.stepsInc'))}${how(t('fuel.fine'), `${field(t('fuel.flights'), numIn('activity.flights', a.flights, { step: 1 }))}${field(`${t('fuel.stride')} (cm)`, numIn('activity.strideCm', a.strideCm, { ph: nf(C.strideM(S.profile.sex, S.profile.cm) * 100) }), t('fuel.strideHint'))}${field(`${t('fuel.walkSpeed')} (km/h)`, numIn('activity.walkSpeed', a.walkSpeed ? r1(a.walkSpeed * 3.6) : '', { conv: 'kmh', ph: '4.5', step: 0.1 }), t('fuel.walkSpeedHint'))}`, 'fine')}<h3>${t('fuel.sessions')}</h3>${workoutsEditor()}`);
+  h += card(t('fuel.activity'), `<div class="g2">${field(t('fuel.stepsAvg'), numIn('activity.stepsAvg', a.stepsAvg, { step: 100 }))}${field(t('ob.occupation'), selIn('activity.occupation', a.occupation, ['desk', 'mixed', 'standing', 'manual'].map(k => [k, t('ob.occ.' + k)])))}${field(t('ob.sleep'), numIn('activity.sleepH', a.sleepH, { step: 0.5 }))}${field(t('ob.years'), numIn('activity.years', a.years, { step: 0.5 }))}</div>${chk('activity.stepsInc', a.stepsInc, t('fuel.stepsInc'))}${how(t('fuel.fine'), `${field(t('fuel.flights'), numIn('activity.flights', a.flights, { step: 1 }))}${field(`${t('fuel.stride')} (cm)`, numIn('activity.strideCm', a.strideCm, { ph: nf(C.strideM(S.profile.sex, S.profile.cm) * 100) }), t('fuel.strideHint'))}${field(`${t('fuel.walkSpeed')} (km/h)`, numIn('activity.walkSpeed', a.walkSpeed ? r1(a.walkSpeed * 3.6) : '', { conv: 'kmh', ph: '4.5', step: 0.1 }), t('fuel.walkSpeedHint'))}`, 'fine')}<h3>${t('fuel.sessions')}</h3>${sessionSummary()}${how(t('fuel.editSessions'), workoutsEditor(), 'sessions')}`);
   // plan
   const modes = ['cut', 'recomp', 'maintain', 'bulk', 'custom'];
   let ph = `<div class="rec"><b>${t('fuel.rec')}: ${t('fuel.mode.' + M.rec.mode)}${M.rec.slow ? ` (${t('fuel.slow')})` : ''}</b><p>${t('fuel.reason.' + M.rec.reason)}</p></div>`;
@@ -370,7 +443,7 @@ function screenArena(M) {
   const overall = (label, v, text) => {
     if (v == null) return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">–</div><small>${text}</small></div>`;
     const ti = C.scoreTier(v), nxt = ti < 7 ? TIER_P[ti] * 100 : null, lo = ti ? TIER_P[ti - 1] * 100 : 0;
-    return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${tierBadge(ti)}<p class="flav">${esc(tierName(ti)[1])}</p>${heat(nxt ? (v - lo) / (nxt - lo) : 1)}<small class="nxt">${nxt ? t('arena.toNext', { gap: nf(Math.max(1, nxt - Math.floor(v + 1e-9))), tier: tierName(ti + 1)[0] }) : t('arena.top')}</small><small>${text}</small></div>`;
+    return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${tierBadge(ti)}<p class="flav">${esc(tierName(ti)[1])}</p>${heat(nxt ? (v - lo) / (nxt - lo) : 1)}<small class="nxt">${nxt ? (g => t(g === 1 ? 'arena.toNext1' : 'arena.toNext', { gap: nf(g), tier: tierName(ti + 1)[0] }))(Math.max(1, nxt - Math.floor(v + 1e-9))) : t('arena.top')}</small><small>${text}</small></div>`;
   };
   let top = `<div class="g2">${overall(t('arena.peak'), A.peak, t('arena.peakShort'))}${overall(t('arena.balance'), A.balance, t('arena.balanceShort'))}</div>`;
   const rivals = S.rivals || [], rv = rivals.find(x => x.id === ui.rival) || null;
@@ -385,7 +458,7 @@ function screenArena(M) {
     top += `<p class="tip">${t(up ? 'arena.limiterUp' : 'arena.limiter', { d: weak.name, a: sc(A.balance), b: sc(nb), tier: tierName(C.scoreTier(nb))[0] })}</p>`;
   } else top += `<p class="muted">${t('arena.needMore')}</p>`;
   top += how(t('arena.howScores'), `<p>${t('arena.peakText')} ${t('arena.balanceText')} ${t('arena.gapText')}</p><p>${t('arena.overallNote')}</p>`, 'scores');
-  h += card('', top, 'hero');
+  h += card('', top, 'hero arh');
   { // closest level-ups
     const bs = bosses(A.best, 3);
     if (bs.length) h += card(t('arena.bosses'), `<p class="muted xs">${t('arena.bossesLead')}</p>` + bs.map(b => `<div class="ev boss" data-act="event" data-id="${b.id}"><div class="evh"><span>${t('arena.ev.' + b.id)}</span>${b.level ? `<span class="lvl">FFA ${b.level}</span>` : tierBadge(b.tier)}</div><div class="evv"><b>${fmtVal(b.id, b.target)}</b><small>${t('arena.bossGap', { now: fmtVal(b.id, b.value), p: nf(Math.max(0.1, b.rel * 100), 1) })}</small></div></div>`).join(''));
@@ -394,19 +467,21 @@ function screenArena(M) {
   { // test day: the order of a full test session, and which areas have a result from the last 12 weeks
     const last = {}; for (const [id, b] of Object.entries(A.best)) { const d = EVENTS[id].domain; if (!last[d] || b.pr.date > last[d]) last[d] = b.pr.date; }
     const due = DOMAINS.filter(d => !last[d] || daysSince(last[d]) > 84);
-    h += card(t('arena.testDay'), `<p class="muted xs">${t('arena.testLead')}</p><ol class="steps">${t('arena.testSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol><p><b>${t('arena.testCover', { n: DOMAINS.length - due.length })}</b> ${due.length ? t('arena.testMissing', { list: due.map(d => t('arena.dom.' + d)).join(', ') }) : t('arena.testAll')}</p>`);
+    h += card(t('arena.testDay'), `<p><b>${t('arena.testCover', { n: DOMAINS.length - due.length })}</b> ${due.length ? t('arena.testMissing', { list: due.map(d => t('arena.dom.' + d)).join(', ') }) : t('arena.testAll')}</p>${how(t('arena.testOrder'), `<p class="xs">${t('arena.testLead')}</p><ol class="steps">${t('arena.testSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>`, 'testday')}`);
   }
   for (const [dom, ids] of Object.entries(EVENT_GROUPS)) {
-    h += card(t('arena.dom.' + dom) + (A.dom[dom] != null ? ` <span class="dscore">${sc(A.dom[dom])}</span> ${tierBadge(C.scoreTier(A.dom[dom]))}` : ''), ids.map(id => {
+    const has = id => EVENTS[id].kind === 'track' ? !!C.trackBest(S.prs, id) : !!A.best[id];
+    const done = ids.filter(has), open = ids.filter(id => !has(id));
+    const openRow = open.length ? `<div class="untested"><small>${t(done.length ? 'arena.untested' : 'arena.untestedAll')}</small><div class="uchips">${open.map(id => `<button class="uchip" data-act="event" data-id="${id}">${t('arena.ev.' + id)}</button>`).join('')}</div></div>` : '';
+    h += card(`<span class="dh">${t('arena.dom.' + dom)}</span>` + (A.dom[dom] != null ? `<span class="dsw"><span class="dscore">${sc(A.dom[dom])}</span> ${tierBadge(C.scoreTier(A.dom[dom]))}</span>` : ''), done.map(id => {
       if (EVENTS[id].kind === 'track') return trackRow(id, M);
       const b = A.best[id];
-      if (!b) return `<div class="ev empty" data-act="event" data-id="${id}"><span>${t('arena.ev.' + id)}</span><small>${t('arena.none')}</small></div>`;
       const r = b.r, lvlTxt = r.nextLevel && (r.tier >= 7 || Math.abs(r.nextLevel.time - r.next) > 0.005) ? t('arena.next', { gap: `−${(r.value - r.nextLevel.time).toFixed(2)} s`, tier: 'FFA ' + r.nextLevel.name }) + '. ' : '', stale = daysSince(b.pr.date) > 365 ? ` <span class="chip">${t('arena.retest')}</span>` : '';
       const nextTxt = lvlTxt + (r.tier < 7 ? t('arena.next', { gap: gapTxt(id, r), tier: tierName(r.tier + 1)[0] }) : t('arena.top'));
       return `<div class="ev" data-act="event" data-id="${id}"><div class="evh"><span>${t('arena.ev.' + id)}</span>${tierBadge(r.tier)}</div><div class="evv"><b>${fmtVal(id, r.value)}</b><small>${df(b.pr.date)}${stale}</small></div><div class="evp">${r.open != null ? t(r.factor < 0.9995 ? 'arena.ffaAge' : 'arena.ffa', { l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow'), o: fmtTime(r.open), k: nf(r.factor, 4), pts: nf(r.points) }) : EVENTS[id].low ? t('arena.vsLow', { p: topPct(r.p), sex: t('sexPl.' + sex) }) : EVENTS[id].q[sex] >= 1 ? t('arena.vsAge', { p: topPct(r.p), sex: t('sexPl.' + sex) }) : `${t('arena.vsPart', { p: topPct(r.p) })}. ${t('arena.vsAll', { p: topPct(r.pop.mid), lo: topPct(r.pop.hi), hi: topPct(r.pop.lo), sex: t('sexPl.' + sex) })}`}</div>${id === 'vjump' && C.sayers(r.value, M.who.kg) > 0 ? `<div class="evp">${t('arena.sayers', { w: nf(rnd(C.sayers(r.value, M.who.kg), 10)), wkg: nf(C.sayers(r.value, M.who.kg) / M.who.kg, 1), se: nf(C.SAYERS_SEE) })}</div>` : ''}${heat(progress(r))}<small class="muted">${nextTxt}</small></div>`;
-    }).join('') + (dom === 'strength' && (A.gl || A.benchGl) ? `<div class="kv"><span>${t('arena.glTitle')}</span><b>${A.gl ? t('arena.glTotal', { tot: `${nf(kgShow(A.gl.total), 1)} ${kgU()}`, bw: `${nf(kgShow(A.gl.bw), 1)} ${kgU()}`, pts: nf(A.gl.points, 1) }) : t('arena.glBench', { pts: nf(A.benchGl, 1) })}</b><small>${t('arena.glText', { c: t('arena.ageClass.' + C.ageClass(M.age)) })}${A.gl && A.benchGl ? ' ' + t('arena.glBench', { pts: nf(A.benchGl, 1) }) + '.' : ''}</small></div>` : '') + `<button class="btn ghost sm" data-act="pradd" data-dom="${dom}">${t('arena.add')}</button>`);
+    }).join('') + openRow + (dom === 'strength' && (A.gl || A.benchGl) ? `<div class="kv"><span>${t('arena.glTitle')}</span><b>${A.gl ? t('arena.glTotal', { tot: `${nf(kgShow(A.gl.total), 1)} ${kgU()}`, bw: `${nf(kgShow(A.gl.bw), 1)} ${kgU()}`, pts: nf(A.gl.points, 1) }) : t('arena.glBench', { pts: nf(A.benchGl, 1) })}</b><small>${t('arena.glText', { c: t('arena.ageClass.' + C.ageClass(M.age)) })}${A.gl && A.benchGl ? ' ' + t('arena.glBench', { pts: nf(A.benchGl, 1) }) + '.' : ''}</small></div>` : '') + `<button class="btn ghost sm" data-act="pradd" data-dom="${dom}">${t('arena.add')}</button>`, 'domc' + (done.length ? '' : ' bare'));
   }
-  h += card(t('arena.ladder'), `<ol class="ladder">${TIERS.map((_, i) => `<li>${tierBadge(i)}<span>${esc(tierName(i)[1])}</span><small>${t('tier.band')[i]}</small></li>`).reverse().join('')}</ol><p class="muted xs">${t('arena.ladderNote')}</p>${field(t('arena.variant'), selIn('profile.variant', S.profile.variant, [['classic', t('set.variant.classic')], ['f', t('set.variant.f')]]))}`);
+  h += card(t('arena.ladder'), `<div class="tierrow">${TIERS.map((_, i) => tierBadge(i)).join('')}</div>${how(t('arena.ladderOpen'), `<ol class="ladder">${TIERS.map((_, i) => `<li>${tierBadge(i)}<span>${esc(tierName(i)[1])}</span><small>${t('tier.band')[i]}</small></li>`).reverse().join('')}</ol><p class="muted xs">${t('arena.ladderNote')}</p>`, 'ladder')}${field(t('arena.variant'), selIn('profile.variant', S.profile.variant, [['classic', t('set.variant.classic')], ['f', t('set.variant.f')]]))}`);
   h += card(t('arena.calc'), `<div class="g2">${field(`${t('arena.weightKg')} (${kgU()})`, `<input type="number" inputmode="decimal" id="c1w" value="100">`)}${field(t('arena.reps'), `<input type="number" inputmode="numeric" id="c1r" value="5">`)}</div><p id="c1o" class="kpi sm"></p>`);
   return h;
 }
@@ -435,7 +510,7 @@ function screenSettings(M) {
     <h3>${t('set.hQuick')}</h3><p class="muted">${t('set.hQuickLead')}</p>${how(t('set.guide'), `<ol class="guide">${t('set.guideSteps').map(s => `<li>${esc(s).replace(/\n/g, '<br>')}</li>`).join('')}</ol><p class="muted xs">${t('set.guideNote')}</p>${M.src === 'renpho' ? `<p class="muted xs">${t('set.guideRenpho')}</p>` : ''}`)}<div class="row wrap"><button class="btn ghost" data-act="paste">${t('set.hPaste')}</button><button class="btn ghost" data-act="pastebox">${t('set.hPasteBox')}</button></div>
     <h3>${t('set.hFull')}</h3><p class="muted">${t('set.hFullLead')}</p><label class="btn pri file">${t('set.hChoose')}<input type="file" id="hkfile" accept=".zip,.xml,.txt,application/zip,text/xml,text/plain" hidden></label><p id="hkprog" class="muted"></p>`);
   h += renphoCard(M);
-  h += card(t('set.data'), `<div class="row wrap"><button class="btn ghost" data-act="export">${t('set.export')}</button><label class="btn ghost file">${t('set.import')}<input type="file" id="bkfile" accept=".json,application/json" hidden></label><button class="btn danger" data-act="wipe">${t('set.wipe')}</button></div>`);
+  h += card(t('set.data'), `<div class="row wrap"><button class="btn ghost" data-act="export">${t('set.export')}</button><label class="btn ghost file">${t('set.import')}<input type="file" id="bkfile" accept=".json,application/json" hidden></label>${S.demo ? `<button class="btn ghost" data-act="demooff">${t('demo.clear')}</button>` : ''}<button class="btn danger" data-act="wipe">${t('set.wipe')}</button></div>`);
   h += card(t('set.safety'), `${chk('safety.under18', S.safety.under18, t('ob.s_under18'))}${chk('safety.preg', S.safety.preg, t('ob.s_preg'))}${chk('safety.ed', S.safety.ed, t('ob.s_ed'))}${chk('safety.med', S.safety.med, t('ob.s_med'))}<h3>${t('set.helpTitle')}</h3><p>${HELPLINES.de.name}: <a href="tel:+49221892031">${HELPLINES.de.phone}</a> (${HELPLINES.de.hours}) · <a href="${HELPLINES.de.url}" target="_blank" rel="noopener">${HELPLINES.de.url.replace('https://', '')}</a></p><p>${HELPLINES.fr.name}: <a href="${HELPLINES.fr.url}" target="_blank" rel="noopener">${HELPLINES.fr.url.replace('https://www.', '')}</a></p>`);
   h += card(t('set.sources'), `<ul class="src">${Object.values(SOURCES).map(s => `<li><b>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}</b>${s.pop ? `<span>${esc(s.pop[getLang()] || s.pop.en)}</span>` : ''}${s.conf ? confChip(s.conf) : ''}</li>`).join('')}</ul><p class="muted xs">${t('set.dataVer', { v: DATA_VERSION })}</p>`);
   h += card(t('set.about'), `<p class="muted">${t('set.disclaimer')}</p><p class="muted xs">Forge ${VERSION}</p><button class="lnk" data-act="whatsnew">${t('new.title')}</button>`);
@@ -446,7 +521,7 @@ function screenSettings(M) {
 function screenOnboarding() {
   const p = S.profile, n = ob.step, total = 5, a = S.activity;
   const steps = [
-    () => `<div class="brand"><div class="logo">F</div><h1>${t('app')}</h1><p>${t('tag')}</p></div>${field(t('set.language'), selIn('profile.lang', p.lang, [['en', 'English'], ['fr', 'Français']]))}${field(t('set.units'), selIn('profile.units', p.units, [['metric', t('units.metric')], ['imperial', t('units.imperial')]]))}<button class="btn pri big" data-act="obnext">${t('ob.start')}</button><label class="lnk file">${t('ob.restore')}<input type="file" id="bkfile" accept=".json,application/json" hidden></label>`,
+    () => `<div class="brand"><div class="logo">F</div><h1>${t('app')}</h1><p>${t('tag')}</p></div>${field(t('set.language'), selIn('profile.lang', p.lang, [['en', 'English'], ['fr', 'Français']]))}${field(t('set.units'), selIn('profile.units', p.units, [['metric', t('units.metric')], ['imperial', t('units.imperial')]]))}<button class="btn pri big" data-act="obnext">${t('ob.start')}</button><button class="btn ghost big" data-act="demo">${t('demo.try')}</button><p class="muted xs center">${t('demo.tryNote')}</p><label class="lnk file">${t('ob.restore')}<input type="file" id="bkfile" accept=".json,application/json" hidden></label>`,
     () => `<h2>${t('ob.you')}</h2>${field(t('ob.name') + ` <i>(${t('common.optional')})</i>`, `<input type="text" data-bind="profile.name" value="${esc(p.name)}">`)}${field(t('sex.m') + ' / ' + t('sex.f'), `<div class="seg">${['m', 'f'].map(s => `<button data-act="sex" data-s="${s}" class="${p.sex === s ? 'on' : ''}">${t('sex.' + s)}</button>`).join('')}</div>`, t('sex.why'))}${field(t('ob.dob'), `<input type="date" data-bind="profile.dob" value="${p.dob || ''}">`)}<div class="g2">${field(`${t('ob.height')} (${cmU()})`, numIn('profile.cm', r1(cmShow(p.cm)), { conv: 'cm' }))}${field(`${t('ob.weight')} (${kgU()})`, numIn('logtoday.w', r1(kgShow(S.logs[C.today()]?.w)), { conv: 'kg' }))}</div>`,
     () => `<h2>${t('ob.safety')}</h2><p class="muted">${t('ob.safetyLead')}</p>${chk('safety.under18', S.safety.under18, t('ob.s_under18'))}${chk('safety.preg', S.safety.preg, t('ob.s_preg'))}${chk('safety.ed', S.safety.ed, t('ob.s_ed'))}${chk('safety.med', S.safety.med, t('ob.s_med'))}`,
     () => `<h2>${t('ob.week')}</h2><p class="muted">${t('ob.weekLead')}</p>${field(t('ob.steps'), numIn('activity.stepsAvg', a.stepsAvg, { step: 100 }), t('ob.stepsHint'))}<div class="g2">${field(t('ob.occupation'), selIn('activity.occupation', a.occupation, ['desk', 'mixed', 'standing', 'manual'].map(k => [k, t('ob.occ.' + k)])))}${field(t('ob.sleep'), numIn('activity.sleepH', a.sleepH, { step: 0.5 }))}</div>${field(t('ob.years'), numIn('activity.years', a.years, { step: 0.5 }))}<h3>${t('ob.workouts')}</h3>${workoutsEditor()}`,
@@ -802,7 +877,10 @@ function onClick(e) {
     rivaldel: () => { if (!confirm(t('common.confirmDel'))) return; S.rivals = (S.rivals || []).filter(x => x.id !== el.dataset.id); ui.rival = null; save(); render(); },
     usesteps: () => { S.activity.stepsAvg = +el.dataset.v; save(); render(); toast(t('common.saved')); },
     tipoff: () => { try { localStorage.setItem('forge.tip.' + el.dataset.k, '1'); } catch (e) { } render(); },
-    reload: () => location.reload()
+    reload: () => location.reload(),
+    trendn: () => { ui.trendN = +el.dataset.n; render(); },
+    demo: () => { const x = demoState(C.today(), S.profile.lang); x.profile.units = S.profile.units; x.meta.seen = VERSION; replace(x); ob = null; tab = 'today'; render(true); window.scrollTo(0, 0); },
+    demooff: () => { if (!confirm(t('demo.confirm'))) return; const lang = S.profile.lang, units = S.profile.units; reset(); S.profile.lang = lang; S.profile.units = units; save(true); ob = { step: 0 }; tab = 'today'; render(); window.scrollTo(0, 0); }
   };
   acts[a]?.();
 }
@@ -866,13 +944,28 @@ function obMove(d) {
 /* ---------- shell ---------- */
 const SCREENS = { today: screenToday, fuel: screenFuel, physique: screenPhysique, arena: screenArena, settings: screenSettings };
 const scrolls = {};
-export function go(name) { scrolls[tab] = window.scrollY; tab = name; previewMode = null; render(); window.scrollTo(0, scrolls[name] || 0); }
-export function render() {
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function go(name) {
+  scrolls[tab] = window.scrollY; const same = name === tab; tab = name; previewMode = null;
+  const run = () => { render(!same); window.scrollTo(0, same ? 0 : scrolls[name] || 0); };
+  if (!same && document.startViewTransition && !calmMotion()) document.startViewTransition(run); else run();
+}
+let firstPaint = true;
+/* numbers count up once, on arrival; a re-render from typing never animates */
+function animate(main) {
+  main.classList.remove('anim'); void main.offsetWidth; main.classList.add('anim');
+  const fmt = new Intl.NumberFormat(getLang() === 'fr' ? 'fr-FR' : 'en-GB');
+  main.querySelectorAll('[data-count],[data-count10]').forEach(el => { const ten = el.dataset.count10 != null, to = +(ten ? el.dataset.count10 : el.dataset.count), final = el.textContent, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? (ten ? nf(to * e / 10, 1) : fmt.format(Math.round(to * e))) : final; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+}
+export function render(anim) {
   const main = $('#main');
   if (!S.profile.onboarded) { ob ||= { step: 0 }; document.body.classList.add('onb'); main.innerHTML = screenOnboarding(); return; }
   document.body.classList.remove('onb');
   let html; try { html = SCREENS[tab](model()); } catch (err) { console.error(err); html = card('Error', `<pre>${esc(err.stack || err)}</pre>`); }
   main.innerHTML = html; a11y(main);
+  if ((anim || firstPaint) && !calmMotion()) animate(main); else main.classList.remove('anim');
+  firstPaint = false;
   document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('#tabs [data-l]').forEach(s => s.textContent = t('tab.' + s.dataset.l));
   main.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('span'), { className: 'miss', textContent: t('phys.photoElsewhere') })); });

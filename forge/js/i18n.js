@@ -85,7 +85,7 @@ const EN = {
   arena: {
     title: 'Arena', lead: 'Your records ranked against people who do the same thing.', peak: 'Peak', balance: 'Balance',
     peakText: 'Average of your two best domains: your ceiling.', balanceText: 'Geometric mean of every domain: it drops hard when one is weak.', gapText: 'The gap between them shows how specialised you are.',
-    needMore: 'Log records in at least three domains to get a Balance score.', limiter: '{d} is holding your Balance back. Reaching the next tier there lifts Balance from {a} to {b}.', limiterUp: '{d} is holding your Balance back. Reaching the next tier there lifts Balance from {a} to {b}, and makes you {tier} overall.', toNext: '{gap} points to {tier}',
+    needMore: 'Log records in at least three domains to get a Balance score.', limiter: '{d} is holding your Balance back. Reaching the next tier there lifts Balance from {a} to {b}.', limiterUp: '{d} is holding your Balance back. Reaching the next tier there lifts Balance from {a} to {b}, and makes you {tier} overall.', toNext: '{gap} points to {tier}', toNext1: '1 point to {tier}',
     overallNote: 'Overall levels use the same ladder as single records, applied to the score: they show where your domains sit on average, not a ranking against everyone.',
     dom: { strength: 'Strength', explosive: 'Explosive power', speed: 'Speed', power: 'Power endurance', aerobic: 'Aerobic', upper: 'Upper-body endurance', lean: 'Leanness' },
     domS: { strength: 'Strength', explosive: 'Explosive', speed: 'Speed', power: 'Power end.', aerobic: 'Aerobic', upper: 'Upper body' },
@@ -242,7 +242,7 @@ const FR = {
   arena: {
     title: 'Arène', lead: 'Tes records comparés aux personnes qui pratiquent la même chose.', peak: 'Pic', balance: 'Équilibre',
     peakText: 'Moyenne de tes deux meilleurs domaines : ton plafond.', balanceText: 'Moyenne géométrique de tous les domaines : elle chute dès qu’un domaine est faible.', gapText: 'L’écart entre les deux montre à quel point tu es spécialisé.',
-    needMore: 'Enregistre des records dans au moins trois domaines pour obtenir un score d’Équilibre.', limiter: '{d} freine ton Équilibre. Atteindre le palier suivant le ferait passer de {a} à {b}.', limiterUp: '{d} freine ton Équilibre. Atteindre le palier suivant le ferait passer de {a} à {b}, et te ferait passer {tier} au global.', toNext: '{gap} points pour {tier}',
+    needMore: 'Enregistre des records dans au moins trois domaines pour obtenir un score d’Équilibre.', limiter: '{d} freine ton Équilibre. Atteindre le palier suivant le ferait passer de {a} à {b}.', limiterUp: '{d} freine ton Équilibre. Atteindre le palier suivant le ferait passer de {a} à {b}, et te ferait passer {tier} au global.', toNext: '{gap} points pour {tier}', toNext1: '1 point pour {tier}',
     overallNote: 'Les niveaux globaux utilisent la même échelle que les records, appliquée au score : ils montrent où se situent tes domaines en moyenne, pas un classement face à tout le monde.',
     dom: { strength: 'Force', explosive: 'Explosivité', speed: 'Vitesse', power: 'Puissance-endurance', aerobic: 'Aérobie', upper: 'Endurance haut du corps', lean: 'Sécheresse' },
     domS: { strength: 'Force', explosive: 'Explosivité', speed: 'Vitesse', power: 'Puiss.-end.', aerobic: 'Aérobie', upper: 'Haut du corps' },
@@ -654,7 +654,76 @@ const deep = (a, b) => { for (const [k, v] of Object.entries(b)) { if (v && type
 /* ---------- 2026.11.16: other apps on this site ---------- */
 const EN3 = { links: { fromCordee: 'From your Cordée logbook: {n} hikes in the last 4 weeks. Updated each time Forge opens.', sleep: 'Sleep (Nocturne)', short: '{n} of {of} nights under 6 h', nights: '{n} nights', shortNote: 'Short nights ({n} under 6 hours this week) raise water and hunger and slow training. Read the scale with that in mind.' } };
 const FR3 = { links: { fromCordee: 'Depuis votre carnet Cordée : {n} randonnées ces 4 dernières semaines. Mis à jour à chaque ouverture de Forge.', sleep: 'Sommeil (Nocturne)', short: '{n} nuits sur {of} sous 6 h', nights: '{n} nuits', shortNote: 'Des nuits courtes ({n} sous 6 heures cette semaine) augmentent l’eau retenue et la faim et ralentissent l’entraînement. Lisez la balance en le sachant.' } };
-deep(EN, EN2); deep(FR, FR2); deep(EN, EN3); deep(FR, FR3);
+/* ---------- 2026.12.06: Today rebuilt (hero, signals, trend), example athlete ---------- */
+const EN4 = {
+  th: { k: 'Today’s fuel', noPlanH: 'Pick a plan and Forge sets your *daily number*.', left: 'kcal left', over: 'kcal over', toEat: 'kcal to eat', eaten: '{e} of {t} kcal eaten', nothing: 'Nothing logged yet today', adaptive: 'Learns from your data', ofP: 'of {g} g protein', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Still up' },
+  strip: { trend: 'Trend weight', noWeek: 'needs a week', bf: 'Body fat', lean: '{v} {u} lean mass' },
+  trend: { h: '*{c} {u}* in {n} days', proj: 'Plan ahead', d: '{n} d', goal: 'Goal {v}', goalL: 'Goal', raw: 'Scale', line: 'Trend' },
+  sig: {
+    k: 'This week', title: 'Signals', nWarn: '{n} to act on', nGood: '{n} going well',
+    act: { fuel: 'Open Fuel', arena: 'Open Arena', event: 'Open the event' },
+    eaRed: '*Energy too low to train well:* ~{ea} kcal~ per kg of lean mass. Eat more before cutting further.',
+    eaAmber: '*Energy availability in the amber zone:* ~{ea} kcal~ per kg of lean mass. Keep hard sessions fuelled.',
+    onPace: '*On pace.* The trend moved ~{d}~ this week; the plan asks for {e}.',
+    tooFast: '*Losing faster than planned:* ~{d}~ this week against {e}. About ~{k} kcal~ more a day puts you back on the line and protects muscle.',
+    slow: '*Slower than planned:* ~{d}~ against {e}. One week is often water; if it holds two more weeks, about ~{k} kcal~ less a day closes the gap.',
+    bulkFast: '*Gaining faster than planned:* ~{d}~ against {e}. About ~{k} kcal~ less a day keeps the gain lean.',
+    bulkSlow: '*Gaining slower than planned:* ~{d}~ against {e}. If it holds two weeks, about ~{k} kcal~ more a day.',
+    eta: 'At this pace you reach *{g}* around ~{mid}~, likely between {lo} and {hi}.',
+    protOk: '*Protein on target:* ~{p} g~ a day against {t} g.',
+    protLow: '*Protein short:* ~{p} g~ a day against {t} g. Another {g} g a day (a shake, or a palm of meat at one meal) protects muscle.',
+    stepsLow: '*Fewer steps than assumed:* ~{s}~ a day against {a}, so maintenance is a little lower than shown.',
+    stepsHigh: '*More steps than assumed:* ~{s}~ a day against {a}, so maintenance is a little higher than shown.',
+    sleepShort: '*Short nights:* {n} of {of} under 6 hours (Nocturne). Expect more hunger and water on the scale: keep the deficit, don’t chase the pace.',
+    sleepOk: '*Sleep is solid:* ~{m}~ a night on average (Nocturne).',
+    rhrUp: '*Resting heart rate up ~{d} bpm~* ({now} against {base} over the last month). Fatigue, illness or too hard a deficit: an easier day helps.',
+    rhrDown: '*Resting heart rate down ~{d} bpm~* against the last month ({now} against {base}). Fitness is building.',
+    tdeeHigh: '*You burn more than the formula says:* measured maintenance ~{o} kcal~ against {f}. Forge already leans on your data.',
+    tdeeLow: '*You burn less than the formula says:* measured maintenance ~{o} kcal~ against {f}. Forge already leans on your data.',
+    boss: '*Within reach:* ~{v}~ in {ev} takes you to {to}.',
+    testsDue: '*{n} areas* without a test in 12 weeks: {list}. One test day refreshes your scores.',
+    testsDue1: '*One area* without a test in 12 weeks: {list}.',
+    streak: '*{n} days in a row* logged. That is what makes your maintenance precise.'
+  },
+  demo: { on: 'Example athlete. Nothing here is yours yet.', clear: 'Start with my own data', confirm: 'Remove the example athlete and start fresh?', try: 'Explore with an example athlete', tryNote: 'Twelve weeks of an invented cut, records and scans. Remove it any time.' },
+  fuel: { editSessions: 'Edit sessions', noSessions: 'No training sessions yet.', sessLine: '{n}× a week · {m} min', sessTotal: 'About {h} hours of training a week.' },
+  arena: { testOrder: 'The order of a full test day', ladderOpen: 'What each tier means', untested: 'Not tested yet', untestedAll: 'No result yet. Tap an event to add one.' }
+};
+const FR4 = {
+  th: { k: 'Carburant du jour', noPlanH: 'Choisis un plan et Forge fixe ton *chiffre du jour*.', left: 'kcal restantes', over: 'kcal de trop', toEat: 'kcal à manger', eaten: '{e} kcal sur {t} mangées', nothing: 'Rien de noté aujourd’hui', adaptive: 'Apprend de tes données', ofP: 'sur {g} g de protéines', morning: 'Bonjour', afternoon: 'Bon après-midi', evening: 'Bonsoir', night: 'Encore debout' },
+  strip: { trend: 'Poids tendance', noWeek: 'il faut une semaine', bf: 'Masse grasse', lean: '{v} {u} de masse maigre' },
+  trend: { h: '*{c} {u}* en {n} jours', proj: 'Suite du plan', d: '{n} j', goal: 'Objectif {v}', goalL: 'Objectif', raw: 'Balance', line: 'Tendance' },
+  sig: {
+    k: 'Cette semaine', title: 'Signaux', nWarn: '{n} à corriger', nGood: '{n} qui vont bien',
+    act: { fuel: 'Ouvrir Carburant', arena: 'Ouvrir l’Arène', event: 'Ouvrir l’épreuve' },
+    eaRed: '*Énergie trop basse pour bien t’entraîner :* ~{ea} kcal~ par kg de masse maigre. Mange plus avant de couper davantage.',
+    eaAmber: '*Disponibilité énergétique en zone orange :* ~{ea} kcal~ par kg de masse maigre. Garde les séances dures bien alimentées.',
+    onPace: '*Dans le rythme.* La tendance a bougé de ~{d}~ cette semaine ; le plan demande {e}.',
+    tooFast: '*Tu perds plus vite que prévu :* ~{d}~ cette semaine contre {e}. Environ ~{k} kcal~ de plus par jour te remettent sur la ligne et protègent le muscle.',
+    slow: '*Plus lent que prévu :* ~{d}~ contre {e}. Une semaine, c’est souvent de l’eau ; si ça dure deux semaines de plus, environ ~{k} kcal~ de moins par jour comblent l’écart.',
+    bulkFast: '*Tu prends plus vite que prévu :* ~{d}~ contre {e}. Environ ~{k} kcal~ de moins par jour gardent la prise propre.',
+    bulkSlow: '*Tu prends moins vite que prévu :* ~{d}~ contre {e}. Si ça dure deux semaines, environ ~{k} kcal~ de plus par jour.',
+    eta: 'À ce rythme, tu atteins *{g}* vers le ~{mid}~, probablement entre le {lo} et le {hi}',
+    protOk: '*Protéines au rendez-vous :* ~{p} g~ par jour pour {t} g visés.',
+    protLow: '*Protéines trop basses :* ~{p} g~ par jour pour {t} g visés. {g} g de plus par jour (un shake, ou une paume de viande à un repas) protègent le muscle.',
+    stepsLow: '*Moins de pas que prévu :* ~{s}~ par jour contre {a}, donc la maintenance est un peu plus basse qu’affichée.',
+    stepsHigh: '*Plus de pas que prévu :* ~{s}~ par jour contre {a}, donc la maintenance est un peu plus haute qu’affichée.',
+    sleepShort: '*Nuits courtes :* {n} sur {of} sous 6 heures (Nocturne). Attends-toi à plus de faim et d’eau sur la balance : garde le déficit, ne cours pas après le rythme.',
+    sleepOk: '*Sommeil solide :* ~{m}~ par nuit en moyenne (Nocturne).',
+    rhrUp: '*Fréquence cardiaque au repos en hausse de ~{d} bpm~* ({now} contre {base} le mois dernier). Fatigue, maladie ou déficit trop dur : une journée plus légère aide.',
+    rhrDown: '*Fréquence cardiaque au repos en baisse de ~{d} bpm~* par rapport au mois dernier ({now} contre {base}). La forme progresse.',
+    tdeeHigh: '*Tu dépenses plus que la formule :* maintenance mesurée ~{o} kcal~ contre {f}. Forge s’appuie déjà sur tes données.',
+    tdeeLow: '*Tu dépenses moins que la formule :* maintenance mesurée ~{o} kcal~ contre {f}. Forge s’appuie déjà sur tes données.',
+    boss: '*À portée de main :* ~{v}~ en {ev} te fait passer {to}.',
+    testsDue: '*{n} domaines* sans test depuis 12 semaines : {list}. Une journée de tests rafraîchit tes scores.',
+    testsDue1: '*Un domaine* sans test depuis 12 semaines : {list}.',
+    streak: '*{n} jours d’affilée* notés. C’est ce qui rend ta maintenance précise.'
+  },
+  demo: { on: 'Athlète d’exemple. Rien ici n’est encore à toi.', clear: 'Commencer avec mes données', confirm: 'Retirer l’athlète d’exemple et repartir de zéro ?', try: 'Explorer avec un athlète d’exemple', tryNote: 'Douze semaines d’une sèche inventée, des records et des scans. Retirable à tout moment.' },
+  fuel: { editSessions: 'Modifier les séances', noSessions: 'Aucune séance pour l’instant.', sessLine: '{n}× par semaine · {m} min', sessTotal: 'Environ {h} heures d’entraînement par semaine.' },
+  arena: { testOrder: 'L’ordre d’une journée de tests complète', ladderOpen: 'Ce que veut dire chaque rang', untested: 'Pas encore testé', untestedAll: 'Aucun résultat. Touche une épreuve pour en ajouter un.' }
+};
+deep(EN, EN2); deep(FR, FR2); deep(EN, EN3); deep(FR, FR3); deep(EN, EN4); deep(FR, FR4);
 
 const DICT = { en: EN, fr: FR };
 let lang = 'en';
