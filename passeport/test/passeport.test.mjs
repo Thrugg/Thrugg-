@@ -8,6 +8,7 @@ import { stampSVG, points, rank, badges, ICONS, ink, tilt } from '../js/stamp.js
 import { tripDays, parkOnce, dayWarnings, nav, dayRoute, pack, unpack, cleanShare, fromTemplate } from '../js/plan.js';
 import { parseExif, exifDate, judge } from '../js/camera.js';
 import { DICTS, setLang, t } from '../js/i18n.js';
+import { brief } from '../js/brief.js';
 
 const root = new URL('../', import.meta.url);
 const D = JSON.parse(readFileSync(new URL('data/paris.json', root), 'utf8'));
@@ -375,4 +376,33 @@ test('the suggested trip uses real places, respects closing days, and loads as a
   const c = cleanShare(await unpack(await pack({ tpl: 'xmas-car', base: { n: 'Home', lat: 48.9, lon: 2.3 }, mine: { honfleur: 'want' } })), new Set(D.spots.map(s => s.id)));
   assert.deepEqual([c.tpl, c.base.n, c.mine.honfleur], ['xmas-car', 'Home', 'want']);
   assert.equal(cleanShare({ tpl: '<script>' }, new Set()).tpl, undefined);
+});
+
+/* ---------------- today's briefing ---------------- */
+test('the briefing says what matters today, most useful first', () => {
+  const lists = Object.fromEntries(D.lists.map(l => [l.id, new Set(l.ids)]));
+  const base = { spots: D.spots, all: D.spots, events: D.events, pos: { lat: 48.8606, lon: 2.3376 }, mine: {}, fav: {}, lists, night: false };
+  // a fresh passport on a December afternoon: golden hour soon and a first stamp to take
+  const k = c => brief({ ...base, ...c }).map(x => x.k);
+  const dec = { day: '2026-12-06', now: at('2026-12-06T13:30:00Z'), sunset: at('2026-12-06T15:56:00Z'), visits: {} };
+  assert.ok(k(dec).includes('golden'), 'golden hour within 150 minutes of sunset');
+  assert.ok(k(dec).includes('first'), 'a first stamp for an empty passport');
+  assert.ok(!k({ ...dec, now: at('2026-12-06T09:00:00Z') }).includes('golden'), 'no golden hour in the morning');
+  // a trip stop closed today comes first: the Louvre on a Tuesday
+  const tue = '2026-12-08', louvre = D.spots.find(s => s.id === 'louvre-museum');
+  assert.equal(closedOn(louvre, tue).s, 'closed');
+  const out = brief({ ...base, day: tue, now: at('2026-12-08T09:00:00Z'), sunset: at('2026-12-08T15:56:00Z'), visits: {}, trip: { start: tue, end: tue, days: { [tue]: { stops: ['louvre-museum'] } } } });
+  assert.equal(out[0].k, 'tripClosed'); assert.equal(out[0].v.n, louvre.n);
+  // rain points to the rainy-day list
+  assert.deepEqual(brief({ ...base, ...dec, rainP: 80 }).find(x => x.k === 'rain').act, { act: 'list', id: 'rain' });
+  // two bridges stamped: the badge line names an unstamped bridge
+  const v = { at: '2026-12-01T10:00:00Z', how: 'geo' }, two = { 'pont-neuf-square-du-vert-galant': v, 'pont-des-arts': v };
+  const b = brief({ ...base, ...dec, visits: two }).find(x => x.k.startsWith('badge'));
+  assert.ok(b && !two[b.act.id], 'the badge line points at a place still to stamp');
+  // events far from Paris (a day trip) never show as "last days"
+  const ends = brief({ ...base, ...dec, visits: two }).filter(x => x.k === 'ends' || x.k === 'endsToday');
+  for (const e of ends) { const s = byId.get(e.act.id); assert.ok(!s || s.z === 'P'); }
+  // at most four lines, and every line has words in both languages
+  for (const l of ['en', 'fr']) { setLang(l); for (const x of out.concat(brief({ ...base, ...dec, rainP: 80 }))) assert.notEqual(t('br.' + x.k + (x.v.more ? 'More' : '')), 'br.' + x.k); }
+  assert.ok(brief({ ...base, ...dec, rainP: 80, visits: two }).length <= 4);
 });

@@ -49,7 +49,7 @@ function favourites() {
   const favs = shown().filter(s => S.fav[s.id]).sort((a, b) => (S.fav[b.id] || '').localeCompare(S.fav[a.id] || ''));
   const hidden = A.data.spots.filter(s => S.hidden[s.id]).sort((a, b) => a.n.localeCompare(b.n));
   const day = today(), groups = A.data.cats.map(c => ({ c, spots: favs.filter(s => s.c === c.c) })).filter(g => g.spots.length);
-  const row = s => { const c = closedOn(s, day), v = S.visits[s.id]; return `<li><button data-act="open" data-id="${s.id}" class="${v ? 'v' : ''}">${photo(s, 's', 'th')}<span><b>${esc(s.n)}</b><small>${s.a ? esc(s.a) : ''}${c.s === 'closed' ? ' · <em class="bad">' + esc(t('st.closedToday')) + '</em>' : ''}${v ? ' · ✓' : ''}</small></span>${stars(s.i)}</button><button class="round heart on" data-act="fav-off" data-id="${s.id}" aria-label="${esc(t('fav.remove'))}">♥</button></li>`; };
+  const row = s => { const c = closedOn(s, day), v = S.visits[s.id]; return `<li><button data-act="open" data-id="${s.id}" class="${v ? 'v' : ''}">${photo(s, 's', 'th')}<span><b>${esc(s.n)}</b><small>${stars(s.i)}${s.a ? ' · ' + esc(s.a) : ''}${c.s === 'closed' ? ' · <em class="bad">' + esc(t('st.closedToday')) + '</em>' : ''}${v ? ' · ✓' : ''}</small></span></button><button class="round heart on" data-act="fav-off" data-id="${s.id}" aria-label="${esc(t('fav.remove'))}">♥</button></li>`; };
   return `<div class="pane"><header class="ph-h"><h1>${esc(t('tab.fav'))}</h1>${favs.length ? `<button class="btn sm" data-act="fav-map">${esc(t('l.onMap'))}</button>` : ''}</header>
     ${favs.length ? `<p class="muted pad-x">${esc(t('fav.sub', { n: favs.length }))}</p>${groups.map(g => `<section class="fgroup" style="--c:${g.c.color}"><h2><i></i>${esc(catName(g.c.c))} <span class="muted">${g.spots.length}</span></h2><ul class="rows favrows">${g.spots.map(row).join('')}</ul></section>`).join('')}`
       : `<section class="empty"><h2>${esc(t('fav.emptyH'))}</h2><p>${esc(t('fav.empty'))}</p></section>`}
@@ -58,6 +58,21 @@ function favourites() {
 }
 
 /* ---------- Passport ---------- */
+const ARR = /(\d{1,2})(?:er|e)\b/;
+/* the dashboard under the cover: arrondissements lit, stamps by kind, the badges closest to done */
+function ppDash(vis, bs) {
+  if (!vis.length) return '';
+  const lit = new Set(vis.filter(x => x.s.z === 'P').map(x => { const m = String(x.s.a || '').match(ARR); return m ? +m[1] : null; }).filter(Boolean));
+  const byCat = A.data.cats.map(c => ({ c, n: vis.filter(x => x.s.c === c.c).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+  const near = bs.filter(b => b.n > 0 && b.n < b.of).sort((a, b) => (a.of - a.n) - (b.of - b.n)).slice(0, 3);
+  const days = new Set(vis.map(x => x.v.at.slice(0, 10))).size, duo = vis.filter(x => x.v.duo).length;
+  return `<section class="dash">
+    <div class="dstats"><div><b>${days}</b><span>${esc(t('pp.days', { n: days }))}</span></div><div><b>${lit.size}<small>/20</small></b><span>${esc(t('pp.arrs'))}</span></div><div><b>${duo}</b><span>${esc(t('pp.duo'))}</span></div></div>
+    <div class="dcard"><h3>${esc(t('pp.arrH'))}</h3><div class="arrs" role="img" aria-label="${esc(t('pp.arrAlt', { n: lit.size }))}">${Array.from({ length: 20 }, (_, i) => `<i class="${lit.has(i + 1) ? 'on' : ''}">${i + 1}</i>`).join('')}</div></div>
+    <div class="dcard"><h3>${esc(t('pp.kinds'))}</h3><div class="kbar">${byCat.map(x => `<i style="flex:${x.n};background:${x.c.color}"></i>`).join('')}</div><ul class="klist">${byCat.map(x => `<li><i style="background:${x.c.color}"></i>${esc(catName(x.c.c))}<b>${x.n}</b></li>`).join('')}</ul></div>
+    ${near.length ? `<div class="dcard"><h3>${esc(t('pp.closest'))}</h3><ul class="near">${near.map(b => `<li><span class="bi">${esc(t('b.' + b.id + '.i'))}</span><span><b>${esc(t('b.' + b.id))}</b><small>${esc(t(b.of - b.n === 1 ? 'pp.left1' : 'pp.left', { n: b.of - b.n }))}</small></span><i style="--p:${Math.round(100 * b.n / b.of)}%"></i></li>`).join('')}</ul></div>` : ''}
+  </section>`;
+}
 function passport() {
   const vis = Object.entries(S.visits).map(([id, v]) => ({ s: A.spot.get(id), v })).filter(x => x.s).sort((a, b) => b.v.at.localeCompare(a.v.at));
   const pts = vis.reduce((a, x) => a + points(x.s, x.v), 0), r = rank(pts);
@@ -65,7 +80,7 @@ function passport() {
   const total = A.data.spots.length, pct = Math.round(100 * vis.length / total);
   const bs = badges(A.data.spots, S.visits, { christmas: A.listSet.christmas, chic: A.listSet.chic });
   const todo = shown().filter(s => s.i >= 4 && !S.visits[s.id]).sort((a, b) => b.i - a.i).slice(0, 12);
-  const ring = (p, r0 = 34) => { const C = 2 * Math.PI * r0; return `<svg class="ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${r0}"/><circle class="on" cx="40" cy="40" r="${r0}" stroke-dasharray="${(C * p / 100).toFixed(1)} ${C.toFixed(1)}"/></svg>`; };
+  const ring = (p, r0 = 34) => { const C = 2 * Math.PI * r0; return `<svg class="ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${r0}"/>${p > 0 ? `<circle class="on" cx="40" cy="40" r="${r0}" stroke-dasharray="${(C * p / 100).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>`; };
   return `<div class="pane passport">
     <div class="cover"><div class="cv-top"><span>${esc(t('pp.republic'))}</span><span>${esc(t('pp.kind'))}</span></div>
       <div class="cv-mid"><div class="ringw">${ring(pct)}<b>${pct}<small>%</small></b></div><div><div class="cv-title">PASSEPORT</div><div class="cv-sub">Paris</div></div></div>
@@ -73,7 +88,8 @@ function passport() {
       <div class="cv-stats"><div><b>${vis.length}</b><span>${esc(t('pp.stamps'))}</span></div><div><b>${onsite}</b><span>${esc(t('pp.onsite'))}</span></div><div><b>${pts}</b><span>${esc(t('pp.points'))}</span></div></div>
       <div class="cv-rank"><b>${esc(t('rank.' + r.key))}</b>${r.next ? `<span>${esc(t('pp.next', { n: r.next.at - pts, r: t('rank.' + r.next.key) }))}</span><i style="--p:${Math.min(100, Math.round(100 * (pts - r.at) / (r.next.at - r.at)))}%"></i>` : `<span>${esc(t('pp.top'))}</span>`}</div>
     </div>
-    <section><h2>${esc(t('pp.badges'))}</h2><div class="badges">${bs.map(b => `<div class="badge${b.n >= b.of ? ' got' : ''}" title="${esc(t('b.' + b.id + '.d'))}"><span class="bi">${esc(t('b.' + b.id + '.i'))}</span><span class="bt"><b>${esc(t('b.' + b.id))}</b><small>${b.n >= b.of ? '✓ ' + esc(t('pp.got')) : `${b.n}/${b.of} · ${esc(t('b.' + b.id + '.d'))}`}</small></span><i style="--p:${Math.round(100 * Math.min(1, b.n / b.of))}%"></i></div>`).join('')}</div></section>
+    ${ppDash(vis, bs)}
+    <section><h2>${esc(t('pp.badges'))}</h2><div class="medals">${[...bs].sort((a, b) => (a.n >= a.of) - (b.n >= b.of) || (b.n / b.of) - (a.n / a.of)).map(b => { const p = Math.min(1, b.n / b.of), got = b.n >= b.of; return `<div class="medal${got ? ' got' : b.n ? ' prog' : ''}" title="${esc(t('b.' + b.id + '.d'))}"><span class="mr">${ring(Math.round(100 * p), 30)}<i>${esc(t('b.' + b.id + '.i'))}</i></span><b>${esc(t('b.' + b.id))}</b><small>${got ? '✓ ' + esc(t('pp.got')) : `${b.n}/${b.of}`}</small><em>${esc(t('b.' + b.id + '.d'))}</em></div>`; }).join('')}</div></section>
     <section><h2>${esc(t('pp.pages'))}</h2>${vis.length ? `<div class="stamps">${vis.map(x => `<button class="st" data-act="stamp" data-id="${x.s.id}" aria-label="${esc(x.s.n)}">${stampSVG(x.s, x.v, { color: catColor(x.s.c), lang: S.lang })}</button>`).join('')}</div>` : `<p class="muted">${esc(t('pp.empty'))}</p>`}</section>
     <section><h2>${esc(t('pp.collect'))}</h2><p class="muted">${esc(t('pp.collectSub'))}</p><div class="stamps ghost">${todo.map(s => `<button class="st" data-act="open" data-id="${s.id}" aria-label="${esc(s.n)}">${stampSVG(s, null, {})}<span>${esc(s.n.replace(/\s*\(.*?\)/g, ''))}</span></button>`).join('')}</div></section>
   </div>`;
@@ -160,6 +176,7 @@ export async function panelAct(act, b) {
     case 'unhide': delete S.hidden[id]; save(); renderPanel(); rerenderAll(); toast(t('hide.back')); return;
     case 'open-hidden': delete S.hidden[id]; save(); rerenderAll(); goTab('map'); openSpot(id); toast(t('hide.back')); return;
     case 'list-open': listOpen = id; renderPanel(); return;
+    case 'brief-list': listOpen = id; goTab('lists'); return;
     case 'list-back': listOpen = null; renderPanel(); return;
     case 'list-map': S.ui.list = id; saveUi(); listOpen = null; goTab('map'); rerenderAll(); M.fitTo(listSpots(id).filter(s => s.z === 'P'), 60, A.reduced); return;
     case 'pp-name': { const v = prompt(t('pp.namePrompt'), S.name || ''); if (v != null) { S.name = v.trim().slice(0, 40); save(); renderPanel(); } return; }

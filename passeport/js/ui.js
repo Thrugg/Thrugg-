@@ -6,6 +6,7 @@ import { A, $, esc, today, fmtTime, fmtDay, fmtDist, catName, catColor, icon, st
 import { closedOn, eventsOn, eventSpots, suggest, search, parksFor, hav } from './rules.js';
 import { sunTimes, isNight, nextSparkle, sparklingNow, paris } from './sky.js';
 import { stampSVG, INK_FILTER } from './stamp.js';
+import { brief } from './brief.js';
 import * as M from './map.js';
 import { nav } from './plan.js';
 import { renderPanel, panelAct } from './views.js';
@@ -84,6 +85,26 @@ function tripLine(day) {
   return '';
 }
 const WX = c => c == null ? '' : c === 0 ? '☀︎' : c <= 2 ? '⛅︎' : c === 3 ? '☁︎' : c <= 48 ? '🌫︎' : c <= 67 || (c >= 80 && c <= 82) ? '☂︎' : c <= 77 || c === 85 || c === 86 ? '❄︎' : '⚡︎';
+/* today's briefing: at most four sentences, each with one tap */
+const richB = s => esc(s).replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/~([^~]+)~/g, '<em>$1</em>');
+const BR_IC = { bad: '!', warn: '!', info: 'i', gold: '✦' };
+function briefing(day, now, sun, night) {
+  const lines = brief({ spots: shown(), all: A.data.spots, events: A.data.events, day, now, pos: A.pos, visits: S.visits, mine: S.mine, fav: S.fav, trip: S.trip, rainP: A.weather ? A.weather.rainP : null, sunset: sun.sunset, night, lists: A.listSet });
+  if (!lines.length) return '';
+  const dd = m => m != null ? ' · ' + fmtDist(m) : '';
+  const txt = x => { const v = x.v; switch (x.k) {
+    case 'tripClosed': case 'keenClosed': return t('br.' + x.k + (v.more ? 'More' : ''), { n: v.n, m: v.more, why: v.why ? t('st.why.' + v.why) : t('st.closedToday').toLowerCase() });
+    case 'tripLeft': return t('br.tripLeft', { n: v.n, of: v.of, first: v.first });
+    case 'golden': return t(v.soon ? 'br.goldenNow' : 'br.golden', { from: fmtTime(v.from), to: fmtTime(v.to), n: v.n }) + dd(v.d);
+    case 'ends': case 'endsToday': return t('br.' + x.k, { ev: v.n, n: v.d, d: v.d });
+    case 'rain': return t('br.rain', { p: v.p });
+    case 'badge1': case 'badge2': return t('br.' + x.k, { b: t('b.' + v.b), n: v.n }) + dd(v.d);
+    case 'rank': return t('br.rank', { need: v.need, g: v.g, r: t('rank.' + v.r) });
+    case 'first': return t('br.first', { n: v.n }) + dd(v.d);
+    default: return ''; } };
+  const act = x => !x.act ? '' : x.act.act === 'list' ? `data-act="brief-list" data-id="${x.act.id}"` : x.act.act === 'tab' ? `data-act="tab" data-tab="${x.act.tab}"` : `data-act="${x.act.act}" data-id="${esc(x.act.id)}"`;
+  return `<section class="brief"><div class="brh"><span class="k">${esc(t('br.k'))}</span><span class="brn">${lines.length}</span></div><ul>${lines.map(x => `<li class="${x.tone}">${x.act ? `<button ${act(x)}>` : '<div>'}<i aria-hidden="true">${BR_IC[x.tone]}</i><span>${richB(txt(x))}</span>${x.act ? '<b class="chev" aria-hidden="true">›</b></button>' : '</div>'}</li>`).join('')}</ul></section>`;
+}
 export function renderNow() {
   if (A.selected) return;
   const now = new Date(), day = today(), p = paris(now), sun = sunTimes(day, 48.8566, 2.3522), night = isNight(now, 48.8566, 2.3522);
@@ -97,6 +118,7 @@ export function renderNow() {
     <div class="now-head"><div><div class="k">${esc(t('now.where'))} · ${esc(fmtDay(day))}</div><h2>${esc(greeting(night, p))}</h2></div>
       ${w ? `<div class="wx" title="${esc(t('now.wx'))}"><b>${WX(w.code)}</b>${Math.round(w.temp)}°${w.rainP != null ? `<small>☂︎ ${w.rainP}%</small>` : ''}</div>` : ''}</div>
     ${tripLine(day)}
+    ${briefing(day, now, sun, night)}
     <div class="tiles">
       <div class="tile"><span class="lab">${esc(t('now.sun'))}</span><b>☀︎ ${fmtTime(sun.sunset)}</b><small>${esc(t('now.sunLine', { r: fmtTime(sun.sunrise), d: fmtTime(sun.dusk) }))}</small></div>
       <div class="tile spark${sparkNow ? ' live' : ''}"><span class="lab">${esc(t('now.sparkle'))}</span><b>${sparkNow ? esc(t('now.sparkleNow')) : sp ? fmtTime(sp) : '–'}</b><small>${sparkNow ? esc(t('now.sparkleGo')) : mins != null ? esc(mins < 60 ? t('now.inMin', { n: mins }) : t('now.inH', { h: Math.floor(mins / 60), m: String(mins % 60).padStart(2, '0') })) : ''}</small></div>
@@ -293,7 +315,7 @@ async function weather() {
     if (c && Date.now() - c.at < 20 * 6e4) { A.weather = c.w; return; }
     const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,weather_code,precipitation&hourly=precipitation_probability&forecast_hours=3&timezone=Europe%2FParis');
     const j = await r.json();
-    const rainP = j.hourly && j.hourly.precipitation_probability ? Math.max(...j.hourly.precipitation_probability.slice(0, 3)) : null;
+    const pp = ((j.hourly && j.hourly.precipitation_probability) || []).slice(0, 3).filter(x => x != null), rainP = pp.length ? Math.max(...pp) : null;
     A.weather = { temp: j.current.temperature_2m, code: j.current.weather_code, rain: (j.current.precipitation || 0) > 0.1 || (rainP || 0) >= 60, rainP };
     sessionStorage.setItem('pp.wx', JSON.stringify({ at: Date.now(), w: A.weather }));
     if (!A.selected && S.ui.tab === 'map') renderNow();

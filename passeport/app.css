@@ -228,7 +228,7 @@ h1, h2, h3 { margin: 0; }
 .badge.got { border-color: var(--gold); background: linear-gradient(140deg, color-mix(in srgb, var(--gold2) 30%, var(--card)), var(--card)); }
 .badge.got .bi { background: linear-gradient(140deg, var(--gold2), var(--gold)); color: var(--navy2); }
 .badge.got small { color: var(--goldInk); }
-.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px 4px; padding: 14px; border-radius: 18px; background: #f7f1e3 radial-gradient(circle at 20% 30%, rgba(160, 120, 60, .06), transparent 40%), #f7f1e3; box-shadow: inset 0 0 0 1px #e8dcc3, inset 0 0 40px rgba(160, 120, 60, .08); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px 4px; padding: 14px; border-radius: 18px; background: radial-gradient(circle at 20% 30%, rgba(160, 120, 60, .06), transparent 40%), #f7f1e3; box-shadow: inset 0 0 0 1px #e8dcc3, inset 0 0 40px rgba(160, 120, 60, .08); }
 .stamps .st { position: relative; border: 0; background: none; padding: 2px; color: #8f8574; }
 .stamps .st svg { width: 100%; height: auto; display: block; mix-blend-mode: multiply; }
 .stamps.ghost .st span { display: block; font-size: 10.5px; line-height: 1.2; color: #8f8574; text-align: center; margin-top: -4px; }
@@ -372,3 +372,71 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font
 .hiddenbox { margin: 24px 16px; }
 .hiddenbox summary { cursor: pointer; font-weight: 600; opacity: .8; }
 .actions .btn.icon { width: auto; }
+
+/* ---------- December 2026: today's briefing, passport dashboard, medals ---------- */
+.brief { margin: 0 0 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); overflow: hidden; box-shadow: var(--shadow2); }
+.brh { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px 4px; }
+.brh .k { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--goldInk); }
+.brn { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--navy); color: var(--gold2); font: 700 11px/20px var(--sans); text-align: center; }
+.brief ul { list-style: none; margin: 0; padding: 0 4px 4px; }
+.brief li > button, .brief li > div { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: start; width: 100%; padding: 10px 10px; border: 0; background: none; text-align: left; color: var(--ink); font: 14px/1.42 var(--sans); border-radius: 12px; }
+.brief li + li > * { border-top: 1px solid var(--line); border-radius: 0; }
+.brief li > button:active { background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.brief li i { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font: 700 13px/1 var(--sans); font-style: normal; margin-top: -1px; }
+.brief li.bad i { background: color-mix(in srgb, var(--red) 15%, transparent); color: var(--red); }
+.brief li.warn i { background: color-mix(in srgb, #d98a1c 16%, transparent); color: #b8700f; }
+.brief li.info i { background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); }
+.brief li.gold i { background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--goldInk); }
+:root[data-theme=night] .brief li.warn i { color: #f0b04a; }
+:root[data-theme=night] .brief li.info i { color: #8fb2ff; }
+.brief li b { font-weight: 700; }
+.brief li em { font-style: normal; font-weight: 650; color: var(--goldInk); }
+.brief .chev { color: var(--muted); font: 400 22px/1 var(--sans); margin-top: -2px; }
+
+.dash { display: grid; gap: 10px; margin: 16px 0 6px; }
+.dstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dstats > div { padding: 12px 12px 10px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.dstats b { display: block; font: italic 600 30px/1 var(--didone); color: var(--ink); }
+.dstats b small { font: 600 13px var(--sans); color: var(--muted); font-style: normal; margin-left: 2px; }
+.dstats span { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dcard { padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.dcard h3 { margin: 0 0 10px; font: italic 600 18px/1.2 var(--didone); color: var(--ink); text-transform: none; letter-spacing: 0; }
+.arrs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.arrs i { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; font: 700 11.5px/1 var(--sans); font-style: normal; color: var(--muted); background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px dashed var(--line); }
+.arrs i.on { color: var(--navy2); background: linear-gradient(140deg, var(--gold2), var(--gold)); border: 0; box-shadow: 0 4px 12px -4px rgba(201, 164, 92, .7); }
+.kbar { display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+.kbar i { display: block; min-width: 6px; }
+.klist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; color: var(--ink2); }
+.klist li { display: flex; align-items: center; gap: 7px; }
+.klist li i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.klist li b { margin-left: auto; font-weight: 700; color: var(--ink); }
+.near { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.near li { display: grid; grid-template-columns: 34px 1fr; gap: 4px 10px; align-items: center; }
+.near .bi { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--goldInk); font-size: 15px; grid-row: span 2; }
+.near b { font-weight: 650; font-size: 14px; } .near small { display: block; font-size: 12px; color: var(--muted); }
+.near li > i { grid-column: 2; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) var(--p), color-mix(in srgb, var(--ink) 8%, transparent) var(--p)); }
+
+.medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.medal { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px 6px 10px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
+.medal .mr { position: relative; width: 58px; height: 58px; margin-bottom: 4px; }
+.medal .mr .ring { width: 58px; height: 58px; }
+.medal .mr i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 19px; color: var(--muted); }
+.medal b { font-size: 12.5px; font-weight: 650; line-height: 1.2; }
+.medal small { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.medal em { display: none; }
+.medal.prog .mr i { color: var(--goldInk); }
+.medal.got { background: linear-gradient(160deg, #1f3563, #0f1d3c); border-color: transparent; color: #fff; }
+.medal.got .mr i { color: var(--navy2); background: radial-gradient(circle, var(--gold2) 0 52%, transparent 53%); }
+.medal.got small { color: var(--gold2); }
+.medal:not(.got):not(.prog) { opacity: .62; }
+@media (min-width: 900px) { .medals { grid-template-columns: repeat(4, 1fr); } .medal em { display: block; font-style: normal; font-size: 11px; color: var(--muted); line-height: 1.3; margin-top: 3px; } .medal.got em { color: rgba(255,255,255,.65); } }
+
+/* arrival: panels and the briefing rise once */
+@keyframes pp-rise { from { opacity: 0; transform: translateY(12px); } }
+.pane > *, .brief, .now .tiles { animation: pp-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.pane > *:nth-child(2) { animation-delay: .04s; } .pane > *:nth-child(3) { animation-delay: .08s; } .pane > *:nth-child(4) { animation-delay: .12s; } .pane > *:nth-child(n+5) { animation-delay: .16s; }
+@media (prefers-reduced-motion: reduce) { .pane > *, .brief, .now .tiles { animation: none; } }
+.medal .ring circle { stroke: color-mix(in srgb, var(--ink) 9%, transparent); stroke-width: 5; }
+.medal .ring circle.on { stroke: var(--gold); }
+.medal.got .ring circle { stroke: rgba(234, 209, 143, .25); } .medal.got .ring circle.on { stroke: var(--gold2); }
+@media (min-width: 900px) { .arrs { grid-template-columns: repeat(10, minmax(0, 46px)); } .dash { grid-template-columns: 1fr 1fr; } .dash .dstats { grid-column: 1 / -1; } }

@@ -8,6 +8,7 @@ Paris on a 3D map with a passport you stamp by validating visits with a photo. F
 |------|--------------|
 | `data/paris.json` | The guide the app reads: places, events, car parks, lists. Written by `tools/export_app_data.py`; never edit it by hand. |
 | `js/rules.js` | Distances, closing days (`closedOn`), events on a day, "what now" suggestions, search. Pure functions. |
+| `js/brief.js` | Today’s briefing on the Now sheet: at most four sentences, each with one tap. Pure. |
 | `js/sky.js` | Sunrise, sunset, civil dusk (NOAA/SunCalc formulas), Paris wall-clock time, the Eiffel Tower sparkle. Pure. |
 | `js/stamp.js` | The stamps (one shape per kind of place, ink in its colour, a fixed tilt per place), points, ranks and the 14 badges. Pure. |
 | `js/plan.js` | Trip days, "park once" groups, day warnings, navigation links, share links (`#share=`). Pure. |
@@ -32,6 +33,9 @@ Paris on a 3D map with a passport you stamp by validating visits with a photo. F
 - **Sparkle**: on the hour from civil dusk until the 23:00 one (lights off at 23:45). If the tower's schedule changes, change `nextSparkle` and its test.
 - **Car parks**: the three nearest public ones within 900 m in Paris (1.6 km outside), named underground or multi-storey first. Disabled bays, bus, staff, resident and private car parks are dropped by name in the export.
 - **Names**: places keep their English name as `n` in the data (it is the key for photos and coordinates); `nf` is the French name used when the app is in French. Ids are slugs of the English names: never rename a place without adding the old slug to `ALIASES` in the export, or saved visits and lists lose it.
+
+- **Today’s briefing** (`brief`, ranked): a stop on today’s trip day that is closed; a must-see or favourite closed today; golden hour (the 45 minutes before sunset, shown from 150 minutes before) with the nearest open photo spot from the Views list; an event in Paris ending within three days; rain at 60 % or more (opens the Rainy day list); the badge one or two stamps from done with the nearest place that counts (icons, first-timer, bridges, museums, gourmet, beyond the walls); the next rank when one stamp of grade ≤ 5 reaches it; a first stamp for an empty passport. Four lines at most.
+- **Passport dashboard**: days out, arrondissements stamped (of 20, lit on a grid), stamps per kind, the three badges closest to done. Badges are medals with a progress ring, in progress first, earned last.
 
 ## Updating the guide
 

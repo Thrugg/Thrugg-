@@ -99,7 +99,7 @@ export function rank(total) { let r = RANKS[0], next = null; for (let k = 0; k <
 
 const ARR = /(\d{1,2})(?:er|e)\b/;
 const LEFT = new Set([5, 6, 7, 13, 14, 15]);
-const BRIDGES = ['pont-alexandre-iii', 'pont-neuf-square-du-vert-galant', 'pont-des-arts', 'pont-de-bir-hakeim'];
+export const BRIDGES = ['pont-alexandre-iii', 'pont-neuf-square-du-vert-galant', 'pont-des-arts', 'pont-de-bir-hakeim'];
 /* badges: [{ id, n (done), of (needed) }]; lists: { christmas: Set, chic: Set } of spot ids */
 export function badges(spots, visits, lists = {}) {
   const S = new Map(spots.map(s => [s.id, s]));

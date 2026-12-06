@@ -1,6 +1,18 @@
 /* Passeport — French and English. {name} is replaced; [one|many] picks a form from n.
    The interface is in both languages; the guide's own descriptions are in English for now. */
 const EN = {
+  'br.k': 'Today’s briefing',
+  'br.tripClosed': '*{n}* on today’s plan is closed ({why}). Move it to another day.', 'br.tripClosedMore': '*{n}* and {m} more on today’s plan are closed ({why}). Move them to another day.',
+  'br.tripLeft': '[*{n} stop* left|*{n} stops* left] today out of {of}. Next: ~{first}~.',
+  'br.keenClosed': '*{n}*, on your list, is closed today ({why}). Keep it for another day.', 'br.keenClosedMore': '*{n}* and {m} more from your list are closed today ({why}).',
+  'br.golden': '*Golden hour* {from}–{to}: ~{n}~ is the nearest photo spot.', 'br.goldenNow': '*Golden hour now*, until {to}: ~{n}~ is the nearest photo spot.',
+  'br.ends': '*Last [{d} day|{d} days]*: ~{ev}~.', 'br.endsToday': '*Last day today*: ~{ev}~.',
+  'br.rain': '*Rain likely* ({p} %). The rainy-day list has 90 indoor places worth it.',
+  'br.badge1': '*One stamp* from the ~{b}~ badge: {n}.', 'br.badge2': '*Two stamps* from the ~{b}~ badge. Nearest: {n}.',
+  'br.rank': '*{need} points* to ~{r}~: one grade-{g} place stamped on site does it.',
+  'br.first': '*Your first stamp*: take a photo at ~{n}~ and the passport opens.',
+  'pp.days': '[day out|days out]', 'pp.arrs': 'arrondissements', 'pp.duo': 'together', 'pp.arrH': 'Paris, arrondissement by arrondissement', 'pp.arrAlt': '{n} of the 20 arrondissements have a stamp',
+  'pp.kinds': 'What you stamped', 'pp.closest': 'Closest badges', 'pp.left': '{n} stamps to go', 'pp.left1': 'One stamp to go',
   'tab.fav': 'Favourites', 'chip.fav': 'Favourites', 'fav.btn': 'Favourite', 'fav.add': 'Add to favourites', 'fav.remove': 'Remove from favourites', 'fav.added': 'Added to your favourites.', 'fav.removed': 'Removed from your favourites.', 'fav.sub': '[{n} favourite place|{n} favourite places], newest first.', 'fav.emptyH': 'No favourites yet', 'fav.empty': 'Tap ♡ Favourite on any place to keep it here, on its own heart tab.', 'hide.btn': 'Not for us', 'hide.h': 'Hide {n}?', 'hide.p': 'It disappears from the map, the lists, search and suggestions. You can bring it back at the bottom of the Favourites tab.', 'hide.yes': 'Hide it', 'hide.done': 'Hidden. Bring it back from the Favourites tab.', 'hide.list': '[{n} hidden place|{n} hidden places]', 'hide.undo': 'Bring back', 'hide.back': 'Back in the guide.', 
   'tab.map': 'Map', 'tab.lists': 'Lists', 'tab.passport': 'Passport', 'tab.plan': 'Trip', 'tab.settings': 'Settings',
   'a.close': 'Close', 'a.cancel': 'Cancel', 'a.save': 'Save', 'a.edit': 'Edit', 'a.back': 'Back', 'a.search': 'Search', 'a.share': 'Share', 'a.up': 'Move up', 'a.remove': 'Remove',
@@ -73,6 +85,18 @@ const EN = {
 };
 
 const FR = {
+  'br.k': 'Le point du jour',
+  'br.tripClosed': '*{n}*, au programme du jour, est fermé ({why}). Déplacez-le à un autre jour.', 'br.tripClosedMore': '*{n}* et {m} autres lieux du programme sont fermés ({why}). Déplacez-les à un autre jour.',
+  'br.tripLeft': '[*{n} étape* reste|*{n} étapes* restent] aujourd’hui sur {of}. Prochaine : ~{first}~.',
+  'br.keenClosed': '*{n}*, dans votre liste, est fermé aujourd’hui ({why}). Gardez-le pour un autre jour.', 'br.keenClosedMore': '*{n}* et {m} autres lieux de votre liste sont fermés aujourd’hui ({why}).',
+  'br.golden': '*Heure dorée* {from}–{to} : ~{n}~ est le spot photo le plus proche.', 'br.goldenNow': '*Heure dorée en cours*, jusqu’à {to} : ~{n}~ est le spot photo le plus proche.',
+  'br.ends': '*[Dernier jour|Derniers {d} jours]* : ~{ev}~.', 'br.endsToday': '*Dernier jour aujourd’hui* : ~{ev}~.',
+  'br.rain': '*Pluie probable* ({p} %). La liste « Jour de pluie » compte 90 lieux couverts qui valent le détour.',
+  'br.badge1': '*Un tampon* du badge ~{b}~ : {n}.', 'br.badge2': '*Deux tampons* du badge ~{b}~. Le plus proche : {n}.',
+  'br.rank': '*{need} points* avant ~{r}~ : un lieu de note {g} tamponné sur place suffit.',
+  'br.first': '*Votre premier tampon* : une photo à ~{n}~ et le passeport s’ouvre.',
+  'pp.days': '[jour de sortie|jours de sortie]', 'pp.arrs': 'arrondissements', 'pp.duo': 'à deux', 'pp.arrH': 'Paris, arrondissement par arrondissement', 'pp.arrAlt': '{n} des 20 arrondissements ont un tampon',
+  'pp.kinds': 'Ce que vous avez tamponné', 'pp.closest': 'Badges les plus proches', 'pp.left': 'Encore {n} tampons', 'pp.left1': 'Encore un tampon',
   'tab.fav': 'Favoris', 'chip.fav': 'Favoris', 'fav.btn': 'Favori', 'fav.add': 'Ajouter aux favoris', 'fav.remove': 'Retirer des favoris', 'fav.added': 'Ajouté à vos favoris.', 'fav.removed': 'Retiré de vos favoris.', 'fav.sub': '[{n} lieu favori|{n} lieux favoris], du plus récent au plus ancien.', 'fav.emptyH': 'Pas encore de favoris', 'fav.empty': 'Touchez ♡ Favori sur un lieu pour le garder ici, dans son propre onglet.', 'hide.btn': 'Pas pour nous', 'hide.h': 'Masquer {n} ?', 'hide.p': 'Il disparaît de la carte, des listes, de la recherche et des suggestions. Vous pouvez le faire revenir en bas de l’onglet Favoris.', 'hide.yes': 'Le masquer', 'hide.done': 'Masqué. Vous pouvez le faire revenir depuis l’onglet Favoris.', 'hide.list': '[{n} lieu masqué|{n} lieux masqués]', 'hide.undo': 'Faire revenir', 'hide.back': 'De retour dans le guide.', 
   'tab.map': 'Carte', 'tab.lists': 'Listes', 'tab.passport': 'Passeport', 'tab.plan': 'Séjour', 'tab.settings': 'Réglages',
   'a.close': 'Fermer', 'a.cancel': 'Annuler', 'a.save': 'Enregistrer', 'a.edit': 'Modifier', 'a.back': 'Retour', 'a.search': 'Rechercher', 'a.share': 'Partager', 'a.up': 'Monter', 'a.remove': 'Retirer',
