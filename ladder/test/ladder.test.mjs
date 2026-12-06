@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { targetOf, needOf, fillOf, isFull, split, project, nextRung, carMaths, addMonths, monthsBetween } from '../js/engine.js';
+import { targetOf, needOf, fillOf, isFull, split, project, nextRung, carMaths, addMonths, monthsBetween, monthlyForDates, reorderFix, whatIf, compareRules, pace, insights } from '../js/engine.js';
 import { t, setLang, keys } from '../js/i18n.js';
 
 const sum = o => Math.round(Object.values(o).reduce((a, b) => a + b, 0) * 100) / 100;
@@ -62,13 +62,14 @@ test('English and French have the same keys, and every key used on screen exists
   const k = keys(); assert.deepEqual([...k.en].sort(), [...k.fr].sort());
   const src = ['ui.js', 'main.js'].map(f => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')).join('\n');
   const used = new Set([...src.matchAll(/\bt\('([a-zA-Z0-9._]+)'[,)]/g)].map(m => m[1]));
-  for (const m of src.matchAll(/'((?:alloc|late|edit|car)\.[a-zA-Z]+)'/g)) used.add(m[1]);
+  for (const m of src.matchAll(/'((?:alloc|edit|car|pace|ins|rung|tab|span|chip|hero|st|wall|split|climb|tl|wif|dates|cmp|plan|sheet|cel|log|set|add|common|link|f|part|data|reset|sync|ideas|infl|ex|next|kind|move)\.[a-zA-Z.]+)'/g)) if (!/\.$/.test(m[1]) && m[1] !== 'move.p' && !/^ins\.(late|reorder|reorderPart|shares|safetyFirst|paceLow|notYet|streak|ret|infl|noTarget|plus100|full|noMonthly)$/.test(m[1])) used.add(m[1]);
   for (const x of ['safety', 'move', 'dog', 'events', 'etf', 'car', 'custom']) used.add('kind.' + x);
-  for (const x of ['ladder', 'car', 'log', 'settings']) used.add('tab.' + x);
+  for (const x of ['ladder', 'plan', 'log', 'car', 'settings']) used.add('tab.' + x);
   for (const x of ['dep', 'ins', 'service', 'day', 'days']) used.add('car.f.' + x);
   for (const x of [0, 1, 2]) used.add('move.p' + x);
   for (const key of used) assert.ok(k.en.includes(key), 'missing key: ' + key);
-  setLang('fr'); assert.match(t('late.order', { n: 1, name: 'Chien', v: '5 €' }), /^Chien serait atteint/); assert.match(t('late.order', { n: 2, name: 'Chien', v: '5 €' }), /^2 barreaux/); setLang('en');
+  setLang('fr'); assert.equal(t('ins.late.t', { n: 1 }), 'Un barreau rate sa date'); assert.match(t('ins.late.t', { n: 3 }), /^3 barreaux ratent/); assert.equal(t('span.ym', { y: 2, m: 1 }), 'dans 2 ans et 1 mois'); setLang('en');
+  assert.equal(t('span.ym', { y: 1, m: 3 }), 'in 1 year 3 months'); assert.equal(t('span.m', { m: 1 }), 'in 1 month');
 });
 
 test('growth on a rung and inflation on targets move the dates the right way', () => {
@@ -79,4 +80,61 @@ test('growth on a rung and inflation on targets move the dates the right way', (
   assert.equal(flat, 60); assert.ok(grown < flat, `growth ${grown} < ${flat}`); assert.ok(infl > flat, `inflation ${infl} > ${flat}`);
   const onlyGrowth = project([{ id: 'b', target: 2000, saved: 1000, ret: 7 }], 0, 'order', '2026-11').by.b;
   assert.ok(onlyGrowth.months > 100 && onlyGrowth.months < 130, 'no new money: about 10 years at 7 %');
+});
+
+const EX = () => [{ id: 'a', kind: 'safety', target: 9000, saved: 6500 }, { id: 'b', target: 10000, saved: 1500, due: '2028-03' }, { id: 'c', target: 3000, saved: 0, due: '2027-06' }, { id: 'e', kind: 'etf', target: 25000, saved: 2000 }];
+
+test('the monthly amount that keeps every date', () => {
+  const r = EX(), need = monthlyForDates(r, 'order', '2026-11');
+  assert.equal(need % 10, 0);
+  assert.equal(project(r, need, 'order', '2026-11').by.c.late <= 0, true, 'on time at that amount');
+  assert.ok(project(r, need - 10, 'order', '2026-11').by.c.late > 0, 'and late 10 below it');
+  assert.equal(monthlyForDates([{ id: 'x', target: 100, saved: 0 }], 'order', '2026-11'), 0, 'no date: nothing needed');
+  assert.equal(monthlyForDates([{ id: 'x', target: 100, saved: 0, due: '2026-11' }], 'order', '2026-11'), null, 'a date this month cannot be met');
+});
+
+test('reordering: the late rung moves lower and every date holds at the same amount', () => {
+  const r = EX(), fix = reorderFix(r, 1000, 'order', '2026-11');
+  assert.deepEqual({ id: fix.id, to: fix.to, late: fix.late }, { id: 'c', to: 1, late: 0 });
+  const R = r.slice(); R.splice(fix.from, 1); R.splice(fix.to, 0, r[fix.from]);
+  assert.ok(project(R, 1000, 'order', '2026-11').by.c.late <= 0);
+  assert.equal(reorderFix(r, 1000, 'pct', '2026-11'), null, 'not offered with shares');
+  assert.equal(reorderFix(r, 5000, 'order', '2026-11'), null, 'nothing late, nothing to fix');
+});
+
+test('what if: more money never makes a rung later, and the rule comparison is symmetric', () => {
+  const r = EX(), w = whatIf(r, 1000, 'order', 300, '2026-11');
+  for (const id of ['a', 'b', 'c', 'e']) assert.ok(w[id].gain >= 0, id);
+  assert.ok(w.e.gain > 0);
+  const c = compareRules(r, 1000, 'order', '2026-11'), d = compareRules(r, 1000, 'pct', '2026-11');
+  assert.equal(c.other, 'pct'); for (const id of ['a', 'b', 'c', 'e']) assert.equal(c.by[id], -d.by[id] || 0);
+});
+
+test('the real pace from the log', () => {
+  const log = [{ d: '2026-11-02', amt: 1000 }, { d: '2026-10-03', amt: 600 }, { d: '2026-10-20', amt: 300 }, { d: '2026-08-01', amt: 800 }];
+  const p = pace(log, 1000, '2026-11');
+  assert.equal(p.thisMonth, true); assert.equal(p.streak, 2, 'Nov and Oct; September is missing'); assert.equal(p.len, 4);
+  assert.equal(p.avg, Math.round((1000 + 900 + 0 + 800) / 4 * 100) / 100);
+  const q = pace(log, 1000, '2026-12'); assert.equal(q.thisMonth, false); assert.equal(q.streak, 2, 'December not logged yet does not break the streak');
+  assert.deepEqual(pace([], 1000, '2026-11').n, 0);
+});
+
+test('insights: the problem first, then the fix, and the emergency fund first', () => {
+  const r = EX(), S = { monthly: 1000, rule: 'order', infl: 0, log: [] };
+  const ins = insights(r, S, '2026-11').map(x => x.k);
+  assert.equal(ins[0], 'ins.late'); assert.equal(ins[1], 'ins.reorder');
+  assert.ok(ins.includes('ins.ret') && ins.includes('ins.plus100'));
+  const swapped = [r[1], r[0], r[2], r[3]];
+  assert.ok(insights(swapped, S, '2026-11').some(x => x.k === 'ins.safetyFirst'));
+  assert.ok(!insights(r, { ...S, rule: 'pct' }, '2026-11').some(x => x.k === 'ins.safetyFirst'), 'only when filling in order');
+  assert.ok(insights(r, { ...S, monthly: 0 }, '2026-11').some(x => x.k === 'ins.noMonthly'));
+  const low = insights(r, { ...S, log: [{ d: '2026-10-01', amt: 400 }, { d: '2026-09-01', amt: 400 }, { d: '2026-08-01', amt: 400 }] }, '2026-11').map(x => x.k);
+  assert.ok(low.includes('ins.paceLow') && low.includes('ins.notYet') && low.includes('ins.streak'));
+});
+
+test('the projection can record the climb month by month', () => {
+  const p = project(EX(), 1000, 'order', '2026-11', { series: true, horizon: 12 }).series;
+  assert.equal(p.months.length, 13); assert.equal(p.months[12], '2027-11');
+  assert.equal(p.total[1] - p.total[0], 1000, 'each month adds the monthly amount');
+  assert.equal(project(EX(), 1000, 'order', '2026-11').series, null);
 });

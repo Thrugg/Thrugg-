@@ -10,7 +10,7 @@
 | Forge | Calories that fit how you live, physique tracking with a body-fat history (Renpho, typed or Apple Health), records ranked from Hobbit to Olympian God | https://thrugg.github.io/Thrugg-/forge/ | Yes (photos stay on the phone) |
 | Nocturne | A sleep coach for athletes: your real trend, a goal that rises by small weekly steps, verdicts with a margin, readiness, tonight’s lights-out and what costs you sleep | https://thrugg.github.io/Thrugg-/nocturne/ | Yes, once switched on in its Settings |
 | Seuil | Rent or buy, for any place: the year buying wins, as a range, with every cost counted | https://thrugg.github.io/Thrugg-/seuil/ | Yes, sign in from its Settings |
-| The Funds Ladder | The next money targets after the emergency fund, as a ladder: what comes next and when you get there | https://thrugg.github.io/Thrugg-/ladder/ | Yes, sign in from its Settings |
+| The Funds Ladder | Money targets as a ladder: what comes next, when each rung lands, what misses its date and what would fix it | https://thrugg.github.io/Thrugg-/ladder/ | Yes, sign in from its Settings |
 | Grand Tour | Five-star hotels stayed at and wished for, on a five-grade ladder, with value for the grade | https://thrugg.github.io/Thrugg-/grand-tour/ | Yes, sign in from its Settings |
 | Sillage | Fragrance wardrobe: today's pick from the weather, cost per wear, what to sample next | https://thrugg.github.io/Thrugg-/sillage/ | Yes, sign in from its Settings |
 | Tandem | Ten minutes a day of Polish and German on one spaced-repetition engine, for two learners who check each other's language | https://thrugg.github.io/Thrugg-/tandem/ | Yes, sign in from its Settings |
