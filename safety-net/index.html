@@ -1,320 +1,64 @@
-<!doctype html><html lang="en"><head><title>Safety Net Score</title><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Safety Net"><meta name="theme-color" content="#eef1f2">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safety Net Score</title>
+<meta name="description" content="Emergency fund sized to unemployment insurance in 16 European countries, a storm test on everything you own, and a fortress plan for where to keep it.">
+<meta name="theme-color" content="#edf0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#090e13" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Safety Net">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<script src="../cloud.js"></script><script>Cloud.mirror("safety-net", "safetyNetScore.v1", {ignore:["tab","basis","span"]});if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<style>body{margin:0;background:#edf0f3;color:#0b1620}@media (prefers-color-scheme:dark){body{background:#090e13;color:#edf2f6}}[hidden]{display:none!important}</style>
+<script src="../cloud.js"></script><script>window.snSync=Cloud.mirror("safety-net", "safetyNetScore.v1", {ignore:["tab","basis","span","storm","mix","sub"]});if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="css/app.css">
 </head><body>
-<link rel="stylesheet" href="fonts/fonts.css">
-<style>
-:root {
-  --bg: #eef1f2;
-  --surface: #fcfcfb;
-  --surface-2: #f5f7f7;
-  --ink: #0e1b24;
-  --ink-2: #445561;
-  --muted: #74828c;
-  --line: #dce2e5;
-  --line-2: #c9d2d6;
-  --accent: #256abf;
-  --accent-ink: #1c5cab;
-  --accent-wash: rgba(42,120,214,0.09);
-  --s-a: #2a78d6;
-  --s-b: #eb6834;
-  --lv-0: #c3c2b7;
-  --lv-1: #86b6ef;
-  --lv-2: #3987e5;
-  --lv-3: #1c5cab;
-  --lv-4: #0d366b;
-  --good-ink: #006300;
-  --crit: #d03b3b;
-  --warn-wash: rgba(235,104,52,0.10);
-  --shadow: 0 1px 2px rgba(14,27,36,0.06), 0 8px 24px rgba(14,27,36,0.05);
-  --f-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
-  --f-ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #0e1318; --surface: #161c22; --surface-2: #1b232a; --ink: #eef2f5; --ink-2: #b6c1c9; --muted: #8995a0;
-    --line: #26313a; --line-2: #33404b; --accent: #6da7ec; --accent-ink: #86b6ef; --accent-wash: rgba(57,135,229,0.14);
-    --s-a: #3987e5; --s-b: #d95926; --lv-0: #3b4148; --lv-1: #256abf; --lv-2: #3987e5; --lv-3: #6da7ec; --lv-4: #b7d3f6;
-    --good-ink: #0ca30c; --crit: #e66767; --warn-wash: rgba(217,89,38,0.16);
-    --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.25);
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0e1318; --surface: #161c22; --surface-2: #1b232a; --ink: #eef2f5; --ink-2: #b6c1c9; --muted: #8995a0;
-  --line: #26313a; --line-2: #33404b; --accent: #6da7ec; --accent-ink: #86b6ef; --accent-wash: rgba(57,135,229,0.14);
-  --s-a: #3987e5; --s-b: #d95926; --lv-0: #3b4148; --lv-1: #256abf; --lv-2: #3987e5; --lv-3: #6da7ec; --lv-4: #b7d3f6;
-  --good-ink: #0ca30c; --crit: #e66767; --warn-wash: rgba(217,89,38,0.16);
-  --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.25);
-}
-* { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.5; margin: 0; }
-.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 20px; padding-block: 24px 64px; }
-@media (max-width: 520px) { .wrap { padding-inline: 16px; padding-block: 16px 48px; } }
-h1, h2, h3 { font-family: var(--f-display); font-weight: 650; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
-h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.05; }
-h2 { font-size: 21px; line-height: 1.2; }
-h3 { font-size: 16px; line-height: 1.3; }
-p { margin: 0; }
-a { color: var(--accent-ink); text-underline-offset: 2px; }
-.mono { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.01em; }
-.muted { color: var(--muted); }
-.ink2 { color: var(--ink-2); }
-.num { font-variant-numeric: tabular-nums; }
-
-/* header */
-.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 20px; }
-.brand { display: grid; gap: 8px; max-width: 720px; }
-.brand p { color: var(--ink-2); font-size: 15.5px; max-width: 62ch; }
-.asof { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--ink-2); background: var(--surface); white-space: nowrap; }
-.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-
-/* tabs */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line-2); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
-.tabs button { appearance: none; border: 0; background: none; font: inherit; font-weight: 600; font-size: 14.5px; color: var(--muted); padding: 10px 14px 11px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-.tabs button:hover { color: var(--ink); }
-button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* layout */
-.grid { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.pad { padding: 20px; }
-@media (max-width: 520px) { .pad { padding: 16px; } }
-.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
-
-/* inputs */
-.inputs { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
-@media (max-width: 900px) { .inputs { position: static; } }
-.inputs h2 { font-size: 17px; }
-.fields { display: grid; gap: 14px; margin-top: 14px; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
-.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: end; }
-.field { display: grid; gap: 5px; min-width: 0; }
-.field label, .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); letter-spacing: 0.02em; }
-.field .hint { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
-.inp { position: relative; display: flex; align-items: center; }
-.inp input, select, .inp select { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 9px; padding: 8px 10px; min-width: 0; }
-.inp input { padding-right: 46px; font-variant-numeric: tabular-nums; }
-.inp .unit { position: absolute; right: 10px; font-size: 12px; color: var(--muted); pointer-events: none; font-family: var(--f-mono); }
-.inp input.nounit { padding-right: 10px; }
-select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
-.country-select { font-family: var(--f-display); font-size: 18px; font-weight: 650; padding-block: 9px; }
-details.adv { border-top: 1px solid var(--line); padding-top: 12px; }
-details.adv summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; }
-details.adv summary::-webkit-details-marker { display: none; }
-details.adv summary::after { content: "+"; font-family: var(--f-mono); color: var(--muted); }
-details.adv[open] summary::after { content: "–"; }
-.note { font-size: 12.5px; color: var(--ink-2); background: var(--accent-wash); border-radius: 9px; padding: 9px 11px; line-height: 1.45; }
-.note.warn { background: var(--warn-wash); }
-.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn { appearance: none; font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 7px 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; }
-.btn:hover { border-color: var(--ink-2); }
-.btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
-.seg button { appearance: none; border: 0; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--line-2); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-
-/* hero result */
-.hero { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: center; }
-@media (max-width: 640px) { .hero { grid-template-columns: minmax(0, 1fr); text-align: center; } .ring { justify-self: center; width: 200px; } }
-.ring { width: 220px; max-width: 100%; aspect-ratio: 1; position: relative; }
-.ring svg { width: 100%; height: 100%; display: block; }
-.ring .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
-.ring .score { font-family: var(--f-ui); font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em; }
-.ring .band { font-weight: 600; font-size: 15px; }
-.ring .of { font-size: 11.5px; color: var(--muted); }
-.verdict { display: grid; gap: 12px; }
-.verdict .kicker { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.verdict .headline { font-family: var(--f-display); font-size: clamp(20px, 2.4vw, 26px); font-weight: 650; line-height: 1.2; text-wrap: balance; }
-.bandscale { display: flex; gap: 3px; margin-top: 4px; text-align: left; }
-.bandscale > div { flex: var(--w) 1 0; min-width: 58px; }
-.bandscale .bar { height: 6px; border-radius: 3px; background: var(--c); opacity: 0.35; }
-.bandscale .on .bar { opacity: 1; }
-.bandscale .t { font-size: 11px; color: var(--ink-2); margin-top: 5px; white-space: nowrap; line-height: 1.25; }
-.bandscale .t span { display: block; color: var(--muted); font-size: 10.5px; }
-.bandscale .on .t { color: var(--ink); font-weight: 600; }
-
-/* tiles */
-.tiles { display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.tile { flex: 1 1 150px; background: var(--surface); padding: 12px 14px; display: grid; gap: 3px; align-content: start; }
-.tile .k { font-size: 11.5px; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; }
-.tile .v { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
-.tile .s { font-size: 12px; color: var(--ink-2); line-height: 1.35; }
-.tile.alert .v { color: var(--crit); }
-
-/* ladder */
-.ladder { display: grid; }
-.lrow { display: grid; grid-template-columns: 18px minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 2fr); gap: 8px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
-.lrow:first-child { border-top: 0; }
-.lrow .sw { width: 14px; height: 14px; border-radius: 4px; background: var(--c); }
-.lrow .name { font-weight: 600; }
-.lrow .name small { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); }
-.lrow .amt { text-align: right; font-variant-numeric: tabular-nums; }
-.lrow .amt b { font-weight: 600; font-size: 16px; display: block; }
-.lrow .amt span { font-size: 12px; color: var(--muted); }
-.lrow .why { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
-.lrow .st { font-size: 12px; font-weight: 600; margin-top: 3px; }
-.lrow .st.ok { color: var(--good-ink); }
-.lrow .st.todo { color: var(--ink-2); }
-.lrow.cur { background: linear-gradient(90deg, var(--accent-wash), transparent 70%); border-radius: 8px; }
-.splitbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); margin-top: 4px; }
-.splitbar span { display: block; height: 100%; }
-.splitleg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
-.splitleg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.splitleg b { font-variant-numeric: tabular-nums; color: var(--ink); }
-.chkrow { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); margin-top: 12px; line-height: 1.4; }
-.chkrow input { margin-top: 2px; }
-.steps { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13.5px; line-height: 1.45; }
-.steps li::marker { font-weight: 700; color: var(--ink-2); }
-.steps li.done { color: var(--muted); }
-.steps li.now { font-weight: 600; }
-.steps li small { display: block; font-weight: 400; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
-.steps a, .goal a { color: inherit; }
-.goals { display: grid; gap: 10px; margin-top: 10px; }
-.goal { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
-.goal .gf { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
-.goal .gf .field input { width: 100%; }
-.goal .gplan { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-.goal .gplan b { color: var(--ink); }
-.goal .gst { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
-.goal .gst.ok, .goal .gst.done { background: var(--accent-wash); color: var(--good-ink); }
-.goal .gst.short { background: var(--warn-wash); color: var(--crit); }
-.goal ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); display: grid; gap: 3px; }
-.goal .rm { appearance: none; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); border-radius: 8px; width: 34px; height: 34px; font-size: 16px; cursor: pointer; }
-@media (max-width: 640px) { .goal .gf { grid-template-columns: 1fr 1fr; } .goal .gf .gname { grid-column: 1 / -1; } }
-@media (max-width: 640px) {
-  .lrow { grid-template-columns: 18px minmax(0, 1fr) auto; }
-  .lrow .why { grid-column: 2 / -1; }
-}
-.progress { position: relative; height: 10px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); margin: 6px 0 4px; overflow: hidden; }
-.progress .fill { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 5px; }
-.progress .tick { position: absolute; top: -1px; bottom: -1px; width: 2px; background: var(--surface); }
-.plegend { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
-
-/* chart */
-.cardhead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
-.cardhead p { font-size: 13px; color: var(--ink-2); max-width: 64ch; margin-top: 4px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
-.legend span { display: inline-flex; align-items: center; gap: 7px; }
-.legend i { display: inline-block; width: 16px; height: 2px; border-radius: 1px; background: var(--c); }
-.legend i.dash { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); height: 2px; }
-.chartbox { position: relative; width: 100%; }
-.chartbox svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chartbox .axis text, .chartbox text { font-family: var(--f-ui); font-size: 11px; fill: var(--muted); }
-.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow); padding: 9px 11px; font-size: 12px; min-width: 190px; z-index: 5; }
-.tip .h { font-weight: 600; margin-bottom: 6px; color: var(--ink); }
-.tip .r { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; color: var(--ink-2); margin-top: 3px; }
-.tip .r b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.tip .r i { display: block; width: 12px; height: 2px; background: var(--c); }
-.tablewrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { text-align: right; padding: 7px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
-th:first-child, td:first-child { text-align: left; }
-th { font-size: 11.5px; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; position: sticky; top: 0; background: var(--surface); }
-tbody tr:hover { background: var(--surface-2); }
-details.tv { margin-top: 10px; }
-details.tv summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
-
-/* compare */
-.chartbox .cmp-rowlabel { font-size: 12.5px; fill: var(--ink-2); }
-tr.active td { background: var(--accent-wash); }
-tr.click { cursor: pointer; }
-.pill { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line-2); color: var(--ink-2); }
-.pill.none { color: var(--crit); border-color: currentColor; }
-
-/* rules */
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 860px) { .cards { grid-template-columns: minmax(0, 1fr); } }
-.rcard { padding: 18px; display: grid; gap: 12px; align-content: start; }
-.rcard header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.code { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 6px; }
-dl.facts { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 7px 12px; margin: 0; font-size: 13px; }
-dl.facts dt { color: var(--muted); font-weight: 600; font-size: 12px; padding-top: 1px; }
-dl.facts dd { margin: 0; color: var(--ink); line-height: 1.45; }
-@media (max-width: 480px) { dl.facts { grid-template-columns: minmax(0, 1fr); } dl.facts dd { margin-bottom: 4px; } }
-.srcs { display: flex; flex-wrap: wrap; gap: 6px; }
-.srcs a { font-size: 12px; border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 8px; text-decoration: none; color: var(--ink-2); }
-.srcs a:hover { border-color: var(--accent); color: var(--accent-ink); }
-.jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-
-/* method */
-.prose { max-width: 72ch; display: grid; gap: 14px; font-size: 15px; color: var(--ink); }
-.prose h2 { margin-top: 10px; }
-.prose ul, .prose ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-.prose code { font-family: var(--f-mono); font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
-.formula { font-family: var(--f-mono); font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; line-height: 1.7; overflow-x: auto; white-space: pre; }
-[hidden] { display: none !important; }
-.foot { margin-top: 28px; font-size: 12px; color: var(--muted); max-width: 90ch; }
-/* relocation sprints */
-.sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; }
-.sp-card .row2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-.sp-card .field, .sp-card .inp { min-width: 0; }
-.sp-card input[type=date] { width: 100%; min-width: 0; padding-right: 6px; font-size: 15px; }
-.sp-card textarea { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 9px; padding: 8px 10px; resize: vertical; }
-.sp-checks { display: grid; gap: 8px; margin-top: 8px; }
-.sp-check { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 10px; align-items: center; }
-.sp-check label { display: flex; gap: 9px; align-items: center; font-size: 14px; min-height: 36px; }
-.sp-check input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
-.sp-check .inp input::placeholder { font-size: 12px; }
-.sp-scores { display: grid; grid-template-columns: minmax(0, 1.25fr) 1fr 1fr; gap: 0 10px; margin-top: 8px; }
-.sp-crit, .sp-who { display: grid; grid-template-rows: 22px repeat(5, 40px); align-items: center; gap: 4px 0; }
-.sp-crit span { font-size: 13px; color: var(--ink-2); line-height: 1.2; }
-.sp-who .lbl { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-sc { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
-.sp-sc button { flex: 1 1 0; min-width: 0; height: 34px; padding: 0; border: 0; background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
-.sp-sc button + button { border-left: 1px solid var(--line); }
-.sp-sc button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
-.sp-scroll { overflow-x: auto; }
-.sp-table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 14px; }
-.sp-table th, .sp-table td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-top: 1px solid var(--line); }
-.sp-table thead th { border-top: 0; font-family: var(--f-display); font-size: 15px; white-space: nowrap; }
-.sp-table tbody th { font-weight: 500; color: var(--ink-2); }
-.sp-table td b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.sp-table small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; white-space: nowrap; }
-.sp-table .sp-sum th, .sp-table .sp-sum td { border-top: 2px solid var(--ink); }
-.sp-table .sp-sum th { font-weight: 600; color: var(--ink); }
-.sp-table small.sp-split { color: var(--s-b); font-weight: 600; }
-.sp-table small.sp-up { color: var(--good-ink); } .sp-table small.sp-down { color: var(--crit); }
-@media (prefers-reduced-motion: no-preference) { .ring .arc { transition: stroke-dasharray 400ms ease; } .progress .fill { transition: width 400ms ease; } }
-</style>
-
 <div class="wrap">
   <header class="top">
-    <div class="brand">
-      <h1>Safety Net Score</h1>
-      <p>How much cash you need across 16 European countries, sized to the gap unemployment insurance leaves: waiting days, caps, step-downs, expiry and the penalty for resigning.</p>
-    </div>
-    <div class="asof">
-      <span class="chip"><span class="dot"></span>Rules as of 26 Sep 2026</span>
-      <span class="chip" id="staleChip" hidden style="background:#fdf1dc;border-color:#e3b963;color:#6b4a00"></span>
-      <span class="chip">FX: ECB, 25 Sep 2026</span>
-    </div>
+    <a class="brand" href="#score" data-go="score" aria-label="Safety Net, home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.6 4.6 5.4v5.9c0 4.6 3.1 8.6 7.4 10.1 4.3-1.5 7.4-5.5 7.4-10.1V5.4L12 2.6Z" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.4 12.1 2.5 2.5 4.8-5.1" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span><b>Safety Net</b><small>Score · Storm · Fortress</small></span>
+    </a>
+    <nav id="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-score" aria-controls="p-score" aria-selected="true" data-tab="score"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.2 6.3"/><path d="m9 12.3 2.1 2.1 4-4.3"/></svg><span>Score</span></button>
+      <button role="tab" id="tab-storm" aria-controls="p-storm" aria-selected="false" data-tab="storm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.5a4.5 4.5 0 1 1 1.1-8.9 5.5 5.5 0 0 1 10.6 2A3.6 3.6 0 0 1 18 15.5H7Z"/><path d="m12.5 12-2 4h3l-2 4"/></svg><span>Storm</span></button>
+      <button role="tab" id="tab-fortress" aria-controls="p-fortress" aria-selected="false" data-tab="fortress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V8.5h3V6h3v2.5h4V6h3v2.5h3v12"/><path d="M3 20.5h18"/><path d="M10 20.5v-4a2 2 0 0 1 4 0v4"/></svg><span>Fortress</span></button>
+      <button role="tab" id="tab-world" aria-controls="p-world" aria-selected="false" data-tab="world"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5Z"/></svg><span>World</span></button>
+      <button role="tab" id="tab-guide" aria-controls="p-guide" aria-selected="false" data-tab="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5c2.6-1.3 5.1-1.3 7.5 0v14c-2.4-1.3-4.9-1.3-7.5 0v-14ZM12 5.5c2.4-1.3 4.9-1.3 7.5 0v14c-2.6-1.3-5.1-1.3-7.5 0"/></svg><span>Guide</span></button>
+    </nav>
+    <span class="sp"></span>
+    <label class="cpill" title="Country you work in"><span class="flag" id="cFlag" aria-hidden="true"></span><span class="cname" id="cName"></span><select id="country" aria-label="Country you work in"></select></label>
+    <div class="asof"><span class="chip"><span class="dot"></span>Rules 26 Sep 2026</span><span class="chip">Markets 7 Dec 2026</span></div>
+    <button class="syncbtn" id="syncBtn" type="button" aria-label="Sync your devices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 1-8.9 5.5 5.5 0 0 1 10.7 1.9A3.5 3.5 0 0 1 17.5 18H7Z"/></svg><i></i></button>
   </header>
+  <p class="note warn" id="staleChip" hidden style="margin-bottom:14px"></p>
 
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <button role="tab" id="tab-score" aria-controls="p-score" aria-selected="true" data-tab="score">My score</button>
-    <button role="tab" id="tab-compare" aria-controls="p-compare" aria-selected="false" data-tab="compare">Compare countries</button>
-    <button role="tab" id="tab-move" aria-controls="p-move" aria-selected="false" data-tab="move">Move planner</button>
-    <button role="tab" id="tab-sprints" aria-controls="p-sprints" aria-selected="false" data-tab="sprints">Relocation sprints</button>
-    <button role="tab" id="tab-rules" aria-controls="p-rules" aria-selected="false" data-tab="rules">Rules &amp; sources</button>
-    <button role="tab" id="tab-method" aria-controls="p-method" aria-selected="false" data-tab="method">Method</button>
-  </nav>
-
-  <!-- ================= MY SCORE ================= -->
+  <!-- ================= SCORE ================= -->
   <section id="p-score" role="tabpanel" aria-labelledby="tab-score">
-    <div class="grid">
-      <aside class="panel pad inputs" aria-label="Your situation">
-        <div class="field">
-          <label for="country">Country you work in</label>
-          <select id="country" class="country-select"></select>
+    <div class="sgrid" id="scoreGrid">
+      <div class="panel pad hero-card rise">
+        <div class="hero">
+          <div class="ring" id="ring" role="img" aria-label="Safety net score"></div>
+          <div class="verdict">
+            <div class="kicker" id="kicker"></div>
+            <div class="headline" id="headline"></div>
+            <p class="ink2" id="subline" style="font-size:14px"></p>
+            <div class="bandscale" id="bandscale" aria-hidden="true"></div>
+          </div>
         </div>
+      </div>
+      <button class="storm-mini rise" id="stormMini" type="button" data-go="storm"></button>
+
+      <div class="panel pad rise" id="insPanel">
+        <div class="cardhead"><div><div class="eyebrow">Next moves</div><h2>What to do now</h2></div><span class="chip" id="insCount"></span></div>
+        <div class="insights" id="insights"></div>
+      </div>
+
+      <aside class="panel pad inputs" aria-label="Your numbers">
+        <div class="inhead"><h2>Your numbers</h2><span class="chip" id="inCountry"></span></div>
         <div id="convNote" class="note warn" style="margin-top:12px" hidden></div>
         <div id="exNote" class="note" style="margin-top:12px" hidden>Example profile: an employee in Germany. Replace these numbers with yours. They are saved on this device and, once you sign in to sync, privately in your own account.</div>
         <div class="fields">
@@ -322,7 +66,7 @@ dl.facts dd { margin: 0; color: var(--ink); line-height: 1.45; }
             <div class="field"><label for="grossAnnual">Gross pay per year</label><div class="inp"><input id="grossAnnual" type="number" inputmode="decimal" min="0" step="1000"><span class="unit" data-cur></span></div></div>
             <div class="field"><label for="netMonthly">Net pay per month</label><div class="inp"><input id="netMonthly" type="number" inputmode="decimal" min="0" step="100"><span class="unit" data-cur></span></div></div>
           </div>
-          <p class="hint muted" style="font-size:11.5px;margin-top:-6px">Gross includes 13th/14th month and regular bonus. Net = yearly take-home ÷ 12.</p>
+          <p class="hint" style="margin-top:-6px">Gross includes 13th/14th month and regular bonus. Net = yearly take-home ÷ 12.</p>
           <div class="field"><label for="essential">Essential spending per month</label><div class="inp"><input id="essential" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-cur></span></div>
             <span class="hint">Your crisis budget: rent, utilities, insurance, food, transport, debt payments and the minimum of everything else.</span></div>
           <div class="field"><label for="otherIncome">Household income that keeps coming</label><div class="inp"><input id="otherIncome" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-cur></span></div>
@@ -331,11 +75,12 @@ dl.facts dd { margin: 0; color: var(--ink); line-height: 1.45; }
             <div class="field"><label for="savings">Cash savings now</label><div class="inp"><input id="savings" type="number" inputmode="decimal" min="0" step="500"><span class="unit" data-cur></span></div></div>
             <div class="field"><label for="monthlySaving">You save per month</label><div class="inp"><input id="monthlySaving" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-cur></span></div></div>
           </div>
+          <p class="hint" style="margin-top:-6px" id="cashHint">Cash only: current account, savings, money-market funds, term deposits. <button type="button" class="linkbtn" data-go="fortress">Add your investments in Fortress →</button></p>
           <div class="field"><label for="severance">Severance you can count on</label><div class="inp"><input id="severance" type="number" inputmode="decimal" min="0" step="500"><span class="unit" data-cur></span></div>
             <span class="hint">Optional, after tax. Counted only if you are let go, not if you resign. Leave at 0 for the cautious view. In some countries a large payout delays the benefit.</span></div>
           <div class="row3">
-            <div class="field"><label for="age">Age</label><div class="inp"><input id="age" class="nounit" type="number" min="16" max="70" step="1"></div></div>
-            <div class="field"><label for="years">Years insured</label><div class="inp"><input id="years" class="nounit" type="number" min="0" max="45" step="0.5"></div></div>
+            <div class="field"><label for="age">Age</label><div class="inp"><input id="age" class="nounit" type="number" inputmode="numeric" min="16" max="70" step="1"></div></div>
+            <div class="field"><label for="years">Years insured</label><div class="inp"><input id="years" class="nounit" type="number" inputmode="decimal" min="0" max="45" step="0.5"></div></div>
             <div class="field"><label for="children">Children</label><select id="children"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3+</option></select></div>
           </div>
           <div id="cs-DE" class="field cs" hidden><label for="deTaxClass">Tax class (Steuerklasse)</label>
@@ -367,140 +112,188 @@ dl.facts dd { margin: 0; color: var(--ink); line-height: 1.45; }
                 <div class="field"><label for="a-step">Minimum step between levels</label><div class="inp"><input id="a-step" type="number" min="0" max="3" step="0.25"><span class="unit">mo</span></div></div>
                 <div class="field"><label for="a-spread">Return given up on idle cash</label><div class="inp"><input id="a-spread" type="number" min="0" max="15" step="0.5"><span class="unit">%/yr</span></div></div>
               </div>
-              <div class="btnrow"><button class="btn" id="resetAsm" type="button">Reset assumptions</button><button class="btn" id="resetAll" type="button">Clear my data</button></div>
+              <div class="btnrow"><button class="btn sm" id="resetAsm" type="button">Reset assumptions</button><button class="btn sm" id="resetAll" type="button">Clear my data</button></div>
             </div>
           </details>
         </div>
       </aside>
 
-      <div class="stack">
-        <div class="panel pad">
-          <div class="hero">
-            <div class="ring" id="ring" role="img" aria-label="Safety net score"></div>
-            <div class="verdict">
-              <div class="kicker" id="kicker"></div>
-              <div class="headline" id="headline"></div>
-              <p class="ink2" id="subline" style="font-size:14px"></p>
-              <div class="bandscale" id="bandscale" aria-hidden="true"></div>
-            </div>
-          </div>
-        </div>
+      <div class="tiles rise" id="tiles" aria-label="If you lost your job today"></div>
 
-        <div class="tiles" id="tiles" aria-label="If you lost your job today"></div>
+      <div class="panel pad rise">
+        <div class="cardhead"><div><div class="eyebrow">The five levels</div><h2>Your levels</h2><p id="ladderSub"></p></div></div>
+        <div class="progress" id="progress" aria-hidden="true"><div class="fill"></div></div>
+        <div class="plegend" id="plegend"></div>
+        <div class="ladder" id="ladder" style="margin-top:10px"></div>
+        <p class="note" id="nextNote" style="margin-top:12px"></p>
+      </div>
 
-        <div class="panel pad">
-          <div class="cardhead">
-            <div><h2>Your levels</h2><p id="ladderSub"></p></div>
-          </div>
-          <div class="progress" id="progress" aria-hidden="true"><div class="fill"></div></div>
-          <div class="plegend" id="plegend"></div>
-          <div class="ladder" id="ladder" style="margin-top:8px"></div>
-          <p class="note" id="nextNote" style="margin-top:12px"></p>
-        </div>
+      <div class="panel pad" id="stratPanel">
+        <div class="cardhead"><div><div class="eyebrow">Each month</div><h2>Strategy</h2><p id="stratSub"></p></div></div>
+        <div class="lbl">Where each month's saving goes</div>
+        <div class="splitbar" id="stratBar" aria-hidden="true"></div>
+        <div class="splitleg" id="stratLeg"></div>
+        <label class="chkrow"><input type="checkbox" id="stratDebt"> I carry consumer debt: credit card, overdraft, buy-now-pay-later or a personal loan above about 6 % a year. A car loan or mortgage at a low rate does not count.</label>
+        <ol class="steps" id="stratSteps"></ol>
+        <h3 style="margin-top:22px">Goals</h3>
+        <p class="muted" style="font-size:13px;margin-top:4px">What you want next. Each goal gets a monthly amount, where to keep the money until then, and a date it is realistic for.</p>
+        <div class="btnrow" id="goalPresets" style="margin-top:10px"></div>
+        <div class="goals" id="goalList"></div>
+        <p class="note" id="goalNote" style="margin-top:12px" hidden></p>
+      </div>
 
-        <div class="panel pad" id="stratPanel">
-          <div class="cardhead">
-            <div><h2>Strategy</h2><p id="stratSub"></p></div>
-          </div>
-          <div class="lbl">Where each month's saving goes</div>
-          <div class="splitbar" id="stratBar" aria-hidden="true"></div>
-          <div class="splitleg" id="stratLeg"></div>
-          <label class="chkrow"><input type="checkbox" id="stratDebt"> I carry consumer debt: credit card, overdraft, buy-now-pay-later or a personal loan above about 6 % a year. A car loan or mortgage at a low rate does not count.</label>
-          <ol class="steps" id="stratSteps"></ol>
-          <h3 style="margin-top:20px">Goals</h3>
-          <p class="muted" style="font-size:13px;margin-top:4px">What you want next. Each goal gets a monthly amount, where to keep the money until then, and a date it is realistic for.</p>
-          <div class="btnrow" id="goalPresets" style="margin-top:10px"></div>
-          <div class="goals" id="goalList"></div>
-          <p class="note" id="goalNote" style="margin-top:12px" hidden></p>
+      <div class="panel pad">
+        <div class="cardhead">
+          <div><div class="eyebrow">Day by day</div><h2>Job loss and resignation</h2><p>Cash drawn from savings, day by day, for two ways of losing your salary. The highest point of each line is the amount you would have needed.</p></div>
+          <div class="seg" role="group" aria-label="Time span"><button type="button" data-span="12" aria-pressed="true">12 months</button><button type="button" data-span="24" aria-pressed="false">24 months</button></div>
         </div>
-        <div class="panel pad" id="hhPanel">
-          <div class="cardhead"><div><h2>Household</h2><p id="hhSub">Add a partner who shares the budget, to see what happens if either of you, or both, lose work.</p></div>
-            <label class="chk" style="white-space:nowrap"><input type="checkbox" id="hhOn"> Add a partner</label></div>
-          <div id="hhBody" hidden>
+        <div class="legend" id="legendA"></div>
+        <div class="chartbox" id="chart"></div>
+        <details class="tv"><summary>Show as table</summary><div class="tablewrap" id="chartTable"></div></details>
+      </div>
+
+      <div class="panel pad half-l" id="hhPanel">
+        <div class="cardhead"><div><div class="eyebrow">Two earners</div><h2>Household</h2><p id="hhSub">Add a partner who shares the budget, to see what happens if either of you, or both, lose work.</p></div>
+          <label class="switch"><input type="checkbox" id="hhOn"><i></i><span>Partner</span></label></div>
+        <div id="hhBody" hidden>
+          <div class="fields" style="margin-top:0">
             <div class="row2">
               <div class="field"><label for="hhGross">Partner's gross salary per year</label><div class="inp"><input id="hhGross" type="number" inputmode="decimal" min="0" step="1000"><span class="unit" data-cur></span></div></div>
               <div class="field"><label for="hhNet">Partner's net pay per month</label><div class="inp"><input id="hhNet" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-cur></span></div></div>
             </div>
             <div class="row2">
-              <div class="field"><label for="hhAge">Partner's age</label><div class="inp"><input id="hhAge" type="number" inputmode="numeric" min="16" max="70"></div></div>
-              <div class="field"><label for="hhYears">Partner's years insured here</label><div class="inp"><input id="hhYears" type="number" inputmode="decimal" min="0" max="50" step="0.5"></div></div>
+              <div class="field"><label for="hhAge">Partner's age</label><div class="inp"><input id="hhAge" class="nounit" type="number" inputmode="numeric" min="16" max="70"></div></div>
+              <div class="field"><label for="hhYears">Partner's years insured here</label><div class="inp"><input id="hhYears" class="nounit" type="number" inputmode="decimal" min="0" max="50" step="0.5"></div></div>
             </div>
             <div class="row2">
-              <div class="field" id="hhTaxField"><label for="hhTax">Partner's tax class</label><div class="inp"><select id="hhTax"><option value="1">I or IV</option><option value="2">II (single parent)</option><option value="3">III</option></select></div></div>
+              <div class="field" id="hhTaxField"><label for="hhTax">Partner's tax class</label><select id="hhTax"><option value="1">I or IV</option><option value="2">II (single parent)</option><option value="3">III</option></select></div>
               <div class="field"><label for="hhSev">Partner's severance you can count on</label><div class="inp"><input id="hhSev" type="number" inputmode="decimal" min="0" step="500"><span class="unit" data-cur></span></div></div>
             </div>
-            <p class="note">Essential spending and savings above are now the household's. Take your partner's salary out of "Household income that keeps coming": it is counted here, and it can stop.</p>
-            <div id="hhOut" style="margin-top:10px"></div>
+            <label class="switch"><input type="checkbox" id="hhSame"><i></i><span>We work in the same sector: one storm can hit both of us</span></label>
           </div>
+          <p class="note" style="margin-top:12px">Essential spending and savings above are now the household's. Take your partner's salary out of "Household income that keeps coming": it is counted here, and it can stop.</p>
+          <div id="hhOut" class="tablewrap" style="margin-top:10px"></div>
         </div>
-        <div class="panel pad" id="histPanel" hidden>
-          <div class="cardhead"><div><h2>Progress</h2><p id="histSub"></p></div></div>
-          <div id="histChart"></div>
-        </div>
+      </div>
+      <div class="panel pad half-r" id="histPanel" hidden>
+        <div class="cardhead"><div><div class="eyebrow">Month by month</div><h2>Progress</h2><p id="histSub"></p></div></div>
+        <div id="histChart"></div>
+      </div>
 
+      <div class="panel pad" id="countryNote"></div>
+    </div>
+  </section>
+
+  <!-- ================= STORM ================= -->
+  <section id="p-storm" role="tabpanel" aria-labelledby="tab-storm" hidden>
+    <div class="stack">
+      <div class="phead"><div class="eyebrow">Stress test on everything you own</div><h1>Storm test</h1><p class="ink2" style="margin-top:6px;max-width:72ch">What if the job goes when markets fall, prices jump or AI reshapes your work? Each storm is sized to your country’s labour market and your work, and runs your cash, funds and shares month by month.</p></div>
+      <div class="picker" id="picker" role="group" aria-label="Choose a storm"></div>
+      <div class="cockpit" id="cockpit"></div>
+      <div class="sgrid2">
+        <div class="panel pad wide">
+          <div class="cardhead"><div><div class="eyebrow">Month by month</div><h2>Your money through the storm</h2><p id="stChartSub"></p></div>
+            <div class="seg" role="group" aria-label="Mix"><button type="button" data-mix="now" aria-pressed="true">Today’s mix</button><button type="button" data-mix="fortress" aria-pressed="false">Fortress mix</button></div></div>
+          <div class="legend" id="stLegend"></div>
+          <div class="chartbox" id="stChart"></div>
+          <details class="tv"><summary>Show as table</summary><div class="tablewrap" id="stTable"></div></details>
+        </div>
         <div class="panel pad">
-          <div class="cardhead">
-            <div><h2>Stress test</h2><p>Cash drawn from savings, day by day, for two ways of losing your salary. The highest point of each line is the amount you would have needed.</p></div>
-            <div class="seg" role="group" aria-label="Time span"><button type="button" data-span="12" aria-pressed="true">12 months</button><button type="button" data-span="24" aria-pressed="false">24 months</button></div>
-          </div>
-          <div class="legend" id="legendA"></div>
-          <div class="chartbox" id="chart"></div>
-          <details class="tv"><summary>Show as table</summary><div class="tablewrap" id="chartTable"></div></details>
+          <div class="cardhead"><div><div class="eyebrow">Liquidity waterfall</div><h2>What pays for it</h2><p>Spent in this order: cash first, shares last. Anything sold below its price before the storm is a loss that does not come back.</p></div></div>
+          <div class="draw" id="draw"></div>
+          <div id="lossCard"></div>
         </div>
-
-        <div class="panel pad" id="countryNote"></div>
+        <div class="panel pad">
+          <div class="cardhead"><div><div class="eyebrow" id="asEyebrow">Built for your country</div><h2>The assumptions</h2></div></div>
+          <dl class="assume" id="assume"></dl>
+        </div>
+        <div class="panel pad wide">
+          <div class="cardhead"><div><div class="eyebrow">Your work</div><h2>How exposed is your work to AI?</h2><p>It sets how long the AI storms last for you, and a little of the recession. Based on the IMF’s 2024 study of AI and jobs and the ILO’s 2025 exposure index.</p></div></div>
+          <div class="expo" id="expo" role="group" aria-label="AI exposure"></div>
+          <div id="stPartner" style="margin-top:14px"></div>
+        </div>
+        <div class="panel pad wide">
+          <div class="cardhead"><div><div class="eyebrow">At a glance</div><h2>All five storms</h2><p>Bar: how long your money lasts. Line: how long the storm lasts. Dark tick: the same money in the fortress mix.</p></div></div>
+          <div class="radar" id="radar"></div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ================= COMPARE ================= -->
-  <section id="p-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+  <!-- ================= FORTRESS ================= -->
+  <section id="p-fortress" role="tabpanel" aria-labelledby="tab-fortress" hidden>
     <div class="stack">
+      <div class="panel pad rise">
+        <div class="fhero">
+          <div>
+            <div class="eyebrow" id="fEyebrow">Your fortress</div>
+            <h2 id="fTitle"></h2>
+            <p class="lead" id="fLead"></p>
+            <div class="fstats" id="fStats"></div>
+          </div>
+          <div class="towers" id="towers"></div>
+        </div>
+      </div>
+      <div class="fgrid">
+        <div class="panel pad fg-moves">
+          <div class="cardhead"><div><div class="eyebrow">One tap each</div><h2>Moves</h2><p id="mvLead"></p></div></div>
+          <div id="moves"></div>
+        </div>
+        <div class="panel pad fg-own">
+          <div class="cardhead"><div><div class="eyebrow">Itemised</div><h2>What you own</h2><p>Today’s value of each, in <span data-cur></span>. The cash tiers add up to your cash savings on the Score page.</p></div></div>
+          <div class="layers" id="layers"></div>
+        </div>
+        <div class="panel pad fg-rail">
+          <div class="cardhead"><div><div class="eyebrow" id="railEyebrow"></div><h2>Where to keep it</h2></div></div>
+          <div class="rail" id="rail"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WORLD ================= -->
+  <section id="p-world" role="tabpanel" aria-labelledby="tab-world" hidden>
+    <div class="sub-seg"><div class="seg" role="group" aria-label="World"><button type="button" data-sub="compare" aria-pressed="true">Compare countries</button><button type="button" data-sub="move" aria-pressed="false">Move planner</button><button type="button" data-sub="sprints" aria-pressed="false">Relocation sprints</button></div></div>
+    <div id="p-compare" class="stack">
       <div class="panel pad">
         <div class="cardhead">
-          <div><h2>Levels in months of essential spending</h2><p id="cmpBasis"></p></div>
-          <div class="seg" role="group" aria-label="Profile basis"><button type="button" data-basis="saved" aria-pressed="true">Use my country profiles</button><button type="button" data-basis="convert" aria-pressed="false">Convert current profile</button></div>
+          <div><div class="eyebrow">16 countries</div><h2>Levels in months of essential spending</h2><p id="cmpBasis"></p></div>
+          <div class="seg" role="group" aria-label="Profile basis"><button type="button" data-basis="saved" aria-pressed="true">My country profiles</button><button type="button" data-basis="convert" aria-pressed="false">Convert current profile</button></div>
         </div>
         <div class="legend" id="legendC"></div>
         <div class="chartbox" id="cmpChart"></div>
       </div>
       <div class="panel pad">
-        <div class="cardhead"><div><h2>Side by side</h2><p>Select a row to open that country in My score.</p></div></div>
+        <div class="cardhead"><div><h2>Side by side</h2><p>Select a row to open that country in Score.</p></div></div>
         <div class="tablewrap" id="cmpTable"></div>
       </div>
     </div>
-  </section>
-
-  <!-- ================= RULES ================= -->
-  <section id="p-move" role="tabpanel" aria-labelledby="tab-move" hidden>
-    <div class="stack">
+    <div id="p-move" class="stack" hidden>
       <div class="panel pad">
-        <div class="cardhead"><div><h2>Moving to another country</h2><p id="mvSub"></p></div></div>
-        <div class="row2">
-          <div class="field"><label for="mvTo">Moving to</label><div class="inp"><select id="mvTo"></select></div></div>
-          <div class="field"><label for="mvLeave">Last paid day in your current job</label><div class="inp"><input id="mvLeave" type="date"></div></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="mvStart">First paid day in the new job</label><div class="inp"><input id="mvStart" type="date"></div><span class="hint">Leave empty if you move without a job. The search time from your assumptions is used.</span></div>
-          <div class="field"><label for="mvCosts">One-off moving costs</label><div class="inp"><input id="mvCosts" type="number" inputmode="decimal" min="0" step="500"><span class="unit" data-mvcur="a"></span></div><span class="hint">Removal, rental deposit, double rent, travel.</span></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="mvGross">Gross salary there, per year</label><div class="inp"><input id="mvGross" type="number" inputmode="decimal" min="0" step="1000"><span class="unit" data-mvcur="b"></span></div><span class="hint">Empty = your current salary converted.</span></div>
-          <div class="field"><label for="mvEss">Essential spending there, per month</label><div class="inp"><input id="mvEss" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-mvcur="b"></span></div><span class="hint">Empty = your current spending converted. Rent usually differs a lot.</span></div>
+        <div class="cardhead"><div><div class="eyebrow">Between two jobs</div><h2>Moving to another country</h2><p id="mvSub"></p></div></div>
+        <div class="fields" style="margin-top:0">
+          <div class="row2">
+            <div class="field"><label for="mvTo">Moving to</label><select id="mvTo"></select></div>
+            <div class="field"><label for="mvLeave">Last paid day in your current job</label><div class="inp"><input id="mvLeave" type="date"></div></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="mvStart">First paid day in the new job</label><div class="inp"><input id="mvStart" type="date"></div><span class="hint">Leave empty if you move without a job. The search time from your assumptions is used.</span></div>
+            <div class="field"><label for="mvCosts">One-off moving costs</label><div class="inp"><input id="mvCosts" type="number" inputmode="decimal" min="0" step="500"><span class="unit" data-mvcur="a"></span></div><span class="hint">Removal, rental deposit, double rent, travel.</span></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="mvGross">Gross salary there, per year</label><div class="inp"><input id="mvGross" type="number" inputmode="decimal" min="0" step="1000"><span class="unit" data-mvcur="b"></span></div><span class="hint">Empty = your current salary converted.</span></div>
+            <div class="field"><label for="mvEss">Essential spending there, per month</label><div class="inp"><input id="mvEss" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-mvcur="b"></span></div><span class="hint">Empty = your current spending converted. Rent usually differs a lot.</span></div>
+          </div>
         </div>
       </div>
-      <div class="panel pad"><div class="cardhead"><div><h2>What you need on the day you leave</h2><p id="mvVerdict"></p></div></div><div id="mvFund"></div></div>
-      <div class="panel pad"><div class="cardhead"><div><h2>Your cover, step by step</h2></div></div><div id="mvSteps"></div></div>
-      <div class="panel pad"><div class="cardhead"><div><h2>To do</h2></div></div><ul class="plain" id="mvTodo"></ul>
+      <div class="panel pad"><div class="cardhead"><div><h2>What you need on the day you leave</h2><p id="mvVerdict"></p></div></div><div id="mvFund" class="tablewrap"></div></div>
+      <div class="panel pad"><div class="cardhead"><div><h2>Your cover, step by step</h2></div></div><div id="mvSteps" class="prose" style="max-width:none;font-size:14.5px"></div></div>
+      <div class="panel pad"><div class="cardhead"><div><h2>To do</h2></div></div><ul class="tips" id="mvTodo" style="font-size:14px;color:var(--ink)"></ul>
         <p class="note" style="margin-top:12px">The coordination rules are described in general terms. Countries apply them with their own conditions, so confirm your case with both employment agencies before you resign. Tax on your investments when you leave is a separate question: see <a href="../gains-greeks/#move">Gains &amp; Greeks, Move abroad</a>.</p></div>
     </div>
-  </section>
-
-  <!-- ================= RELOCATION SPRINTS ================= -->
-  <section id="p-sprints" role="tabpanel" aria-labelledby="tab-sprints" hidden>
-    <div class="stack">
+    <div id="p-sprints" class="stack" hidden>
       <div class="panel pad">
-        <div class="cardhead"><div><h2>Relocation sprints</h2><p>Long weekends lived like ordinary weeks in the places you might move to: commute at rush hour, shop, train, view a flat, go out. Each of you scores the place on the same five criteria, and it is read against home.</p></div></div>
+        <div class="cardhead"><div><div class="eyebrow">Try before you move</div><h2>Relocation sprints</h2><p>Long weekends lived like ordinary weeks in the places you might move to: commute at rush hour, shop, train, view a flat, go out. Each of you scores the place on the same five criteria, and it is read against home.</p></div></div>
         <div class="row2" style="max-width:520px">
           <div class="field"><label for="spNameA">First scorer</label><div class="inp"><input id="spNameA" class="nounit" type="text" maxlength="20"></div></div>
           <div class="field"><label for="spNameB">Second scorer</label><div class="inp"><input id="spNameB" class="nounit" type="text" maxlength="20"></div></div>
@@ -514,16 +307,17 @@ dl.facts dd { margin: 0; color: var(--ink); line-height: 1.45; }
     </div>
   </section>
 
-  <section id="p-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
-    <div class="jump" id="jump"></div>
-    <div class="cards" id="cards"></div>
-  </section>
-
-  <!-- ================= METHOD ================= -->
-  <section id="p-method" role="tabpanel" aria-labelledby="tab-method" hidden>
-    <div class="panel pad">
-      <div class="prose">
-        <h2>Why not just "6 to 12 months"?</h2>
+  <!-- ================= GUIDE ================= -->
+  <section id="p-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+    <div class="sub-seg"><div class="seg" role="group" aria-label="Guide"><button type="button" data-sub="rules" aria-pressed="true">Rules &amp; sources</button><button type="button" data-sub="method" aria-pressed="false">Method</button></div></div>
+    <div id="p-rules">
+      <div class="jump" id="jump"></div>
+      <div class="cards" id="cards"></div>
+    </div>
+    <div id="p-method" hidden>
+      <div class="panel pad">
+        <div class="prose">
+          <h2>Why not just "6 to 12 months"?</h2>
         <p>That rule assumes nothing replaces your salary when you lose your job. In most of Europe, unemployment insurance replaces a large share of it for months, sometimes years. An emergency fund therefore only has to cover what the insurance does not: the days before benefits start, the gap between the benefit and your essential spending, the months after benefits run out, and the sanction if you resign.</p>
         <h2>What the model does</h2>
         <ol>
@@ -551,15 +345,41 @@ This leaves margin for friction the rules do not capture.</div>
           <li>Special cases: the extensions for older workers apart from those listed, Belgian 55+ exemptions, frontier workers, and the Swiss extra allowances before retirement.</li>
         </ul>
         <h2>Moving countries</h2>
-        <p>Within the EU/EEA and Switzerland, insurance periods from your previous country generally count towards eligibility once you have started working in the new one (Regulation (EC) 883/2004, form PD U1). The benefit is then based on your new local pay. In Denmark it depends on a-kasse membership, so join on day one. The Compare tab converts your current profile at ECB rates. Open a country in My score and enter local pay and spending for a sharper answer. Results in months of spending hold up better than the amounts.</p>
+        <p>Within the EU/EEA and Switzerland, insurance periods from your previous country generally count towards eligibility once you have started working in the new one (Regulation (EC) 883/2004, form PD U1). The benefit is then based on your new local pay. In Denmark it depends on a-kasse membership, so join on day one. The Compare view (World) converts your current profile at ECB rates. Open a country in Score and enter local pay and spending for a sharper answer. Results in months of spending hold up better than the amounts.</p>
         <h2>Sources and limits</h2>
-        <p>Each country's parameters and links are listed under Rules &amp; sources, as of 26 September 2026. The engine is tested against the published maximums (for example CH CHF 8,645, FR 300.21 €/day, IT 1,584.70 €, NL ≈ 5,055 €). For Germany it is tested against the Federal Employment Agency's own worked example, which it matches to within a few cents a day. An Excel twin with the same rules gives identical results. This is a planning tool, not legal or financial advice. Your benefit office's decision is the one that counts.</p>
+        <p>Each country's parameters and links are listed under Guide, Rules &amp; sources, as of 26 September 2026. The engine is tested against the published maximums (for example CH CHF 8,645, FR 300.21 €/day, IT 1,584.70 €, NL ≈ 5,055 €). For Germany it is tested against the Federal Employment Agency's own worked example, which it matches to within a few cents a day. An Excel twin with the same rules gives identical results. This is a planning tool, not legal or financial advice. Your benefit office's decision is the one that counts.</p>
+          <h2 id="storm-method">The Storm test</h2>
+          <p>The levels above size cash for a job loss in a normal economy. The Storm test asks a harder question: what if the job goes at the same time as markets fall, prices jump, or AI changes the work itself? It runs everything you own, not only your savings, month by month.</p>
+          <ol>
+            <li><b>Spending</b> is your essential budget, raised by the storm’s price shock (8 % in the energy shock, 2 % in the AI shift), plus the surprise bill in month one.</li>
+            <li><b>Income</b> is your unemployment benefit from the country rules above, month by month, paid after the first-payment delay and stopping when the entitlement ends, plus household income that keeps coming. With a partner in the same sector, both salaries stop and both benefits are counted. Severance arrives in month one.</li>
+            <li><b>The gap</b> is paid from what you own in a fixed order: current account, instant-access savings, money-market funds, term deposits (1 % penalty), short government bonds, gold, world equity funds, single stocks, crypto. Pension savings open only where the law allows it (France after unemployment rights end; Italy, Spain and Portugal after a year of unemployment; Poland’s IKE at any time), after an estimated tax.</li>
+            <li><b>Prices</b> follow a path for each kind of asset: a first fall on the day you lose the job, the worst point at a set month, then a straight recovery. Selling below the pre-storm price is counted as a loss.</li>
+            <li><b>The runway</b> is the month the money runs out if no job comes. You get through a storm when the runway is at least the storm’s length.</li>
+          </ol>
+          <h3>The five storms</h3>
+          <div class="tablewrap"><table id="stormTable"></table></div>
+          <p class="note" id="stormRates" style="margin-top:10px"></p>
+          <h3>Sized to your country and your work</h3>
+          <p>Where a year without work is common, storms last longer. The share of jobseekers still searching after 12 months (ILO, via Destatis, 2024; 2023 for Ireland, Luxembourg, Norway and the UK) gives a typical search time, assuming people leave unemployment at a steady rate: 6 months in Denmark, 9 in Germany, 17 in Italy. Storm length scales with the square root of that against Germany, within 0.8× and 1.4×. The AI storms are also multiplied by your exposure: 0.8× for hands-on work, 1.0× mixed, 1.2× screen work and 1.4× for tasks AI already does well (the recession uses the square root of that). Storms are capped at 36 months.</p>
+          <h3>The fortress</h3>
+          <p>The fortress places each euro by when a storm would need it. The Pocket keeps one month of essentials in the current account. The first two years of the storm’s gap sit in instant-access savings, kept under the deposit guarantee at one bank; anything above goes to term deposits you already hold, then a money-market fund. A third year, if the storm lasts that long, goes into short government bonds. What remains grows: a world equity fund, about 5 % gold as ballast, single stocks capped at 10 % and crypto at 3 % of what you own. The moves list how to get there; protective moves come first, and moving surplus cash into shares is listed separately and stays your choice. Selling funds can trigger tax on gains: move new savings first where you can.</p>
+          <h3>Rates, inflation and guarantees</h3>
+          <p>As of 7 December 2026: ECB deposit rate 2.50 % (since 16 Sep 2026), SNB 0 %, Bank of England 4.00 % (5 Nov 2026), Riksbank 2.00 % (11 Nov 2026), Norges Bank 4.50 %, Danmarks Nationalbank 2.10 %, NBP reference rate 3.75 %. Inflation: euro area 3.7 % (Nov 2026 flash), with country figures in the Fortress page. Deposit guarantees: 100,000 € in the euro area (and the equivalent in Denmark and Poland), CHF 100,000, SEK 1,150,000 (since 1 Jan 2026), NOK 2 million, £120,000 (since 1 Dec 2025). Typical instant-access rates are estimated at the policy rate minus 0.3 points and money-market funds at minus 0.15; France uses the Livret A rate of 1.7 %. Shop around: large banks often pay far less.</p>
+          <h3>What the Storm test does not know</h3>
+          <ul>
+            <li>Tax on gains when you sell. In a falling market there is often little or none; in a rising one, moving money from funds to cash can cost tax, which the fortress does not deduct.</li>
+            <li>Means-tested support after benefits end, as for the levels: it is counted as zero.</li>
+            <li>The future. The paths are calibrated to past crises (2000–02, 2008–09, 1973–74, 2020, 2022) and to research on AI and work; the next storm will differ. Use the results as a range, not a forecast.</li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
 
-  <p class="foot">Built for planning. Official calculators and your benefit office take precedence. Your inputs are saved on this device and, when you are signed in to sync, privately in your own account.</p>
+  <p class="foot">Built for planning. Official calculators and your benefit office take precedence; this is not financial advice. Your inputs are saved on this device and, when you are signed in to sync, privately in your own account.</p>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* Safety Net Score — country rule set (as of 26 Sep 2026).
@@ -1370,6 +1190,7 @@ This leaves margin for friction the rules do not capture.</div>
     const f = D.FX[toCur] / D.FX[fromCur];
     const o = Object.assign({}, pr);
     ['grossAnnual', 'netMonthly', 'essential', 'otherIncome', 'savings', 'monthlySaving', 'severance'].forEach(k => { if (o[k] != null) o[k] = Math.round(Number(o[k]) * f); });
+    if (o.reserves && typeof o.reserves === 'object') o.reserves = Object.fromEntries(Object.entries(o.reserves).map(([k, v]) => [k, Math.round(Number(v || 0) * f)]));
     if (Array.isArray(o.goals)) o.goals = o.goals.map(g => Object.assign({}, g, { amount: Math.round(Number(g.amount || 0) * f), saved: Math.round(Number(g.saved || 0) * f) }));
     o.netBenefitOverride = null;
     if (pr.partner) { o.partner = Object.assign({}, pr.partner); ['grossAnnual', 'netMonthly', 'severance'].forEach(k => { if (o.partner[k] != null) o.partner[k] = Math.round(Number(o.partner[k]) * f); }); }
@@ -1460,910 +1281,6 @@ This leaves margin for friction the rules do not capture.</div>
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
-<script>
-(function () {
-  'use strict';
-  const N = window.NETSCORE, D = N.DATA, C = D.C, ORDER = D.ORDER, DPM = N.DPM;
-  const KEY = 'safetyNetScore.v1';
-  const EXAMPLE = { grossAnnual: 55000, netMonthly: 3000, essential: 2000, otherIncome: 0, savings: 8000, monthlySaving: 500,
-    age: 35, years: 10, children: 0, deTaxClass: '1', dkMemberYears: 1, seMemberMonths: 12, beCategory: 'isole',
-    taxOverride: null, netBenefitOverride: null, example: true };
-  const DEF_ASM = Object.assign({}, N.DEFAULT_ASSUMPTIONS);
-  const LEVELS = [
-    { name: 'Basic', c: '--lv-1' }, { name: 'Good', c: '--lv-2' }, { name: 'Very good', c: '--lv-3' },
-    { name: 'Excellent', c: '--lv-4' }, { name: 'Ceiling', c: '--ink' }
-  ];
-  const $ = id => document.getElementById(id);
-  const el = (tag, attrs, kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'html') e.innerHTML = attrs[k]; else e.setAttribute(k, attrs[k]); } (kids || []).forEach(k => k && e.appendChild(k)); return e; };
-  const svgNS = 'http://www.w3.org/2000/svg';
-  const sv = (tag, attrs) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-
-  // ---------- state ----------
-  function fresh() { return { v: 1, active: 'DE', tab: 'score', basis: 'saved', span: 12, asm: Object.assign({}, DEF_ASM), profiles: { DE: Object.assign({}, EXAMPLE) } }; }
-  function load() {
-    try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1 && o.profiles && C[o.active]) { o.asm = Object.assign({}, DEF_ASM, o.asm || {}); return o; } } } catch (e) { /* storage unavailable */ }
-    return fresh();
-  }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
-  let S = load();
-
-  function ensureProfile(code, from) {
-    if (!S.profiles[code]) {
-      const src = S.profiles[from] || EXAMPLE;
-      const p = N.convertProfile(src, C[from] ? C[from].cur : 'EUR', C[code].cur);
-      p.converted = from; p.example = !!src.example; p.taxOverride = null; p.netBenefitOverride = null;
-      S.profiles[code] = p;
-    }
-    return S.profiles[code];
-  }
-  const prof = () => ensureProfile(S.active, 'DE');
-
-  // ---------- formatting ----------
-  const nfCache = {};
-  function fmtC(x, code) {
-    const c = C[code], k = c.locale + c.cur;
-    if (!nfCache[k]) nfCache[k] = new Intl.NumberFormat(c.locale, { style: 'currency', currency: c.cur, maximumFractionDigits: 0 });
-    return nfCache[k].format(Math.round(x || 0));
-  }
-  const eurF = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const fmtEUR = x => eurF.format(Math.round(x || 0));
-  const toEUR = (x, code) => x / D.FX[C[code].cur];
-  const mo = x => (x == null || !isFinite(x)) ? '–' : x.toFixed(1);
-  const pct = x => (x == null || !isFinite(x)) ? '–' : Math.round(x * 100) + ' %';
-  function compact(x, code) { return fmtC(x, code); }
-
-  // ---------- inputs ----------
-  const MONEY = ['grossAnnual', 'netMonthly', 'essential', 'otherIncome', 'savings', 'monthlySaving', 'severance'];
-  const NUMS = ['age', 'years', 'dkMemberYears', 'seMemberMonths'];
-  const SELS = ['children', 'deTaxClass', 'beCategory'];
-  const ASM = { 'a-typ': 'typicalMonths', 'a-long': 'longMonths', 'a-shock': 'shockMonths', 'a-lag': 'lagDays', 'a-step': 'minStep', 'a-spread': 'spread' };
-
-  function fillCountrySelect() {
-    const s = $('country');
-    ORDER.forEach(code => { const o = el('option', { value: code, text: C[code].name }); s.appendChild(o); });
-  }
-  function writeInputs() {
-    const p = prof(), c = C[S.active];
-    $('country').value = S.active;
-    MONEY.concat(NUMS).forEach(k => { const e = $(k); if (e) e.value = p[k] == null ? '' : p[k]; });
-    SELS.forEach(k => { const e = $(k); if (e) e.value = p[k] == null ? e.options[0].value : String(p[k]); });
-    $('taxOverride').value = p.taxOverride == null ? '' : Math.round(p.taxOverride * 1000) / 10;
-    $('taxOverride').placeholder = String(Math.round(c.defaultTax * 1000) / 10);
-    $('taxHint').textContent = c.defaultTax === 0 ? 'Tax-free by default here. Leave empty for the default.' : 'Default here: ' + Math.round(c.defaultTax * 100) + ' %. Leave empty to use it.';
-    $('netBenefitOverride').value = p.netBenefitOverride || '';
-    document.querySelectorAll('[data-cur]').forEach(e => { e.textContent = c.cur; });
-    document.querySelectorAll('.cs').forEach(e => { e.hidden = e.id !== 'cs-' + S.active; });
-    Object.keys(ASM).forEach(id => { const k = ASM[id]; $(id).value = k === 'spread' ? Math.round(S.asm[k] * 1000) / 10 : S.asm[k]; });
-    const conv = $('convNote');
-    if (p.converted) {
-      conv.hidden = false;
-      conv.textContent = 'Converted from your ' + C[p.converted].name + ' profile at ECB rates. Enter local pay and spending for ' + c.name + ' to sharpen the result.';
-    } else conv.hidden = true;
-    $('exNote').hidden = !p.example || !!p.converted;
-  }
-  function readInputs(ev) {
-    const p = prof();
-    MONEY.forEach(k => { const v = $(k).value; p[k] = v === '' ? 0 : Math.max(0, Number(v)); });
-    NUMS.forEach(k => { const v = $(k).value; if (v !== '') p[k] = Number(v); });
-    SELS.forEach(k => { p[k] = k === 'children' ? Number($(k).value) : $(k).value; });
-    const t = $('taxOverride').value; p.taxOverride = t === '' ? null : Math.min(0.9, Math.max(0, Number(t) / 100));
-    const nb = $('netBenefitOverride').value; p.netBenefitOverride = nb === '' ? null : Math.max(0, Number(nb));
-    Object.keys(ASM).forEach(id => { const v = $(id).value; if (v !== '') S.asm[ASM[id]] = ASM[id] === 'spread' ? Number(v) / 100 : Number(v); });
-    S.asm.typicalMonths = Math.max(1, Math.min(24, S.asm.typicalMonths));
-    S.asm.longMonths = Math.max(S.asm.typicalMonths, Math.min(24, S.asm.longMonths));
-    if (ev && ev.target && ev.target.id !== 'country' && !(ev.target.id in ASM)) { p.converted = null; p.example = false; }
-    $('convNote').hidden = !p.converted;
-    $('exNote').hidden = !p.example || !!p.converted;
-    save();
-  }
-
-  // ---------- compute ----------
-  const res = () => N.compute(S.active, prof(), S.asm);
-
-  // ---------- score tab ----------
-  function renderRing(r) {
-    const box = $('ring'); box.textContent = '';
-    const size = 200, R = 84, sw = 15, cx = 100, cy = 100, circ = 2 * Math.PI * R, gap = 3.2;
-    const edges = [0, 41, 61, 81, 96, 100], cols = ['--lv-0', '--lv-1', '--lv-2', '--lv-3', '--lv-4'];
-    const svg = sv('svg', { viewBox: `0 0 ${size} ${size}`, 'aria-hidden': 'true' });
-    const g = sv('g', { transform: `rotate(-90 ${cx} ${cy})` });
-    const score = Math.min(100, r.score);
-    const bi = N.BANDS.indexOf(r.band), fillCol = bi <= 0 ? 'var(--muted)' : `var(${cols[bi]})`;
-    for (let i = 0; i < 5; i++) {
-      const a = edges[i] / 100 * circ, len = (edges[i + 1] - edges[i]) / 100 * circ - gap;
-      const col = `var(${cols[i]})`;
-      g.appendChild(sv('circle', { cx, cy, r: R, fill: 'none', stroke: col, 'stroke-opacity': i === 0 ? 0.55 : 0.2, 'stroke-width': sw, 'stroke-dasharray': `${len} ${circ}`, 'stroke-dashoffset': -a }));
-      if (score > edges[i]) {
-        const fl = Math.max(0, Math.min(len, (Math.min(score, edges[i + 1]) - edges[i]) / 100 * circ - (score >= edges[i + 1] ? gap : 0)));
-        if (fl > 0.5) g.appendChild(sv('circle', { class: 'arc', cx, cy, r: R, fill: 'none', stroke: fillCol, 'stroke-width': sw, 'stroke-linecap': 'butt', 'stroke-dasharray': `${fl} ${circ}`, 'stroke-dashoffset': -a }));
-      }
-    }
-    svg.appendChild(g);
-    box.appendChild(svg);
-    const center = el('div', { class: 'center' }, [
-      el('div', { class: 'score', text: String(r.scoreInt) }),
-      el('div', { class: 'band', text: r.band.name }),
-      el('div', { class: 'of', text: 'out of 100' })
-    ]);
-    box.appendChild(center);
-    box.setAttribute('aria-label', `Safety net score ${r.scoreInt} out of 100, band ${r.band.name}`);
-  }
-
-  function renderVerdict(r) {
-    const p = prof(), code = S.active, A = r.A;
-    $('kicker').textContent = C[code].name + ' · ' + C[code].scheme;
-    let h, sub;
-    const k = r.band.key;
-    if (r.excess > 0) h = `You hold ${fmtC(r.excess, code)} more than this safety net needs.`;
-    else if (k === 'exposed') h = 'Not yet covered: a surprise bill or a slow first benefit payment would push you into debt.';
-    else if (k === 'basic') h = 'You can absorb a surprise bill and bridge the wait for your first benefit payment.';
-    else if (k === 'good') h = `You can ride out a typical job loss with a ${A.typicalMonths}-month search.`;
-    else if (k === 'vgood') h = `You can ride out a long job search of ${A.longMonths} months.`;
-    else h = `You could resign without a job lined up and still search for ${A.longMonths} months.`;
-    if (r.excess > 0) sub = `At ${Math.round(A.spread * 1000) / 10} % a year, that idle cash gives up about ${fmtC(r.oppCost, code)} a year (illustration, not a forecast).`;
-    else if (r.next) {
-      const lv = LEVELS[r.next.index].name;
-      sub = `Next level: ${lv} at ${fmtC(r.T[r.next.index], code)}. ${fmtC(r.next.gap, code)} to go` + (r.next.months != null ? `, about ${Math.ceil(r.next.months)} month${Math.ceil(r.next.months) === 1 ? '' : 's'} at your saving rate.` : '.');
-    } else sub = 'You are at your ceiling. Money above it is doing no safety work.';
-    $('headline').textContent = h;
-    $('subline').textContent = sub;
-    const bs = $('bandscale'); bs.textContent = '';
-    const bands = [['Exposed', '0–40', 41, '--lv-0'], ['Basic', '41–60', 20, '--lv-1'], ['Good', '61–80', 20, '--lv-2'], ['Very good', '81–95', 15, '--lv-3'], ['Excellent', '96–100', 5, '--lv-4']];
-    bands.forEach((b, i) => {
-      const d = el('div', { class: r.band === N.BANDS[i] ? 'on' : '' });
-      d.style.setProperty('--w', Math.max(b[2], 9)); d.style.setProperty('--c', `var(${b[3]})`);
-      d.appendChild(el('div', { class: 'bar' }));
-      d.appendChild(el('div', { class: 't' }, [document.createTextNode(b[0]), el('span', { text: b[1] })]));
-      bs.appendChild(d);
-    });
-  }
-
-  function renderTiles(r) {
-    const code = S.active, pl = r.plan, t = $('tiles'); t.textContent = '';
-    const tile = (k, v, s, alert) => { const d = el('div', { class: 'tile' + (alert ? ' alert' : '') }, [el('div', { class: 'k', text: k }), el('div', { class: 'v', text: v }), s ? el('div', { class: 's', text: s }) : null]); t.appendChild(d); };
-    if (!pl.eligible) {
-      tile('Benefit, first month', 'Not eligible', pl.why, true);
-    } else {
-      tile('Benefit, first month', fmtC(r.firstNet, code), r.firstGross && Math.abs(r.firstGross - r.firstNet) > 1 ? `net · ${fmtC(r.firstGross, code)} gross` : 'net, tax-free');
-    }
-    tile('Covers essentials', pl.eligible ? pct(r.need > 0 ? r.firstNet / r.need : null) : '0 %', `of ${fmtC(r.need, code)} a month` + (r.replNet != null ? ` · ${pct(r.replNet)} of your net pay` : ''));
-    tile('Starts after', Math.round(pl.waitDays) + ' days', `waiting days, then ~${r.lag} days to the first payment`);
-    let lasts, lastsSub;
-    if (!pl.eligible) { lasts = '–'; lastsSub = 'no entitlement'; }
-    else if (code === 'AT') { lasts = 'No limit'; lastsSub = `ALG ${Math.round(pl.phases[0].to / 7)} weeks, then Notstandshilfe`; }
-    else { lasts = mo(pl.durDays / DPM) + ' mo'; lastsSub = pl.phases.length > 1 ? 'with step-downs, see chart' : 'flat amount'; }
-    tile('Lasts', lasts, lastsSub);
-    let rs, rsub;
-    if (pl.resign.type === 'none') { rs = 'No benefit'; rsub = 'after a unilateral resignation'; }
-    else {
-      const wk = Math.round(pl.resign.days / 7);
-      rs = wk >= 1 ? `${wk}-week block` : `${Math.round(pl.resign.days)}-day block`;
-      rsub = code === 'DE' ? 'entitlement cut by at least ¼' : code === 'CH' ? 'suspension days, deducted from entitlement' : code === 'BE' ? 'model uses the maximum; the range is 4–52 weeks' : 'before benefits start';
-    }
-    tile('If you resign', rs, rsub, pl.resign.type === 'none');
-  }
-
-  function renderLadder(r) {
-    const code = S.active, p = prof(), E = r.E, s = Math.max(0, p.savings || 0);
-    const why = [
-      'A surprise bill plus the days before your first benefit payment arrives.',
-      `A typical job loss: ${r.A.typicalMonths} months to land a new role, living on benefits and savings.`,
-      `A long search of ${r.A.longMonths} months, including benefit step-downs or expiry.`,
-      `Freedom to resign: quit with no job lined up, take the sanction, and search for ${r.A.longMonths} months.`,
-      'Excellent plus a second surprise bill. Cash beyond this line is idle.'
-    ];
-    $('ladderSub').textContent = `In ${C[code].cur} and in months of essential spending (${fmtC(E, code)}). Cash savings now: ${fmtC(s, code)}.`;
-    const lad = $('ladder'); lad.textContent = '';
-    const curIdx = r.T.findIndex(t => s < t); // first level not reached
-    r.T.forEach((t, i) => {
-      const reached = s >= t;
-      const row = el('div', { class: 'lrow' + ((i === curIdx) ? ' cur' : '') });
-      const sw = el('div', { class: 'sw' }); sw.style.setProperty('--c', `var(${LEVELS[i].c})`);
-      if (i === 4) { sw.style.background = 'transparent'; sw.style.border = '2px solid var(--ink)'; }
-      row.appendChild(sw);
-      row.appendChild(el('div', { class: 'name' }, [document.createTextNode(LEVELS[i].name), el('small', { text: i < 4 ? `score ${N.ANCHORS[i]}` : 'score 100' })]));
-      const amt = el('div', { class: 'amt' }, [el('b', { text: fmtC(t, code) }), el('span', { text: `${mo(r.months[i])} months` + (C[code].cur !== 'EUR' ? ` · ${fmtEUR(toEUR(t, code))}` : '') })]);
-      row.appendChild(amt);
-      const w = el('div', { class: 'why' }, [document.createTextNode(why[i])]);
-      w.appendChild(el('div', { class: 'st ' + (reached ? 'ok' : 'todo'), text: reached ? '✓ Reached' : `${fmtC(t - s, code)} to go` }));
-      row.appendChild(w);
-      lad.appendChild(row);
-    });
-    // progress
-    const pr = $('progress'), ceil = r.T[4];
-    pr.querySelectorAll('.tick').forEach(e => e.remove());
-    pr.querySelector('.fill').style.width = Math.min(100, s / ceil * 100) + '%';
-    r.T.slice(0, 4).forEach(t => { const k = el('div', { class: 'tick' }); k.style.left = `calc(${t / ceil * 100}% - 1px)`; pr.appendChild(k); });
-    const pl = $('plegend'); pl.textContent = '';
-    pl.appendChild(el('span', { text: `Savings ${fmtC(s, code)} (${Math.round(Math.min(1, s / ceil) * 100)} % of ceiling)` }));
-    pl.appendChild(el('span', { text: `Ceiling ${fmtC(ceil, code)}` }));
-    const nn = $('nextNote');
-    if (r.excess > 0) nn.textContent = `${fmtC(r.excess, code)} sits above your ceiling. Moving it into your long-term plan keeps the safety net intact.`;
-    else if (r.next) nn.textContent = `Keep cash for the levels in an instant-access account covered by deposit insurance (EU: €100,000 per person per bank; Switzerland: CHF 100,000). Build Basic first, then Good. Excellent is optional insurance for your freedom to leave.`;
-    else nn.textContent = 'You are exactly at your ceiling.';
-  }
-
-  // ---------- stress-test chart ----------
-  function niceStep(range, target) { const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
-
-  function renderChart(r) {
-    const code = S.active, span = S.span, days = Math.round(span * DPM);
-    const A = r.sims.A, B = r.sims.B, s = Math.max(0, prof().savings || 0);
-    const box = $('chart'); box.textContent = '';
-    const W = Math.max(320, box.clientWidth || 760), H = W < 520 ? 260 : 300;
-    let lo = 0, hi = s;
-    for (let d = 0; d <= days; d++) { lo = Math.min(lo, A.dd[d] || 0, B.dd[d] || 0); hi = Math.max(hi, A.dd[d] || 0, B.dd[d] || 0); }
-    if (hi <= 0) hi = 1;
-    const step = niceStep(hi - lo, W < 520 ? 4 : 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi * 1.06 / step) * step;
-    let longest = 0; for (let v = lo; v <= hi + 1e-6; v += step) longest = Math.max(longest, compact(v, code).length);
-    const m = { l: Math.max(48, Math.round(longest * 6.4 + 14)), r: 16, t: 16, b: 34 };
-    const pw = W - m.l - m.r, ph = H - m.t - m.b;
-    const x = d => m.l + d / days * pw, y = v => m.t + (hi - v) / (hi - lo) * ph;
-    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Cumulative cash drawn from savings over time for job loss and resignation' });
-    // grid + y ticks
-    for (let v = lo; v <= hi + 1e-6; v += step) {
-      svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: Math.abs(v) < 1e-6 ? 'var(--line-2)' : 'var(--line)', 'stroke-width': 1 }));
-      const tx = sv('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }); tx.textContent = compact(v, code); svg.appendChild(tx);
-    }
-    // x ticks (months)
-    const every = span > 12 ? 3 : 1;
-    for (let mth = 0; mth <= span; mth += every) {
-      const xx = x(mth * DPM);
-      svg.appendChild(sv('line', { x1: xx, x2: xx, y1: H - m.b, y2: H - m.b + 4, stroke: 'var(--line-2)' }));
-      const tx = sv('text', { x: xx, y: H - m.b + 17, 'text-anchor': 'middle' }); tx.textContent = mth === 0 ? '0' : String(mth); svg.appendChild(tx);
-    }
-    const xl = sv('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }); xl.textContent = 'months without salary'; svg.appendChild(xl);
-    // savings line
-    if (s > 0 && s >= lo && s <= hi) {
-      svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: y(s), y2: y(s), stroke: 'var(--ink-2)', 'stroke-width': 1.5 }));
-      const t = sv('text', { x: m.l + 6, y: y(s) - 6, 'text-anchor': 'start' }); t.textContent = 'Your savings ' + fmtC(s, code); t.setAttribute('style', 'fill: var(--ink-2); font-weight:600'); svg.appendChild(t);
-    }
-    const series = [{ sim: B, c: 'var(--s-b)', name: 'Resignation (scenario B)' }, { sim: A, c: 'var(--s-a)', name: 'Job loss (scenario A)' }];
-    series.forEach(se => {
-      let dstr = '';
-      for (let d = 0; d <= days; d++) dstr += (d ? 'L' : 'M') + x(d).toFixed(1) + ',' + y(se.sim.dd[d] || 0).toFixed(1);
-      svg.appendChild(sv('path', { d: dstr + `L${x(days)},${y(0)}L${x(0)},${y(0)}Z`, fill: se.c, 'fill-opacity': 0.08, stroke: 'none' }));
-      svg.appendChild(sv('path', { d: dstr, fill: 'none', stroke: se.c, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
-    });
-    // peak markers + labels (selective)
-    const peaks = series.map(se => { let bd = 0, bv = -Infinity; for (let d = 0; d <= days; d++) if ((se.sim.dd[d] || 0) > bv) { bv = se.sim.dd[d] || 0; bd = d; } return { d: bd, v: bv, c: se.c }; });
-    peaks.forEach((pk, i) => {
-      if (pk.v <= 0) return;
-      svg.appendChild(sv('circle', { cx: x(pk.d), cy: y(pk.v), r: 5, fill: pk.c, stroke: 'var(--surface)', 'stroke-width': 2 }));
-      const right = x(pk.d) > W * 0.7;
-      const t = sv('text', { x: x(pk.d) + (right ? -9 : 9), y: y(pk.v) + (i === 0 ? -9 : 15), 'text-anchor': right ? 'end' : 'start' });
-      t.textContent = 'Peak ' + fmtC(pk.v, code); t.setAttribute('style', 'fill: var(--ink); font-weight:600'); svg.appendChild(t);
-    });
-    // crosshair
-    const cross = sv('line', { x1: 0, x2: 0, y1: m.t, y2: H - m.b, stroke: 'var(--ink-2)', 'stroke-width': 1, visibility: 'hidden' });
-    svg.appendChild(cross);
-    const hit = sv('rect', { x: m.l, y: m.t, width: pw, height: ph, fill: 'transparent', tabindex: '0', 'aria-label': 'Chart area. Use the arrow keys to move through the months.' });
-    svg.appendChild(hit);
-    box.appendChild(svg);
-    const tip = el('div', { class: 'tip', hidden: '' }); box.appendChild(tip);
-    const show = d => {
-      d = Math.max(0, Math.min(days, d));
-      cross.setAttribute('x1', x(d)); cross.setAttribute('x2', x(d)); cross.setAttribute('visibility', 'visible');
-      tip.textContent = '';
-      tip.appendChild(el('div', { class: 'h', text: `Month ${(d / DPM).toFixed(1)} (day ${d})` }));
-      const row = (c, label, val) => { const rr = el('div', { class: 'r' }, [el('i'), el('span', { text: label }), el('b', { text: val })]); rr.querySelector('i').style.setProperty('--c', c); tip.appendChild(rr); };
-      row('var(--s-a)', 'Drawn, job loss', fmtC(A.dd[d] || 0, code));
-      row('var(--s-b)', 'Drawn, resignation', fmtC(B.dd[d] || 0, code));
-      row('var(--s-a)', 'Benefit rate, job loss', fmtC((A.daily[d] || 0) * DPM, code) + '/mo');
-      row('var(--s-b)', 'Benefit rate, resignation', fmtC((B.daily[d] || 0) * DPM, code) + '/mo');
-      tip.hidden = false;
-      const bw = box.clientWidth, sc = bw / W, px = x(d) * sc, tw = tip.offsetWidth;
-      tip.style.left = Math.max(0, Math.min(bw - tw, px + 12 > bw - tw ? px - tw - 12 : px + 12)) + 'px';
-      tip.style.top = (m.t * sc) + 'px';
-      hit._d = d;
-    };
-    const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
-    hit.addEventListener('pointermove', ev => { const rect = svg.getBoundingClientRect(); const px = (ev.clientX - rect.left) / rect.width * W; show(Math.round((px - m.l) / pw * days)); });
-    hit.addEventListener('pointerleave', hide);
-    hit.addEventListener('focus', () => show(hit._d || Math.round(DPM)));
-    hit.addEventListener('blur', hide);
-    hit.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); show((hit._d || 0) + (ev.key === 'ArrowRight' ? 1 : -1) * Math.round(DPM)); } });
-    // legend
-    const lg = $('legendA'); lg.textContent = '';
-    [['var(--s-a)', 'Job loss (scenario A)'], ['var(--s-b)', 'Resignation (scenario B)'], ['var(--ink-2)', 'Your savings']].forEach(([c, t]) => { const sp = el('span'); const i = el('i'); i.style.setProperty('--c', c); sp.appendChild(i); sp.appendChild(document.createTextNode(t)); lg.appendChild(sp); });
-    // table twin
-    const tw = $('chartTable'); tw.textContent = '';
-    const tb = el('table'); const thead = el('thead'); const trh = el('tr');
-    ['Month', 'Benefit A (net)', 'Drawn A', 'Benefit B (net)', 'Drawn B'].forEach(h => trh.appendChild(el('th', { text: h }))); thead.appendChild(trh); tb.appendChild(thead);
-    const tbody = el('tbody');
-    for (let mth = 1; mth <= span; mth++) {
-      const d1 = Math.round((mth - 1) * DPM), d2 = Math.round(mth * DPM);
-      const sumA = (A.acc[d2] || 0) - (A.acc[d1] || 0), sumB = (B.acc[d2] || 0) - (B.acc[d1] || 0);
-      const tr = el('tr');
-      [String(mth), fmtC(sumA, code), fmtC(A.dd[d2] || 0, code), fmtC(sumB, code), fmtC(B.dd[d2] || 0, code)].forEach(v => tr.appendChild(el('td', { text: v })));
-      tbody.appendChild(tr);
-    }
-    tb.appendChild(tbody); tw.appendChild(tb);
-  }
-
-  function renderCountryNote(r) {
-    const code = S.active, c = C[code], box = $('countryNote'); box.textContent = '';
-    box.appendChild(el('div', { class: 'cardhead' }, [el('div', {}, [el('h2', { text: c.name + ': what drives your result' }), el('p', { text: c.scheme + ' · rules as of 26 Sep 2026' })])]));
-    const dl = el('dl', { class: 'facts' });
-    [['Formula', c.facts.formula], ['Cap', c.facts.cap], ['Waiting', c.facts.waiting], ['If you resign', c.facts.resign], ['Tax', c.facts.tax], ['Watch', c.facts.watch]].forEach(([k, v]) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', { text: v })); });
-    box.appendChild(dl);
-    if (r.plan.notes.length) box.appendChild(el('p', { class: 'note', style: 'margin-top:12px', text: r.plan.notes.join(' ') }));
-    if (code === 'DE' && r.plan.detail) {
-      const d = r.plan.detail;
-      box.appendChild(el('p', { class: 'mono muted', style: 'margin-top:12px', text: `Engine check · Bemessungsentgelt ${d.be.toFixed(2)} €/day − 20 % (${(d.be * 0.2).toFixed(2)}) − wage tax ${d.lstD.toFixed(2)} − Soli ${d.soliD.toFixed(2)} = ${d.le.toFixed(2)} € → ALG ${d.algD.toFixed(2)} €/day × 30` }));
-    }
-    const srcs = el('div', { class: 'srcs', style: 'margin-top:12px' });
-    c.sources.forEach(([t, u]) => srcs.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: t })));
-    box.appendChild(srcs);
-  }
-
-  /* One snapshot a month per country (the latest state of that month), once the example numbers are replaced. */
-  function renderHistory(r) {
-    const p = prof(), code = S.active, panel = $('histPanel');
-    if (p.example) { panel.hidden = true; return; }
-    const d = new Date(), m = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    S.history = S.history || {}; const H = S.history[code] = S.history[code] || {};
-    const snap = { s: r.scoreInt, c: Math.round(Math.max(0, Number(p.savings || 0))) };
-    if (!H[m] || H[m].s !== snap.s || H[m].c !== snap.c) { H[m] = snap; save(); }
-    /* the four fund levels, kept with the saved state so the Funds Ladder can read its first rung from here */
-    const lv = { c: code, cur: C[code].cur, t: r.T.slice(0, 4).map(x => Math.round(x)) };
-    if (JSON.stringify(S.levels) !== JSON.stringify(lv)) { S.levels = lv; save(); }
-    const keys = Object.keys(H).sort().slice(-24), pts = keys.map(k => H[k]);
-    panel.hidden = false;
-    const fmtM = k => new Date(Number(k.slice(0, 4)), Number(k.slice(5)) - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-    let eta = '';
-    if (r.next && r.next.months != null && isFinite(r.next.months)) { const t = new Date(d.getFullYear(), d.getMonth() + Math.ceil(r.next.months), 1); eta = ' At ' + fmtC(p.monthlySaving, code) + ' a month you reach ' + LEVELS[r.next.index].name + ' around ' + t.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '.'; }
-    else if (r.next) eta = ' Enter what you save per month to see when you reach ' + LEVELS[r.next.index].name + '.';
-    if (pts.length < 2) { $('histSub').textContent = 'Tracking started in ' + fmtM(keys[0]) + ': one point is kept per month.' + eta; $('histChart').textContent = ''; return; }
-    const first = pts[0], last = pts[pts.length - 1], ds = last.s - first.s;
-    $('histSub').textContent = 'Score ' + first.s + ' in ' + fmtM(keys[0]) + ', ' + last.s + ' now (' + (ds >= 0 ? '+' : '−') + Math.abs(ds) + '). Savings ' + fmtC(first.c, code) + ' → ' + fmtC(last.c, code) + '.' + eta;
-    const W = 320, Hh = 84, x = i => 6 + i * (W - 12) / (pts.length - 1), y = v => Hh - 8 - v / 100 * (Hh - 16);
-    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Hh, width: '100%', role: 'img', 'aria-label': 'Score by month' });
-    [41, 61, 81, 96].forEach(v => svg.appendChild(sv('line', { x1: 0, x2: W, y1: y(v), y2: y(v), stroke: 'currentColor', 'stroke-opacity': .12, 'stroke-dasharray': '2 4' })));
-    svg.appendChild(sv('polyline', { points: pts.map((q, i) => x(i) + ',' + y(q.s)).join(' '), fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-    pts.forEach((q, i) => svg.appendChild(sv('circle', { cx: x(i), cy: y(q.s), r: i === pts.length - 1 ? 3.5 : 2, fill: 'currentColor' })));
-    $('histChart').textContent = ''; $('histChart').appendChild(svg);
-  }
-  function renderHousehold() {
-    const p = prof(), code = S.active, P = p.partner || {}, on = !!P.on;
-    $('hhOn').checked = on; $('hhBody').hidden = !on; $('hhTaxField').hidden = code !== 'DE';
-    [['hhGross', 'grossAnnual'], ['hhNet', 'netMonthly'], ['hhAge', 'age'], ['hhYears', 'years'], ['hhSev', 'severance']].forEach(([id, k]) => { if (document.activeElement !== $(id)) $(id).value = P[k] == null ? '' : P[k]; });
-    $('hhTax').value = String(P.deTaxClass || '1');
-    if (!on) return;
-    const h = N.household(code, p, S.asm), A = h.A;
-    const lab = { you: 'You lose your job', partner: 'Your partner loses theirs', both: 'Both of you at once' };
-    const mark = (need) => h.savings >= need ? '<span style="color:var(--lv-3)">covered</span>' : '<span style="color:#b04a3a">' + fmtC(need - h.savings, code) + ' short</span>';
-    const rows = h.cases.map(c => '<tr><td>' + lab[c.key] + '<br><small class="muted">needs ' + fmtC(c.need, code) + ' a month from savings, ' + (c.eligible ? 'benefit about ' + fmtC(c.benefit, code) + ' net' : 'no benefit yet') + '</small></td><td class="num" style="text-align:right">' + fmtC(c.good, code) + '<br><small>' + mark(c.good) + '</small></td><td class="num" style="text-align:right">' + fmtC(c.vgood, code) + '<br><small>' + mark(c.vgood) + '</small></td></tr>').join('');
-    const worst = h.cases.reduce((m, c) => c.good > m.good ? c : m, h.cases[0]);
-    $('hhOut').innerHTML = '<table style="width:100%;border-collapse:collapse;line-height:1.5"><thead><tr><th style="text-align:left">Case</th><th style="text-align:right">Good<br><small class="muted">' + A.typicalMonths + ' months</small></th><th style="text-align:right">Very good<br><small class="muted">' + A.longMonths + ' months</small></th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<p class="note" style="margin-top:10px">' + (h.savings >= worst.good ? 'Your joint savings of ' + fmtC(h.savings, code) + ' cover a typical job search in every case.' : 'The hardest case is "' + lab[worst.key].toLowerCase() + '": it needs ' + fmtC(worst.good, code) + ' for a typical search, against ' + fmtC(h.savings, code) + ' saved.') + ' Both losing work together is rare, unless you work for the same employer or in the same sector.</p>';
-  }
-  (function () {
-    const P = () => { const p = prof(); p.partner = p.partner || { on: false, grossAnnual: 45000, netMonthly: 2500, age: 32, years: 5, deTaxClass: '1', severance: 0 }; return p.partner; };
-    $('hhOn').addEventListener('change', e => { P().on = e.target.checked; save(); renderHousehold(); });
-    [['hhGross', 'grossAnnual'], ['hhNet', 'netMonthly'], ['hhAge', 'age'], ['hhYears', 'years'], ['hhSev', 'severance']].forEach(([id, k]) =>
-      $(id).addEventListener('input', e => { P()[k] = e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)); save(); renderHousehold(); }));
-    $('hhTax').addEventListener('change', e => { P().deTaxClass = e.target.value; save(); renderHousehold(); });
-  })();
-  // ---------- strategy and goals ----------
-  const GOAL_KINDS = {
-    car: { name: 'Sports car', eur: 60000, months: 36, tips: [
-      'Budget the whole cost, not the price: insurance, tax, tyres, servicing, and a loss of value of 15–25 % a year over the first three years.',
-      ['Écurie checks any car: its fair price, what it costs at your mileage, and whether these finances carry it.', '../ecurie/'],
-      'Keep all car costs under about 15 % of net income. If you finance, put 20 % or more down and keep the loan under four years.'] },
-    pc: { name: 'Gaming PC', eur: 3000, months: 6, tips: [
-      ['Prisme picks the parts for your games, screen and budget, checks they fit, and says when to buy.', '../prisme/'],
-      'Prices dip around Black Friday and Prime Day, and graphics cards fall once the next generation is announced.',
-      'Pay from this pot in cash: 0 % instalments often switch to a high rate after one late payment.'] },
-    screen: { name: 'TV or monitor', eur: 2500, months: 6, tips: [
-      ['Prisme matches the size and panel to your distance and use, and flags burn-in risk on OLED.', '../prisme/'],
-      'Last year’s model in spring is often 30–40 % cheaper for nearly the same picture.'] },
-    home: { name: 'Home deposit', eur: 60000, months: 60, tips: [
-      'Aim for 20 % of the price plus the purchase costs: about 9–12 % in Germany (transfer tax, notary, agent), about 7–8 % for an older home in France.',
-      ['Seuil shows the year buying beats renting for the place, with every cost counted.', '../seuil/'],
-      'Money for a purchase within three years stays out of shares, whatever the market does.'] },
-    trip: { name: 'Big trip', eur: 6000, months: 12, tips: [
-      'Book long-haul flights two to four months ahead, and pay with a card without foreign-exchange fees.',
-      ['Grand Tour rates the hotels and their value for the grade.', '../grand-tour/']] },
-    wedding: { name: 'Wedding', eur: 20000, months: 24, tips: ['Fix the guest list first: it drives most of the cost.', 'Venue and caterer deposits are due a year ahead: fund those first.'] },
-    other: { name: 'Something else', eur: 5000, months: 12, tips: [] }
-  };
-  const VEHICLE = {
-    cash: 'an instant-access savings account (Tagesgeld, Livret A) or a money-market fund. The date is too close to take any risk.',
-    term: 'fixed-term deposits or short government bonds that mature just before the date. A ladder of deposits keeps some money free each year.',
-    balanced: 'up to about a third in a world equity ETF and the rest in bonds or deposits. Move it all to cash 12 to 18 months before the date.',
-    equity: 'mostly a broad world equity ETF, shifting to bonds and cash over the last three years.'
-  };
-  const INVEST_TIP = {
-    DE: 'Take any employer pension match (bAV) first: it is free money. Then a monthly savings plan in a broad world ETF (accumulating, fees under 0.25 % a year) at a low-cost broker, with a Freistellungsauftrag so the first 1,000 € of gains a year stay tax-free (2,000 € for a married couple).',
-    FR: 'Take any employer matching (abondement on a PEE or PER) first. Then a PEA for world ETFs (tax advantages after five years) and an assurance-vie for flexibility.',
-    CH: 'Fill pillar 3a up to the yearly maximum first: it lowers your income tax. Then a world ETF at a low-cost broker.',
-    AT: 'Take any employer pension contribution first, then a monthly savings plan in a broad, low-fee world ETF that reports its income to the Austrian tax office.',
-    NL: 'Use any employer pension top-up first, then a low-fee world ETF. Box 3 taxes your assets each year, so keep costs low.',
-    UK: 'Take the full employer pension match, then fill a Stocks and Shares ISA with a low-fee world ETF.'
-  };
-  const goalCur = () => C[S.active].cur;
-  const niceRound = x => { const p = Math.pow(10, Math.max(1, Math.floor(Math.log10(Math.max(1, x))) - 1)); return Math.round(x / p) * p; };
-  const ymAdd = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
-  const fmtYM = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
-  let goalKey = '';
-  function renderGoalPresets() {
-    const box = $('goalPresets'); if (box.childElementCount) return;
-    Object.entries(GOAL_KINDS).forEach(([k, g]) => box.appendChild(el('button', { class: 'btn', type: 'button', 'data-gadd': k, text: '+ ' + g.name })));
-  }
-  function renderGoalList() {
-    const p = prof(), goals = p.goals || [], code = S.active;
-    const key = code + '|' + goals.map(g => g.id).join(',');
-    if (key === goalKey) return; goalKey = key;
-    const box = $('goalList'); box.textContent = '';
-    goals.forEach(g => {
-      const f = (cls, lab, inp) => { const d = el('div', { class: 'field' + (cls ? ' ' + cls : '') }); d.appendChild(el('label', { text: lab })); d.appendChild(inp); return d; };
-      const inp = (k, attrs) => { const i = el('input', Object.assign({ 'data-g': g.id, 'data-k': k }, attrs)); i.value = g[k] == null ? '' : g[k]; return i; };
-      const card = el('div', { class: 'goal' });
-      const gf = el('div', { class: 'gf' });
-      gf.appendChild(f('gname', 'Goal', inp('name', { type: 'text', maxlength: '60' })));
-      gf.appendChild(f('', 'Costs (' + C[code].cur + ')', inp('amount', { type: 'number', inputmode: 'decimal', min: '0', step: '100' })));
-      gf.appendChild(f('', 'Put aside already', inp('saved', { type: 'number', inputmode: 'decimal', min: '0', step: '100' })));
-      gf.appendChild(f('', 'Wanted by', inp('date', { type: 'month' })));
-      gf.appendChild(el('button', { class: 'rm', type: 'button', 'data-grm': g.id, title: 'Remove this goal', 'aria-label': 'Remove ' + (g.name || 'goal'), text: '×' }));
-      card.appendChild(gf);
-      card.appendChild(el('div', { class: 'gplan', id: 'gp-' + g.id }));
-      box.appendChild(card);
-    });
-  }
-  function renderStrategy(r) {
-    const p = prof(), code = S.active, cur = C[code].cur;
-    renderGoalPresets(); renderGoalList();
-    const st = N.strategy(r, p), sp = st.split, save = st.save;
-    $('stratDebt').checked = !!p.highDebt;
-    const phase = [
-      'Phase 1: build Basic. Until it is there, every spare ' + cur + ' goes to it, and goals wait.',
-      'Phase 2: Basic is in place. Good comes next; a little already goes to goals and investing so the habit starts.',
-      'Phase 3: Good is in place, so a typical job loss is covered. Saving now splits three ways.',
-      'Phase 4: Very good is in place. Most new saving now goes to goals and long-term investing.',
-      'Phase 5: Excellent is in place, so you could resign tomorrow. Only a small top-up to the Ceiling remains.',
-      'Your safety net is complete. Everything you save now goes to goals and long-term investing.'][st.stage];
-    $('stratSub').textContent = (st.debt ? 'Consumer debt comes first: with Basic in place, most of what you save pays it off. ' : phase) + (save > 0 ? '' : ' Enter what you save per month to see the split in amounts.');
-    const parts = [['Safety net', sp.net, 'var(--lv-2)'], ['Debt', sp.debt, 'var(--crit)'], ['Goals', sp.goals, 'var(--s-b)'], ['Long-term investing', sp.invest, 'var(--good-ink)']].filter(x => x[1] > 0.5);
-    const bar = $('stratBar'), leg = $('stratLeg'); bar.textContent = ''; leg.textContent = '';
-    parts.forEach(([n, v, c]) => {
-      const b = el('span'); b.style.background = c; b.style.width = (save > 0 ? v / save * 100 : 0) + '%'; bar.appendChild(b);
-      const i = el('i'); i.style.background = c;
-      leg.appendChild(el('span', {}, [i, document.createTextNode(n + ' '), el('b', { text: fmtC(v, code) }), document.createTextNode(save > 0 ? ' (' + Math.round(v / save * 100) + ' %)' : '')]));
-    });
-    if (!parts.length) leg.appendChild(el('span', { text: 'Nothing saved per month yet.' }));
-    // steps
-    const s = Math.max(0, p.savings || 0), T = r.T, ol = $('stratSteps'); ol.textContent = '';
-    const step = (cls, title, small, link) => {
-      const li = el('li', { class: cls }); li.appendChild(document.createTextNode(title));
-      if (small || link) { const sm = el('small'); if (small) sm.appendChild(document.createTextNode(small + (link ? ' ' : ''))); if (link) sm.appendChild(el('a', { href: link[1], text: link[0] })); li.appendChild(sm); }
-      ol.appendChild(li);
-    };
-    const reached = i => s >= T[i];
-    step(reached(0) ? 'done' : 'now', (reached(0) ? '✓ ' : '') + 'Basic: ' + fmtC(T[0], code), reached(0) ? '' : 'In an instant-access account at a bank covered by deposit insurance, separate from your current account. Set a standing order for payday so it happens before you can spend it.');
-    if (p.highDebt) step(st.debt ? 'now' : '', 'Pay off consumer debt, highest rate first', 'Every ' + cur + ' repaid earns that rate with no risk, which beats any savings account or fund. Pay the minimum on the others, then close the revolving credit.');
-    step(reached(1) ? 'done' : (st.stage === 1 && !st.debt ? 'now' : ''), (reached(1) ? '✓ ' : '') + 'Good: ' + fmtC(T[1], code), reached(1) ? '' : 'Covers a typical job loss. This is the level that matters most.');
-    step(st.stage >= 2 && !st.debt ? 'now' : '', 'Invest for the long term every month', INVEST_TIP[code] || 'Take any employer pension match first: it is free money. Then a monthly savings plan in a broad, low-fee world ETF inside your country’s tax-advantaged account.', ['Gains & Greeks compares what investing costs in tax by country.', '../gains-greeks/']);
-    step(reached(3) ? 'done' : '', (reached(3) ? '✓ ' : '') + 'Very good and Excellent: ' + fmtC(T[2], code) + ' and ' + fmtC(T[3], code), reached(3) ? '' : 'They buy the freedom to resign or to sit out a long search. Keep topping up with the safety-net share; there is no need to rush them.');
-    step((p.goals || []).length ? 'now' : '', 'Fund goals in date order', 'Below, from the goals share. Money needed within three years stays out of shares.');
-    if (r.excess > 0) {
-      const toGoals = r.excess - st.lumpLeft - st.lumpToDebt;
-      step('now', 'Put the ' + fmtC(r.excess, code) + ' above your Ceiling to work', st.debt ? 'Use it to clear the debt first: idle cash should not sit next to a debt that costs more than the cash earns.' :
-        [toGoals > 0.5 ? fmtC(toGoals, code) + ' goes to your goals now, soonest first.' : '', st.lumpLeft > 0.5 ? fmtC(st.lumpLeft, code) + ' can go into long-term investing, in one go or spread over 6 to 12 months if a lump feels uncomfortable.' : ''].filter(Boolean).join(' '));
-    }
-    step('', 'Plan what comes after the safety net', 'Lays out the next money targets with dates.', ['The Funds Ladder', '../ladder/']);
-    step('', 'Raise the rate over time', 'Send half of every pay rise and bonus to savings, and look at this split each January.');
-    // goals
-    st.plans.forEach(pl => {
-      const box = $('gp-' + pl.id); if (!box) return; box.textContent = '';
-      const kind = GOAL_KINDS[pl.kind] || GOAL_KINDS.other;
-      const line = el('div');
-      let html = '';
-      if (pl.past) html = '<span class="gst short">Date passed</span>Pick a new date to get a plan.';
-      else if (pl.status === 'done') html = '<span class="gst done">Funded</span>' + (pl.fromLump > 0 ? fmtC(pl.fromLump, code) + ' comes from the surplus above your Ceiling; ' : '') + 'nothing more to put aside.';
-      else if (pl.status === 'ok') html = '<span class="gst ok">On track</span><b>' + fmtC(pl.need, code) + ' a month</b> for ' + pl.months + (pl.months === 1 ? ' month' : ' months') + (pl.fromLump > 0 ? ', after ' + fmtC(pl.fromLump, code) + ' from the surplus above your Ceiling' : '') + '.';
-      else {
-        const why = st.debt ? 'It starts once the debt is cleared.' : st.stage === 0 ? 'It starts once Basic is in place.' : (pl.eta ? 'At the pace the plan allows it is ready around <b>' + fmtYM(pl.eta) + '</b>.' : 'The plan has nothing spare for it yet.');
-        html = '<span class="gst short">Stretch</span>' + (pl.fromLump > 0 ? fmtC(pl.fromLump, code) + ' comes from the surplus above your Ceiling. The rest needs <b>' : 'Needs <b>') + fmtC(pl.need, code) + ' a month</b>; the plan has ' + fmtC(pl.alloc, code) + ' for it. ' + why + ' Push the date back, lower the amount, or save ' + fmtC(pl.need - pl.alloc, code) + ' more a month.';
-      }
-      line.innerHTML = html; box.appendChild(line);
-      if (pl.status !== 'done' && !pl.past) box.appendChild(el('div', { style: 'margin-top:4px', text: 'Keep it in ' + VEHICLE[pl.vehicle] }));
-      if (kind.tips.length) {
-        const ul = el('ul');
-        kind.tips.forEach(t => { const li = el('li'); if (Array.isArray(t)) { li.appendChild(document.createTextNode(t[0] + ' ')); li.appendChild(el('a', { href: t[1], text: 'Open' })); } else li.textContent = t; ul.appendChild(li); });
-        box.appendChild(ul);
-      }
-    });
-    (p.goals || []).forEach(g => { if (!(Number(g.amount) > 0)) { const b = $('gp-' + g.id); if (b) b.textContent = 'Enter what it costs to get a plan.'; } });
-    const gn = $('goalNote');
-    if (st.plans.length && st.debt) { gn.hidden = false; gn.textContent = 'Goals wait while the debt is paid off: the interest saved is worth more than anything this money could earn. Their dates are kept.'; }
-    else if (st.plans.length && save > 0) {
-      gn.hidden = false;
-      gn.textContent = 'Goals take ' + fmtC(sp.goals, code) + ' of the ' + fmtC(save, code) + ' you save a month' + (sp.invest > 0.5 ? '; ' + fmtC(sp.invest, code) + ' still goes to long-term investing' : '') + '.' + (st.short > 0.5 ? ' To hit every date you would need ' + fmtC(st.short, code) + ' more a month.' : '');
-    } else gn.hidden = true;
-  }
-  (function () {
-    $('stratDebt').addEventListener('change', e => { prof().highDebt = e.target.checked; save(); renderStrategy(res()); });
-    $('goalPresets').addEventListener('click', e => {
-      const b = e.target.closest('[data-gadd]'); if (!b) return;
-      const k = b.dataset.gadd, g = GOAL_KINDS[k], p = prof();
-      p.goals = p.goals || [];
-      const f = D.FX[goalCur()] / D.FX.EUR;
-      p.goals.push({ id: 'g' + Date.now().toString(36), kind: k, name: g.name, amount: niceRound(g.eur * f), saved: 0, date: ymAdd(g.months) });
-      save(); renderStrategy(res());
-      const last = $('goalList').lastElementChild; if (last) { const i = last.querySelector('input'); if (i) i.focus(); }
-    });
-    $('goalList').addEventListener('click', e => {
-      const b = e.target.closest('[data-grm]'); if (!b) return;
-      const p = prof(); p.goals = (p.goals || []).filter(g => g.id !== b.dataset.grm); save(); renderStrategy(res());
-    });
-    $('goalList').addEventListener('input', e => {
-      const i = e.target.closest('[data-g]'); if (!i) return;
-      const g = (prof().goals || []).find(x => x.id === i.dataset.g); if (!g) return;
-      const k = i.dataset.k;
-      g[k] = (k === 'amount' || k === 'saved') ? (i.value === '' ? 0 : Math.max(0, Number(i.value))) : i.value;
-      save(); renderStrategy(res());
-    });
-  })();
-  function renderScore() {
-    const r = res();
-    renderRing(r); renderVerdict(r); renderTiles(r); renderLadder(r); renderStrategy(r); renderChart(r); renderCountryNote(r); renderHistory(r); renderHousehold();
-    document.querySelectorAll('[data-span]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.span) === S.span)));
-  }
-
-  // ---------- compare ----------
-  function compareProfiles() {
-    const base = prof(), baseCur = C[S.active].cur;
-    return ORDER.map(code => {
-      let p, basis;
-      if (code === S.active) { p = base; basis = 'current'; }
-      else if (S.basis === 'saved' && S.profiles[code] && !S.profiles[code].converted) { p = S.profiles[code]; basis = 'saved'; }
-      else { p = N.convertProfile(base, baseCur, C[code].cur); p.taxOverride = null; basis = 'converted'; }
-      const r = N.compute(code, p, S.asm);
-      return { code, p, r, basis };
-    });
-  }
-  function renderCompare() {
-    const rows = compareProfiles();
-    const savedN = rows.filter(x => x.basis === 'saved').length;
-    $('cmpBasis').textContent = S.basis === 'saved'
-      ? (savedN === 0
-        ? `No other country profiles saved yet, so every other country uses your ${C[S.active].name} profile converted at ECB rates. Open a country in My score and enter local pay and spending to refine it. Months of spending hold up better across countries than the amounts.`
-        : `Uses your saved profile for ${savedN} ${savedN === 1 ? 'country' : 'countries'} (marked •) and converts your ${C[S.active].name} profile at ECB rates for the rest. Months of spending hold up better across countries than the amounts.`)
-      : `Converts your ${C[S.active].name} profile at ECB rates (25 Sep 2026) for every country. Months of spending hold up better across countries than the amounts.`;
-    document.querySelectorAll('[data-basis]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.basis === S.basis)));
-    rows.sort((a, b) => a.r.months[3] - b.r.months[3] || a.r.months[1] - b.r.months[1]);
-    // dot plot
-    const box = $('cmpChart'); box.textContent = '';
-    const W = Math.max(320, box.clientWidth || 760), rowH = 30, m = { l: W < 520 ? 104 : 132, r: 20, t: 8, b: 30 };
-    const H = m.t + m.b + rows.length * rowH, pw = W - m.l - m.r;
-    const maxM = Math.max(6, Math.ceil(Math.max(...rows.map(x => x.r.months[4] || 0)) / 2) * 2);
-    const x = v => m.l + Math.min(v, maxM) / maxM * pw;
-    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Levels by country in months of essential spending' });
-    for (let v = 0; v <= maxM; v += 2) {
-      svg.appendChild(sv('line', { x1: x(v), x2: x(v), y1: m.t, y2: H - m.b, stroke: v === 0 ? 'var(--line-2)' : 'var(--line)' }));
-      const t = sv('text', { x: x(v), y: H - m.b + 16, 'text-anchor': 'middle' }); t.textContent = String(v); svg.appendChild(t);
-    }
-    const xl = sv('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }); xl.textContent = 'months of essential spending'; svg.appendChild(xl);
-    const tip = el('div', { class: 'tip', hidden: '' });
-    const cols = ['var(--lv-1)', 'var(--lv-2)', 'var(--lv-3)', 'var(--lv-4)'];
-    rows.forEach((row, i) => {
-      const cy = m.t + i * rowH + rowH / 2, mm = row.r.months;
-      const g = sv('g', { tabindex: '0', role: 'button', 'aria-label': `${C[row.code].name}: Good ${mo(mm[1])}, Excellent ${mo(mm[3])} months` , style: 'cursor:pointer' });
-      g.appendChild(sv('rect', { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: row.code === S.active ? 'var(--accent-wash)' : 'transparent' }));
-      const lbl = sv('text', { x: m.l - 10, y: cy + 4, 'text-anchor': 'end', class: 'cmp-rowlabel' });
-      lbl.textContent = C[row.code].name + (row.basis === 'saved' ? ' •' : '');
-      if (row.code === S.active) lbl.setAttribute('style', 'font-weight:700; fill: var(--ink)');
-      g.appendChild(lbl);
-      g.appendChild(sv('line', { x1: x(mm[0]), x2: x(mm[4]), y1: cy, y2: cy, stroke: 'var(--line-2)', 'stroke-width': 2 }));
-      g.appendChild(sv('line', { x1: x(mm[1]), x2: x(mm[3]), y1: cy, y2: cy, stroke: 'var(--lv-2)', 'stroke-width': 2, 'stroke-opacity': 0.5 }));
-      [0, 1, 2, 3].forEach(k => g.appendChild(sv('circle', { cx: x(mm[k]), cy, r: k === 1 || k === 3 ? 5.5 : 4, fill: cols[k], stroke: 'var(--surface)', 'stroke-width': 2 })));
-      g.appendChild(sv('line', { x1: x(mm[4]), x2: x(mm[4]), y1: cy - 7, y2: cy + 7, stroke: 'var(--ink)', 'stroke-width': 2 }));
-      const showTip = () => {
-        tip.textContent = '';
-        tip.appendChild(el('div', { class: 'h', text: C[row.code].name + (row.basis === 'converted' ? ' (converted profile)' : row.basis === 'saved' ? ' (your profile)' : ' (current)') }));
-        ['Basic', 'Good', 'Very good', 'Excellent', 'Ceiling'].forEach((n, k) => {
-          const rr = el('div', { class: 'r' }, [el('i'), el('span', { text: n }), el('b', { text: `${mo(mm[k])} mo · ${fmtEUR(toEUR(row.r.T[k], row.code))}` })]);
-          rr.querySelector('i').style.setProperty('--c', k < 4 ? cols[k] : 'var(--ink)'); tip.appendChild(rr);
-        });
-        tip.hidden = false;
-        const sc = box.clientWidth / W; tip.style.left = Math.min(box.clientWidth - tip.offsetWidth, x(mm[3]) * sc + 12) + 'px'; tip.style.top = Math.max(0, (cy - 20) * sc) + 'px';
-      };
-      g.addEventListener('pointerenter', showTip); g.addEventListener('focus', showTip);
-      g.addEventListener('pointerleave', () => { tip.hidden = true; }); g.addEventListener('blur', () => { tip.hidden = true; });
-      g.addEventListener('click', () => openCountry(row.code));
-      g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCountry(row.code); } });
-      svg.appendChild(g);
-    });
-    box.appendChild(svg); box.appendChild(tip);
-    const lg = $('legendC'); lg.textContent = '';
-    [['var(--lv-1)', 'Basic'], ['var(--lv-2)', 'Good'], ['var(--lv-3)', 'Very good'], ['var(--lv-4)', 'Excellent'], ['var(--ink)', 'Ceiling (tick)']].forEach(([c, t]) => { const sp = el('span'); const i = el('i'); i.style.cssText = `--c:${c};width:10px;height:10px;border-radius:50%`; if (t.startsWith('Ceiling')) i.style.cssText = `--c:${c};width:2px;height:12px;border-radius:1px`; sp.appendChild(i); sp.appendChild(document.createTextNode(t)); lg.appendChild(sp); });
-    lg.appendChild(el('span', { class: 'muted', text: '• = your saved profile' }));
-    // table
-    const tw = $('cmpTable'); tw.textContent = '';
-    const tb = el('table'), thead = el('thead'), trh = el('tr');
-    ['Country', 'Benefit / month (net)', '≈ EUR', 'Covers essentials', 'Lasts', 'If you resign', 'Basic', 'Good', 'Very good', 'Excellent', 'Ceiling', 'Excellent (EUR)'].forEach(h => trh.appendChild(el('th', { text: h })));
-    thead.appendChild(trh); tb.appendChild(thead);
-    const tbody = el('tbody');
-    rows.forEach(row => {
-      const r = row.r, pl = r.plan;
-      const tr = el('tr', { class: 'click' + (row.code === S.active ? ' active' : ''), tabindex: '0' });
-      const lasts = !pl.eligible ? '–' : row.code === 'AT' ? 'no limit' : mo(pl.durDays / DPM) + ' mo';
-      const rs = pl.resign.type === 'none' ? el('span', { class: 'pill none', text: 'no benefit' }) : el('span', { class: 'pill', text: `${Math.round(pl.resign.days / 7)} wk` });
-      const cells = [C[row.code].name + (row.basis === 'saved' ? ' •' : ''), pl.eligible ? fmtC(r.firstNet, row.code) : 'not eligible', fmtEUR(toEUR(r.firstNet, row.code)), pl.eligible ? pct(r.need > 0 ? r.firstNet / r.need : null) : '0 %', lasts, rs, mo(r.months[0]), mo(r.months[1]), mo(r.months[2]), mo(r.months[3]), mo(r.months[4]), fmtEUR(toEUR(r.T[3], row.code))];
-      cells.forEach((v, k) => { const td = el('td'); if (typeof v === 'string') td.textContent = v; else td.appendChild(v); if (k === 0 && row.code === S.active) td.style.fontWeight = '700'; tr.appendChild(td); });
-      tr.addEventListener('click', () => openCountry(row.code));
-      tr.addEventListener('keydown', ev => { if (ev.key === 'Enter') openCountry(row.code); });
-      tbody.appendChild(tr);
-    });
-    tb.appendChild(tbody); tw.appendChild(tb);
-  }
-
-  // ---------- rules ----------
-  function renderRules() {
-    const jump = $('jump'), cards = $('cards');
-    if (cards.childElementCount) return;
-    ORDER.forEach(code => {
-      const c = C[code];
-      const a = el('a', { href: '#r-' + code, class: 'chip', text: c.name });
-      a.addEventListener('click', ev => { ev.preventDefault(); $('r-' + code).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-      jump.appendChild(a);
-      const card = el('article', { class: 'panel rcard', id: 'r-' + code });
-      card.appendChild(el('header', {}, [el('div', {}, [el('h3', { text: c.name }), el('div', { class: 'muted', style: 'font-size:12.5px', text: c.scheme })]), el('span', { class: 'code', text: c.cur })]));
-      const dl = el('dl', { class: 'facts' });
-      [['Formula', c.facts.formula], ['Cap', c.facts.cap], ['Duration', c.facts.duration], ['Waiting', c.facts.waiting], ['If you resign', c.facts.resign], ['Eligibility', c.facts.eligibility], ['Tax', c.facts.tax], ['Watch', c.facts.watch]].forEach(([k, v]) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', { text: v })); });
-      card.appendChild(dl);
-      const srcs = el('div', { class: 'srcs' });
-      c.sources.forEach(([t, u]) => srcs.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: t })));
-      card.appendChild(srcs);
-      cards.appendChild(card);
-    });
-    const fx = el('article', { class: 'panel rcard' });
-    fx.appendChild(el('header', {}, [el('h3', { text: 'Exchange rates and score bands' })]));
-    const dl = el('dl', { class: 'facts' });
-    [['FX', `1 EUR = ${D.FX.CHF} CHF · ${D.FX.DKK} DKK · ${D.FX.SEK} SEK · ${D.FX.NOK} NOK · ${D.FX.PLN} PLN · ${D.FX.GBP} GBP (ECB reference rates, 25 Sep 2026)`], ['Score bands', 'Apple Sleep Score since watchOS 26.2: Very Low 0–40, Low 41–60, OK 61–80, High 81–95, Very High 96–100. Here they are named Exposed, Basic, Good, Very good and Excellent.']].forEach(([k, v]) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', { text: v })); });
-    fx.appendChild(dl);
-    const s2 = el('div', { class: 'srcs' });
-    [['ECB reference rates', D.FX.source], ['Apple — Sleep Score', D.APPLE.source]].forEach(([t, u]) => s2.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: t })));
-    fx.appendChild(s2); cards.appendChild(fx);
-  }
-
-  // ---------- move planner ----------
-  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  /* Leaving a job in one country and starting in another: what the gap costs, what covers you at each step,
-     and how much to have saved on the day you leave. Amounts in the currency of the country you leave,
-     except the cover in the new country, which is shown in its own currency. */
-  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const dayNum = v => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ''); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : null; };
-  const resignText = c => { const f = C[c].facts || C[c].rules || C[c]; const t = (f && f.resign) || (C[c].txt && C[c].txt.resign) || ''; return t ? (/[.!?]$/.test(t) ? t : t + '.') : 'see Rules & sources.'; };
-  function moveState() {
-    const a = S.active, t = new Date();
-    if (!S.move) S.move = {};
-    const M = S.move;
-    if (!M.to || !C[M.to] || M.to === a) M.to = ['CH', 'DK', 'NO', 'PL', 'DE'].find(c => c !== a && C[c]);
-    if (!dayNum(M.leave)) M.leave = iso(new Date(t.getFullYear(), t.getMonth() + 6, 0));
-    if (M.start === undefined) { const d = new Date(M.leave + 'T12:00'); d.setDate(d.getDate() + 31); M.start = iso(d); }
-    return M;
-  }
-  function renderMove() {
-    const M = moveState(), a = S.active, b = M.to, pa = prof(), A = Object.assign({}, N.DEFAULT_ASSUMPTIONS, S.asm), DPM = N.DPM;
-    const sel = $('mvTo');
-    if (sel.options.length !== ORDER.length - 1 || sel.dataset.from !== a) { sel.textContent = ''; ORDER.filter(c => c !== a).forEach(c => sel.appendChild(el('option', { value: c, text: C[c].name }))); sel.dataset.from = a; }
-    sel.value = b; $('mvLeave').value = M.leave; $('mvStart').value = M.start || '';
-    [['mvCosts', 'costs'], ['mvGross', 'gross'], ['mvEss', 'ess']].forEach(([id, k]) => { if (document.activeElement !== $(id)) $(id).value = M[k] > 0 ? M[k] : ''; });
-    document.querySelectorAll('[data-mvcur]').forEach(u => { u.textContent = C[u.dataset.mvcur === 'a' ? a : b].cur; });
-    const today = dayNum(iso(new Date())), leave = dayNum(M.leave), start = dayNum(M.start);
-    const hasJob = start != null, gap = hasJob ? Math.max(0, start - leave) : Math.round(A.typicalMonths * DPM);
-    const monthsTo = Math.max(0, (leave - today) / DPM);
-    const E = Math.max(0, Number(pa.essential || 0)), need = Math.max(0, E - Number(pa.otherIncome || 0));
-    const shock = A.shockMonths * E, costs = Math.max(0, Number(M.costs || 0));
-    const gapPlain = need * gap / DPM;
-    /* with the benefit of the country you leave, after its penalty for resigning; only if you stay registered there */
-    let gapWith = gapPlain;
-    if (gap > 0) { const sim = N.simulate(N.plan(a, pa), 'B', need, Math.max(0, Math.round(Number(A.lagDays))), gap); gapWith = 0; for (let d = 1; d <= gap; d++) if (sim.dd[d] > gapWith) gapWith = sim.dd[d]; }
-    /* the new country: same person, salary and spending there */
-    const pb = N.convertProfile(pa, C[a].cur, C[b].cur); pb.taxOverride = null; pb.severance = 0; pb.otherIncome = Math.round(Number(pa.otherIncome || 0) * D.FX[C[b].cur] / D.FX[C[a].cur]);
-    if (M.gross > 0) { const k = M.gross / Math.max(1, pb.grossAnnual); pb.netMonthly = Math.round(pb.netMonthly * k); pb.grossAnnual = M.gross; }
-    if (M.ess > 0) pb.essential = M.ess;
-    pb.savings = 0;
-    const rbFull = N.compute(b, pb, S.asm), rbNew = N.compute(b, Object.assign({}, pb, { years: 0, dkMemberYears: 0, seMemberMonths: 0 }), S.asm);
-    const toA = x => x * D.FX[C[a].cur] / D.FX[C[b].cur];
-    const through = shock + gapPlain + costs, arriveGood = through + toA(rbFull.T[1]);
-    /* what the move needs, kept with the saved state so the Funds Ladder's move-buffer rung can read it (only once the planner is used) */
-    if (M.costs > 0 || M.start || M.gross > 0) { const mv = { c: a, cur: C[a].cur, to: b, leave: M.leave, through: Math.round(through), good: Math.round(arriveGood) }; if (JSON.stringify(S.moveNeed) !== JSON.stringify(mv)) { S.moveNeed = mv; save(); } }
-    const have = Math.max(0, Number(pa.savings || 0)) + Math.max(0, Number(pa.monthlySaving || 0)) * monthsTo;
-    const perMonth = t => monthsTo >= 1 ? Math.max(0, (t - Number(pa.savings || 0)) / monthsTo) : null;
-    const fmtD = v => new Date(v + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    $('mvSub').textContent = C[a].name + ' to ' + C[b].name + (hasJob ? ', ' + gap + ' days between the two jobs.' : ', no job there yet: ' + A.typicalMonths + ' months of search assumed.');
-    $('mvVerdict').textContent = leave <= today ? 'The leaving date is in the past: set a future date.' : have >= arriveGood ? 'On your current saving rate you arrive with the move paid for and a Good safety net in ' + C[b].name + '.' : have >= through ? 'On your current saving rate the move itself is covered, but you arrive below a Good safety net in ' + C[b].name + '.' : 'On your current saving rate you are ' + fmtC(through - have, a) + ' short of covering the move itself.';
-    const row = (k, v, strong) => '<tr><td>' + k + '</td><td class="num" style="text-align:right;white-space:nowrap">' + (strong ? '<b>' + v + '</b>' : v) + '</td></tr>';
-    $('mvFund').innerHTML = '<table style="width:100%;border-collapse:collapse;line-height:1.9">' +
-      row('Surprise bill (' + A.shockMonths + ' month of spending)', fmtC(shock, a)) +
-      row('Living costs for ' + gap + ' days without pay' + (hasJob ? '' : ' (assumed search time)'), fmtC(gapPlain, a)) +
-      row('One-off moving costs', fmtC(costs, a)) +
-      row('To get through the move', fmtC(through, a), true) +
-      row('Good level in ' + C[b].name + ' from day one (' + fmtC(rbFull.T[1], b) + ')', fmtC(toA(rbFull.T[1]), a)) +
-      row('To arrive already at Good', fmtC(arriveGood, a), true) +
-      row('Savings expected on ' + fmtD(M.leave) + ' (' + fmtC(pa.savings, a) + ' now + ' + fmtC(pa.monthlySaving, a) + ' × ' + monthsTo.toFixed(1) + ' months)', fmtC(have, a), true) + '</table>' +
-      (perMonth(through) != null ? '<p class="note" style="margin-top:10px">Saving needed per month until then: ' + fmtC(perMonth(through), a) + ' to cover the move, ' + fmtC(perMonth(arriveGood), a) + ' to arrive at Good.</p>' : '');
-    const steps = [];
-    steps.push(['Until ' + fmtD(M.leave), 'Salary in ' + C[a].name + '. Nothing changes.']);
-    steps.push([hasJob ? 'The ' + gap + ' days in between' : 'While you search', gap === 0 ? 'No gap: no income is missing.' :
-      'No pay. ' + C[a].name + ' on resigning: ' + resignText(a) + (gapWith < gapPlain - 1 ? ' If you stay there registered as a jobseeker, the gap costs about ' + fmtC(gapWith, a) + ' instead of ' + fmtC(gapPlain, a) + '.' : ' Over this gap that leaves no benefit, even if you stay there registered as a jobseeker.') + ' If you leave the country straight away, count on no benefit. The plan above uses the cautious figure.']);
-    if (!hasJob) steps.push(['Taking the benefit with you', 'Within the EU, EEA and Switzerland an unemployment benefit can usually be paid abroad for three months while you look for work there, after about four weeks registered in the country you leave (form PD U2).']);
-    steps.push(['First months in ' + C[b].name, 'From your first working day your insured years from ' + C[a].name + ' normally count (form PD U1). Then ' + C[b].scheme + ' would pay about ' + fmtC(rbFull.firstNet, b) + ' net a month after a job loss, and a Good safety net is ' + fmtC(rbFull.T[1], b).replace(/\.$/, '') + '.']);
-    steps.push(['If those years are not counted', (rbNew.plan.eligible ? 'The benefit would be about ' + fmtC(rbNew.firstNet, b) + ' net a month' : 'You would not be entitled to the benefit yet') + ', and a Good safety net is ' + fmtC(rbNew.T[1], b).replace(/\.$/, '') + '. Some countries ask for a minimum time of work or membership before they count earlier periods.']);
-    $('mvSteps').innerHTML = steps.map(x => '<p style="margin:0 0 10px"><b>' + esc(x[0]) + '.</b> ' + esc(x[1]) + '</p>').join('');
-    const todo = ['Ask the agency in ' + C[a].name + ' for form PD U1 (your insurance record) before you leave.'];
-    if (!hasJob) todo.push('If you move without a job: register as unemployed in ' + C[a].name + ' first and ask for form PD U2 before leaving.');
-    if (b === 'DK') todo.push('Denmark: unemployment insurance is voluntary. Join an a-kasse on your first working day, or earlier periods may not be counted.');
-    if (b === 'SE' || b === 'FI') todo.push(C[b].name + ': the income-related benefit depends on membership of an unemployment fund. Join one when you start.');
-    if (a === 'UK' || b === 'UK') todo.push('The United Kingdom is outside the EU rules. Periods are coordinated under the EU–UK agreement with different forms: check with both sides.');
-    todo.push('Ask ' + C[b].name + ' whether a minimum time of work there is needed before periods from ' + C[a].name + ' count.');
-    todo.push('Health insurance: make sure there is no day without cover between the two jobs.');
-    $('mvTodo').textContent = ''; todo.forEach(t => $('mvTodo').appendChild(el('li', { text: t })));
-  }
-  (function () {
-    const set = (k, v) => { moveState()[k] = v; save(); renderMove(); };
-    $('mvTo').addEventListener('change', e => { const M = moveState(); M.to = e.target.value; M.gross = 0; M.ess = 0; save(); renderMove(); });
-    $('mvLeave').addEventListener('change', e => { if (dayNum(e.target.value)) set('leave', e.target.value); });
-    $('mvStart').addEventListener('change', e => set('start', dayNum(e.target.value) ? e.target.value : ''));
-    [['mvCosts', 'costs'], ['mvGross', 'gross'], ['mvEss', 'ess']].forEach(([id, k]) => $(id).addEventListener('input', e => set(k, Math.max(0, Number(e.target.value) || 0))));
-  })();
-
-  // ---------- relocation sprints ----------
-  /* Long weekends lived like ordinary weeks in the places you might move to, scored by both partners on the same
-     five criteria and set against home. Everything here is typed by the person and saved with the rest of the app. */
-  const SP_CRIT = [['rhythm', 'Daily rhythm', 'A workday there: getting up, the commute, lunch, the evening'], ['nature', 'Mountain and nature access', 'How fast you are outside, and how good it is'], ['language', 'Language friction (5 = none)', '5 = you got by easily, 1 = stuck at every step'], ['social', 'Social and expat feel', 'Could you see your people here?'], ['day3', 'How it felt on day 3', 'Once the novelty had worn off']];
-  const SP_CHECK = [['commute', 'Commute at rush hour', null], ['basket', 'Supermarket basket', 'Your usual basket'], ['gym', 'Gym session', 'Day pass or monthly fee'], ['viewing', 'A flat viewing', 'Monthly rent asked'], ['evening', 'An evening out', 'Dinner for two']];
-  const SP_CUR = ['EUR', 'CHF', 'DKK', 'NOK', 'SEK', 'PLN', 'GBP'];
-  const SP_FXKEY = 'safetyNet.fx';
-  let spFx = { rates: D.FX, date: D.FX.date, live: false };
-  try { const c = JSON.parse(localStorage.getItem(SP_FXKEY)); if (c && c.rates && c.rates.CHF > 0 && c.date > D.FX.date) spFx = { rates: Object.assign({ EUR: 1 }, c.rates), date: c.date, live: true }; } catch (e) { /* ignore */ }
-  function spLoadFx() {
-    if (spLoadFx.done) return; spLoadFx.done = true;
-    fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=CHF,DKK,NOK,SEK,PLN,GBP').then(r => r.ok ? r.json() : null).then(j => {
-      if (!j || !j.rates || !(j.rates.CHF > 0)) return;
-      spFx = { rates: Object.assign({ EUR: 1 }, j.rates), date: j.date, live: true };
-      try { localStorage.setItem(SP_FXKEY, JSON.stringify({ rates: j.rates, date: j.date })); } catch (e) { /* ignore */ }
-      if (S.tab === 'sprints') spRenderCompare();
-    }).catch(() => { /* offline: the built-in rates are used */ });
-  }
-  const spConv = (x, from, to) => x * (spFx.rates[to] || 1) / (spFx.rates[from] || 1);
-  const spId = () => Math.random().toString(36).slice(2, 8);
-  const spNew = (place, cur, hint) => ({ id: spId(), place: place, hint: hint || '', cur: cur || 'EUR', from: '', to: '', budget: 0, spent: 0, done: {}, amt: {}, sc: { a: {}, b: {} }, note: '' });
-  function spState() {
-    if (!S.sprints) S.sprints = {
-      names: ['Me', 'Partner'], example: true,
-      base: Object.assign(spNew('Munich', 'EUR'), { id: 'base' }),
-      tests: [spNew('Zürich area', 'CHF', 'On a workday rhythm'), spNew('Copenhagen', 'DKK'), spNew('Kraków', 'PLN'), spNew('', 'EUR', 'Free slot')]
-    };
-    return S.sprints;
-  }
-  const spFind = id => { const P = spState(); return id === 'base' ? P.base : P.tests.find(x => x.id === id); };
-  const spAvg = (t, k) => { const a = Number(t.sc.a[k]) || 0, b = Number(t.sc.b[k]) || 0; return a && b ? (a + b) / 2 : a || b || null; };
-  function spTotal(t) { const v = SP_CRIT.map(c => spAvg(t, c[0])).filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
-  const spFmt = (x, cur) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(Math.round(x));
-  const spNum = x => x == null ? '–' : x.toFixed(1);
-  const spDays = t => { const a = dayNum(t.from), b = dayNum(t.to); return a != null && b != null && b >= a ? b - a + 1 : null; };
-
-  function spCard(t, isBase) {
-    const P = spState(), names = P.names;
-    const curSel = '<select data-sp="cur" aria-label="Currency">' + SP_CUR.map(c => '<option' + (c === t.cur ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>';
-    const head = isBase
-      ? '<div class="row2"><div class="field"><label>Home, the baseline</label><div class="inp"><input class="nounit" data-sp="place" type="text" maxlength="40" value="' + esc(t.place) + '"></div></div><div class="field"><label>Currency</label><div class="inp">' + curSel + '</div></div></div><p class="hint muted" style="font-size:12px;margin-top:8px">Score home the same way, and note what the same things cost here. Every test is read against this.</p>'
-      : '<div class="row2"><div class="field"><label>Place</label><div class="inp"><input class="nounit" data-sp="place" type="text" maxlength="40" placeholder="' + esc(t.hint || 'Town or area') + '" value="' + esc(t.place) + '"></div>' + (t.hint && t.place ? '<span class="hint">' + esc(t.hint) + '</span>' : '') + '</div><div class="field"><label>Currency</label><div class="inp">' + curSel + '</div></div></div>' +
-        '<div class="row2" style="margin-top:12px"><div class="field"><label>From</label><div class="inp"><input class="nounit" data-sp="from" type="date" value="' + esc(t.from) + '"></div></div><div class="field"><label>To</label><div class="inp"><input class="nounit" data-sp="to" type="date" value="' + esc(t.to) + '"></div></div></div>' +
-        '<div class="row2" style="margin-top:12px"><div class="field"><label>Budget</label><div class="inp"><input data-sp="budget" type="number" inputmode="decimal" min="0" step="50" value="' + (t.budget || '') + '"><span class="unit">' + t.cur + '</span></div></div><div class="field"><label>Spent</label><div class="inp"><input data-sp="spent" type="number" inputmode="decimal" min="0" step="10" value="' + (t.spent || '') + '"><span class="unit">' + t.cur + '</span></div></div></div>';
-    const checks = SP_CHECK.map(c => '<div class="sp-check"><label><input type="checkbox" data-spc="' + c[0] + '"' + (t.done[c[0]] ? ' checked' : '') + '> <span>' + c[1] + '</span></label>' + (c[2] ? '<div class="inp"><input data-spa="' + c[0] + '" type="number" inputmode="decimal" min="0" step="1" placeholder="' + esc(c[2]) + '" aria-label="' + esc(c[1] + ': ' + c[2]) + '" value="' + (t.amt[c[0]] || '') + '"><span class="unit">' + t.cur + '</span></div>' : '<span></span>') + '</div>').join('');
-    const scoreRow = (who, i) => '<div class="sp-who"><span class="lbl" data-who="' + i + '">' + esc(names[i] || (i ? 'Partner' : 'Me')) + '</span>' + SP_CRIT.map(c => '<div class="sp-sc" role="group" aria-label="' + esc(c[1] + ', ' + (names[i] || '')) + '">' + [1, 2, 3, 4, 5].map(n => '<button type="button" data-sps="' + who + ':' + c[0] + ':' + n + '" aria-pressed="' + (Number(t.sc[who][c[0]]) === n) + '">' + n + '</button>').join('') + '</div>').join('') + '</div>';
-    const tot = spTotal(t);
-    return '<div class="panel pad sp-card" data-spid="' + t.id + '">' + head +
-      '<h3 style="margin-top:18px">' + (isBase ? 'What things cost at home' : 'Things to try') + '</h3><div class="sp-checks">' + checks + '</div>' +
-      '<h3 style="margin-top:18px">Scores, 1 to 5' + (tot != null ? ' <span class="muted" style="font-weight:500">· average ' + tot.toFixed(1) + '</span>' : '') + '</h3>' +
-      '<div class="sp-scores"><div class="sp-crit"><span></span>' + SP_CRIT.map(c => '<span title="' + esc(c[2]) + '">' + c[1] + '</span>').join('') + '</div>' + scoreRow('a', 0) + scoreRow('b', 1) + '</div>' +
-      '<div class="field" style="margin-top:14px"><label>Notes</label><textarea data-sp="note" rows="2" maxlength="600" placeholder="' + (isBase ? 'What you would miss, what you would not' : 'What surprised you. What you would check next time') + '">' + esc(t.note || '') + '</textarea></div>' +
-      (isBase ? '' : '<div class="btnrow" style="margin-top:12px;justify-content:flex-end"><button class="btn" type="button" data-spdel>Remove this test</button></div>') + '</div>';
-  }
-
-  function spRenderCompare() {
-    const P = spState(), base = P.base, bc = base.cur, tests = P.tests.filter(t => t.place);
-    const cols = [base].concat(tests), bTot = spTotal(base);
-    if (!tests.length) { $('spCompare').innerHTML = '<p class="muted">Name a place above to start comparing.</p>'; $('spVerdict').textContent = ''; return; }
-    const th = '<tr><th></th>' + cols.map((t, i) => '<th>' + esc(t.place || 'Home') + (i === 0 ? '<small>baseline</small>' : spDays(t) ? '<small>' + spDays(t) + ' days</small>' : '<small>not dated yet</small>') + '</th>').join('') + '</tr>';
-    const crit = SP_CRIT.map(c => '<tr><th scope="row">' + c[1] + '</th>' + cols.map(t => {
-      const a = Number(t.sc.a[c[0]]) || 0, b = Number(t.sc.b[c[0]]) || 0, v = spAvg(t, c[0]);
-      return '<td>' + (v == null ? '<span class="muted">–</span>' : '<b>' + v.toFixed(1) + '</b>' + (a && b ? '<small' + (Math.abs(a - b) >= 2 ? ' class="sp-split"' : '') + '>' + a + ' · ' + b + '</small>' : '<small>one score</small>')) + '</td>';
-    }).join('') + '</tr>').join('');
-    const totals = '<tr class="sp-sum"><th scope="row">Average</th>' + cols.map((t, i) => { const v = spTotal(t); return '<td>' + (v == null ? '<span class="muted">–</span>' : '<b>' + v.toFixed(1) + '</b>' + (i > 0 && bTot != null ? '<small class="' + (v - bTot >= 0.05 ? 'sp-up' : v - bTot <= -0.05 ? 'sp-down' : '') + '">' + (v - bTot >= 0 ? '+' : '−') + Math.abs(v - bTot).toFixed(1) + ' vs home</small>' : '')) + '</td>'; }).join('') + '</tr>';
-    const cost = (label, get) => '<tr><th scope="row">' + label + '</th>' + cols.map((t, i) => {
-      const x = Number(get(t)) || 0; if (!x) return '<td><span class="muted">–</span></td>';
-      const inBase = spConv(x, t.cur, bc), b0 = Number(get(base)) || 0;
-      return '<td><b>' + spFmt(inBase, bc) + '</b>' + (t.cur !== bc ? '<small>' + spFmt(x, t.cur) + '</small>' : '') + (i > 0 && b0 ? '<small class="' + (inBase > b0 * 1.02 ? 'sp-down' : inBase < b0 * 0.98 ? 'sp-up' : '') + '">' + (inBase >= b0 ? '+' : '−') + Math.abs(Math.round((inBase / b0 - 1) * 100)) + ' % vs home</small>' : '') + '</td>';
-    }).join('') + '</tr>';
-    const done = '<tr><th scope="row">Things tried</th>' + cols.map((t, i) => '<td>' + (i === 0 ? '<span class="muted">–</span>' : SP_CHECK.filter(c => t.done[c[0]]).length + ' of ' + SP_CHECK.length) + '</td>').join('') + '</tr>';
-    const money = '<tr><th scope="row">Trip: spent of budget</th>' + cols.map((t, i) => '<td>' + (i === 0 || !(t.budget || t.spent) ? '<span class="muted">–</span>' : '<b>' + spFmt(spConv(t.spent || 0, t.cur, bc), bc) + '</b><small>of ' + spFmt(spConv(t.budget || 0, t.cur, bc), bc) + '</small>') + '</td>').join('') + '</tr>';
-    $('spCompare').innerHTML = '<div class="sp-scroll"><table class="sp-table"><thead>' + th + '</thead><tbody>' + crit + totals + done + cost('Supermarket basket', t => t.amt.basket) + cost('Gym', t => t.amt.gym) + cost('Rent asked at the viewing', t => t.amt.viewing) + cost('Evening out', t => t.amt.evening) + money + '</tbody></table></div>' +
-      '<p class="note" style="margin-top:12px">Each cell is the average of your two scores, with both underneath; a two-point gap between you is marked. Amounts are converted to ' + bc + ' at the ECB reference rates of ' + new Date(spFx.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + (spFx.live ? ' (Frankfurter).' : ' (built in; newer rates load when there is signal).') + '</p>';
-    /* one sentence: who leads, and where the two of you disagree most */
-    const scored = tests.map(t => ({ t, v: spTotal(t) })).filter(x => x.v != null).sort((x, y) => y.v - x.v);
-    let verdict = scored.length ? esc(scored[0].t.place) + ' leads so far with ' + scored[0].v.toFixed(1) + (bTot != null ? ', against ' + bTot.toFixed(1) + ' for ' + esc(base.place || 'home') + '.' : '. Score home too, to have something to hold it against.') : 'No scores yet. After each trip, each of you scores it on your own, then compare.';
-    let gap = null; cols.forEach(t => SP_CRIT.forEach(c => { const a = Number(t.sc.a[c[0]]) || 0, b = Number(t.sc.b[c[0]]) || 0; if (a && b && Math.abs(a - b) >= 2 && (!gap || Math.abs(a - b) > gap.d)) gap = { d: Math.abs(a - b), t, c }; }));
-    if (gap) verdict += ' You disagree most on ' + gap.c[1].toLowerCase() + ' in ' + esc(gap.t.place || 'home') + ': worth talking through before the next trip.';
-    $('spVerdict').innerHTML = verdict;
-  }
-  function renderSprints() {
-    const P = spState();
-    $('spNameA').value = P.names[0] || ''; $('spNameB').value = P.names[1] || '';
-    $('spExample').hidden = !P.example;
-    $('spCards').innerHTML = spCard(P.base, true) + P.tests.map(t => spCard(t, false)).join('');
-    $('spAdd').hidden = P.tests.length >= 6;
-    spRenderCompare(); spLoadFx();
-  }
-  (function () {
-    const root = $('p-sprints');
-    const touch = () => { const P = spState(); delete P.example; save(); };
-    const cardOf = e => { const c = e.target.closest('[data-spid]'); return c ? spFind(c.dataset.spid) : null; };
-    root.addEventListener('input', e => {
-      const el = e.target;
-      if (el.id === 'spNameA' || el.id === 'spNameB') { const i = el.id === 'spNameA' ? 0 : 1; spState().names[i] = el.value.slice(0, 20); touch(); root.querySelectorAll('.lbl[data-who="' + i + '"]').forEach(x => { x.textContent = el.value || (i ? 'Partner' : 'Me'); }); return; }
-      const t = cardOf(e); if (!t) return;
-      if (el.dataset.sp) { const k = el.dataset.sp; t[k] = (k === 'budget' || k === 'spent') ? Math.max(0, Number(el.value) || 0) : el.value; touch(); if (k !== 'note') spRenderCompare(); }
-      else if (el.dataset.spa) { const k = el.dataset.spa; t.amt[k] = Math.max(0, Number(el.value) || 0); if (t.amt[k] > 0) { t.done[k] = true; const box = el.closest('.sp-check').querySelector('[data-spc]'); if (box) box.checked = true; } touch(); spRenderCompare(); }
-    });
-    root.addEventListener('change', e => {
-      const el = e.target, t = cardOf(e);
-      if (!t) return;
-      if (el.dataset.spc) { t.done[el.dataset.spc] = el.checked; touch(); spRenderCompare(); }
-      else if (el.dataset.sp === 'cur') renderSprints();
-    });
-    root.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.id === 'spAdd') { spState().tests.push(spNew('', 'EUR')); touch(); renderSprints(); return; }
-      const t = cardOf(e); if (!t) return;
-      if (b.dataset.sps) { const p = b.dataset.sps.split(':'), n = Number(p[2]); t.sc[p[0]][p[1]] = Number(t.sc[p[0]][p[1]]) === n ? 0 : n; touch(); const y = window.scrollY; renderSprints(); window.scrollTo(0, y); const again = root.querySelector('[data-spid="' + t.id + '"] [data-sps="' + b.dataset.sps + '"]'); if (again) again.focus({ preventScroll: true }); }
-      else if (b.hasAttribute('data-spdel')) { const P = spState(); if (b.dataset.sure) { P.tests = P.tests.filter(x => x !== t); touch(); renderSprints(); } else { b.dataset.sure = '1'; b.textContent = 'Tap again to remove'; } }
-    });
-  })();
-
-  // ---------- navigation ----------
-  function setTab(tab) {
-    S.tab = tab; save();
-    document.querySelectorAll('[role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
-    ['score', 'compare', 'move', 'sprints', 'rules', 'method'].forEach(t => { $('p-' + t).hidden = t !== tab; });
-    try { if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab); } catch (e) { /* ignore */ }
-    renderTab();
-  }
-  function renderTab() {
-    if (S.tab === 'score') renderScore();
-    else if (S.tab === 'compare') renderCompare();
-    else if (S.tab === 'rules') renderRules();
-    else if (S.tab === 'move') renderMove();
-    else if (S.tab === 'sprints') { const f = document.activeElement; if (!f || !$('p-sprints').contains(f) || f.tagName === 'BUTTON') renderSprints(); } // a resize while typing must not take the field away
-  }
-  function openCountry(code) {
-    const from = S.active; S.active = code; ensureProfile(code, from); save(); writeInputs(); setTab('score');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  // ---------- wire up ----------
-  (function () { const y = Number(D.ASOF.slice(0, 4)), now = new Date().getFullYear(), c = $('staleChip'); if (c && now > y) { c.hidden = false; c.textContent = 'These are the ' + y + ' rules. Ceilings and caps change each January; the ' + now + ' update is due.'; } })();
-  fillCountrySelect();
-  writeInputs();
-  let timer = null;
-  const onInput = ev => { readInputs(ev); clearTimeout(timer); timer = setTimeout(renderTab, 90); };
-  document.querySelectorAll('.inputs input, .inputs select:not(#country)').forEach(e => { e.addEventListener('input', onInput); e.addEventListener('change', onInput); });
-  $('country').addEventListener('change', ev => { const from = S.active; S.active = ev.target.value; ensureProfile(S.active, from); save(); writeInputs(); renderTab(); });
-  $('resetAsm').addEventListener('click', () => { S.asm = Object.assign({}, DEF_ASM); prof().taxOverride = null; prof().netBenefitOverride = null; save(); writeInputs(); renderTab(); });
-  $('resetAll').addEventListener('click', () => { S = fresh(); save(); writeInputs(); setTab('score'); });
-  document.querySelectorAll('[role="tab"]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
-  document.querySelectorAll('[data-span]').forEach(b => b.addEventListener('click', () => { S.span = Number(b.dataset.span); save(); renderScore(); }));
-  document.querySelectorAll('[data-basis]').forEach(b => b.addEventListener('click', () => { S.basis = b.dataset.basis; save(); renderCompare(); }));
-  let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderTab, 150); });
-  const h = (location.hash || '').replace('#', '');
-  setTab(['score', 'compare', 'move', 'sprints', 'rules', 'method'].includes(h) ? h : (S.tab || 'score'));
-})();
-
-</script>
-
+<script src="js/storm.js"></script>
+<script src="js/app.js"></script>
 </body></html>

@@ -5,7 +5,7 @@
 | App | What it does | Link | Sync |
 |---|---|---|---|
 | Cordée | Hikes in the Alps: 3D map, weather, dog filter, logbook | https://thrugg.github.io/Thrugg-/ | Yes |
-| Safety Net Score | Emergency fund sized to unemployment insurance in 16 countries, a strategy for what each month's saving does next and a plan for each goal (a car, a PC, a home deposit…), plus the move planner and relocation sprints | https://thrugg.github.io/Thrugg-/safety-net/ | Yes |
+| Safety Net Score | Emergency fund sized to unemployment insurance in 16 countries; a Storm test that runs everything you own (cash, funds, shares, gold, pension) through five crises, from a recession to the AI shift, sized to your country and how exposed your work is to AI; a Fortress plan for where each euro belongs, with one-tap moves; plus the monthly strategy, goals, move planner and relocation sprints | https://thrugg.github.io/Thrugg-/safety-net/ | Yes |
 | Gains & Greeks | Investor tax desk, country comparison, options lab | https://thrugg.github.io/Thrugg-/gains-greeks/ | Yes |
 | Forge | Your daily number with a fuel ring, weekly signals (pace against the plan, protein, steps, sleep, resting heart rate) and a projected trend; physique tracking with a body-fat history (Renpho, typed or Apple Health), records ranked from Hobbit to Olympian God | https://thrugg.github.io/Thrugg-/forge/ | Yes (photos stay on the phone) |
 | Nocturne | A sleep coach for athletes: your real trend, a goal that rises by small weekly steps, verdicts with a margin, readiness, tonight’s lights-out and what costs you sleep | https://thrugg.github.io/Thrugg-/nocturne/ | Yes, once switched on in its Settings |
@@ -32,7 +32,7 @@ A hiking app for mountain and lake hikes in Bavaria, Austria, Switzerland and th
 
 ## Saving and syncing (all apps)
 
-Everything you enter is saved automatically on the device. Sign in once on each device (Cordée: Settings → Sync; Safety Net Score and Gains & Greeks: the "Sign in to sync" button at the bottom left; Forge, Nocturne, Seuil, The Funds Ladder, Grand Tour, Sillage, Tandem, BridgeLab, Révélateur, Écurie and Passeport: in their own Settings or Profile) and the apps keep the same data on the Mac and the iPhone. On the iPhone, each app added to the Home Screen asks for the sign-in once. The sync runs on Supabase (`tools/supabase-setup.sql`, settings in `cloud.js`).
+Everything you enter is saved automatically on the device. Sign in once on each device (Cordée: Settings → Sync; Safety Net Score: the cloud button at the top right; Gains & Greeks: the "Sign in to sync" button at the bottom left; Forge, Nocturne, Seuil, The Funds Ladder, Grand Tour, Sillage, Tandem, BridgeLab, Révélateur, Écurie and Passeport: in their own Settings or Profile) and the apps keep the same data on the Mac and the iPhone. On the iPhone, each app added to the Home Screen asks for the sign-in once. The sync runs on Supabase (`tools/supabase-setup.sql`, settings in `cloud.js`).
 
 Your logbook, names, settings and inputs live in your browser and your own Supabase project, never in this repository.
 
