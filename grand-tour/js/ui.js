@@ -4,12 +4,14 @@ import { staysOf, newStay, fitPar, hikesNear, usePar, PAR_DEFAULT } from './engi
 import { S, save, saveUi, reset, blank, examples, setInbox, exportBackup, importBackup } from './store.js';
 import { NUMERALS, DEFAULT_NAMES, DEFAULT_BANDS, CRITERIA, FACILITIES, PAR, MEMORABLE, gradeOf, gradeSource, gradeFromRate, experience, scoredCount, valueOf, km, driveOf, hasPin, applyFilters, stats, ranking, cleanBands, fmtDrive } from './engine.js';
 import { compass, valueChart, realMap } from './atlas.js';
+import { poster } from './poster.js';
+import { concierge, member, journal, featured } from './concierge.js';
 import { t, setLang, lang } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TABS = ['atlas', 'carnet', 'ladder', 'settings'], CURS = ['EUR', 'CHF', 'GBP', 'USD', 'DKK', 'PLN', 'CZK'];
-const ui = { session: undefined, draft: null, map: null, finding: false, found: null };
+const ui = { session: undefined, draft: null, map: null, finding: false, found: null, jrAll: false };
 const loc = () => lang() === 'fr' ? 'fr-FR' : 'en-GB';
 const nf = {};
 const money = v => { const k = loc() + S.cur; nf[k] = nf[k] || new Intl.NumberFormat(loc(), { style: 'currency', currency: S.cur, maximumFractionDigits: 0 }); return nf[k].format(Math.round(v || 0)); };
@@ -26,6 +28,13 @@ const closeSheet = () => { const d = $('#sheet'); if (d.open) d.close(); ui.draf
 const plate = (g, big) => `<span class="plate${big ? ' big' : ''}${g ? ' g' + g : ' g0'}" aria-label="${g ? esc(t('plate.aria', { n: NUMERALS[g - 1], name: gname(g) })) : esc(t('plate.none'))}"><i aria-hidden="true">★★★★★</i><b aria-hidden="true">${g ? NUMERALS[g - 1] : '–'}</b>${big ? `<em aria-hidden="true">${g ? esc(gname(g)) : esc(t('plate.none'))}</em>` : ''}</span>`;
 const bandText = g => g === 1 ? t('band.under', { v: money(S.bands[0]) }) : g === 5 ? t('band.over', { v: money(S.bands[3]) }) : t('band.between', { a: money(S.bands[g - 2]), b: money(S.bands[g - 1]) });
 const driveText = h => { const d = driveOf(h, S.home); return !d ? '' : d.min < 15 ? t('drive.here', { home: S.home.name }) : t(d.est ? 'drive.est' : 'drive.real', { v: fmtDrive(d.min), home: S.home.name }); };
+
+/* *bold* and ~gold figure~ in the concierge's lines */
+const rich = str => esc(str).replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/~([^~]+)~/g, '<em class="fig">$1</em>');
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const awayText = h => { const d = driveOf(h, S.home); return !d ? '' : d.min < 15 ? t('drive.here', { home: S.home.name }) : t(d.est ? 'drive.awayEst' : 'drive.away', { v: fmtDrive(d.min), home: S.home.name }); };
+const art = (h, g, o = {}) => poster(h, g, { label: o.label || '', uid: o.uid || '', crest: o.crest, frame: o.frame, tall: o.tall });
+const nf0 = v => new Intl.NumberFormat(loc()).format(Math.round(v || 0));
 
 /* ---------- atlas ---------- */
 function shown() { return applyFilters(S.hotels, S.ui.f, ctx()); }
@@ -57,13 +66,13 @@ function weekendHtml() {
 }
 function cardHtml(h) {
   const g = gradeOf(h, S.bands), e = experience(h, S.weights), v = valueOf(h, S.bands, S.weights), bits = [];
-  if (g) bits.push(esc(gname(g)));
-  bits.push(esc(h.status === 'stayed' ? (h.from ? t('card.stayedOn', { m: monthOf(h.from) }) : t('card.stayed')) : t('card.wish')));
-  if (e !== null) bits.push(esc(t('card.exp', { n: Math.round(e) })));
+  if (e !== null) bits.push(`<span class="exp">${esc(t('card.exp', { n: Math.round(e) }))}</span>`);
   if (v !== null) bits.push(`<span class="${v >= 0 ? 'up' : 'down'}">${esc(t('card.value', { v: sg(v) }))}</span>`);
   const nh = nearOf(h); if (nh.length) bits.push(esc(t('card.hikes', { n: nh.length })));
   const has = FACILITIES.filter(k => h.has && h.has[k]).map(k => `<i>${esc(t('has.' + k))}</i>`).join('');
-  return `<button class="hcard" data-act="open" data-id="${h.id}">${plate(g)}<span class="hmain"><b class="hname">${esc(h.name || t('hotel.unnamed'))}</b><span class="hplace">${esc([h.place, driveText(h)].filter(Boolean).join(' · '))}</span><span class="hmeta">${bits.join(' · ')}</span>${has ? `<span class="tags">${has}</span>` : ''}</span></button>`;
+  const st = h.status === 'stayed' ? (h.from ? t('card.stayedOn', { m: monthOf(h.from) }) : t('card.stayed')) : t('card.wish');
+  return `<button class="pcard" data-act="open" data-id="${h.id}"><span class="pc-art">${art(h, g, { uid: 'c' })}<span class="pc-st ${h.status === 'stayed' ? 'on' : ''}">${esc(st)}</span></span>
+<span class="pc-body">${plate(g)}${g ? `<span class="pc-g">${esc(gname(g))}</span>` : ''}<b class="hname">${esc(h.name || t('hotel.unnamed'))}</b><span class="hplace">${esc([h.place, awayText(h)].filter(Boolean).join(' · '))}</span>${bits.length ? `<span class="hmeta">${bits.join(' · ')}</span>` : ''}${has ? `<span class="tags">${has}</span>` : ''}</span></button>`;
 }
 function filtersHtml() {
   const f = S.ui.f, chip = (act, val, label, on) => `<button class="chip" data-act="${act}" data-v="${val}" aria-pressed="${on}">${label}</button>`;
@@ -76,15 +85,41 @@ function stageHtml(list) {
   if (S.ui.view === 'map') return `<div id="map" class="map"></div><p class="note cap">${esc(t('map.cap'))}</p>`;
   return `<div class="stage">${compass(p, { w: width(), home: S.home, L: { n: t('c.n'), e: t('c.e'), s: t('c.s'), w: t('c.w'), aria: t('c.aria', { home: S.home.name }), hours: n => t('c.hours', { n }) } })}</div><p class="note cap">${esc(t('c.cap', { home: S.home.name }))}${list.length > p.length ? ' ' + esc(t('c.unpinned', { n: list.length - p.length })) : ''}</p>`;
 }
+function heroHtml() {
+  const c = { bands: S.bands, weights: S.weights, home: S.home, today: todayIso() }, f = featured(S.hotels, c); if (!f) return '';
+  const h = f.h, g = gradeOf(h, S.bands), k = f.why === 'soon' ? t('hero.soon', { d: f.d }) : t('hero.' + f.why);
+  const has = FACILITIES.filter(x => h.has && h.has[x]).slice(0, 4).map(x => `<i>${esc(t('has.' + x))}</i>`).join('');
+  return `<button class="hero rise ${g >= 4 ? 'night' : 'day'}" data-act="open" data-id="${h.id}" aria-label="${esc(k + ': ' + h.name)}"><span class="hero-art">${art(h, g, { uid: 'h', crest: false, frame: false, tall: 170 })}</span><span class="hero-veil"></span>
+<span class="hero-txt"><span class="hero-top"><span class="eyebrow">${esc(k)}</span>${plate(g)}</span><span class="hero-name">${esc(h.name)}</span><span class="hero-place">${esc([h.place, awayText(h)].filter(Boolean).join(' · '))}</span></span>
+${has ? `<span class="hero-tags">${has}</span>` : ''}</button>`;
+}
+function conciergeHtml() {
+  const lines = concierge(S.hotels, { bands: S.bands, weights: S.weights, home: S.home, today: todayIso(), near: h => nearOf(h).length });
+  if (!lines.length) return '';
+  const hr = new Date().getHours(), when = t(hr < 12 ? 'cc.morning' : hr < 18 ? 'cc.afternoon' : 'cc.evening');
+  const vars = x => { const h = x.act.id && S.hotels.find(y => y.id === x.act.id), v = { ...x.v };
+    if (v.min !== undefined && h) v.drive = awayText(h); if (v.g) { v.gn = NUMERALS[v.g - 1]; v.gname = gname(v.g); } if (v.c) { v.c = t('x.' + v.c); v.top = t('x.' + v.top).toLowerCase(); }
+    if (v.a !== undefined) v.a = new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(v.a); return v; };
+  const btn = x => { const a = x.act; return `<button class="cc-go" data-act="${a.act}"${a.id ? ` data-id="${a.id}"` : ''}${a.tab ? ` data-tab="${a.tab}"` : ''}>${esc(t('cca.' + x.k))}<span aria-hidden="true">→</span></button>`; };
+  return `<section class="cc rise"><div class="cc-head"><span class="cc-bell" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 17h14M6.5 17a5.5 5.5 0 0 1 11 0M12 9.6V8M10.6 8h2.8M3.5 19.5h17"/></svg></span><div><p class="eyebrow">${esc(t('cc.k'))}</p><h2>${esc(t('cc.h', { when }))}</h2></div></div>
+<ul class="cc-list">${lines.map(x => `<li class="${x.tone}"><p>${rich(t('cc.' + x.k, vars(x)))}</p>${btn(x)}</li>`).join('')}</ul></section>`;
+}
+function stripHtml() {
+  const st = stats(S.hotels, S.bands, S.weights), m = member(S.hotels, S.bands, S.weights, todayIso());
+  const tile = (k, n, extra = '', act = '') => `<div class="st"${act}><span>${esc(k)}</span><b><em data-count="${n}">${nf0(n)}</em>${extra}</b></div>`;
+  return `<div class="strip rise">${tile(t('strip.stays'), st.visits, '', ' data-act="tab" data-tab="carnet" role="button" tabindex="0"')}${tile(t('strip.wishes'), st.wishes)}${tile(t('strip.nights'), st.nights)}<div class="st" data-act="tab" data-tab="ladder" role="button" tabindex="0"><span>${esc(t('strip.grades'))}</span><b><em data-count="${m.unlocked}">${m.unlocked}</em><i> ${esc(t('strip.of5'))}</i></b><span class="pips" aria-hidden="true">${m.grades.map((x, i) => `<i class="${x ? 'on' : ''}">${NUMERALS[i]}</i>`).join('')}</span></div></div>`;
+}
 function renderAtlas() {
-  const list = sorted(shown()), st = stats(S.hotels, S.bands, S.weights);
-  const ex = S.hotels.some(h => h.ex) ? `<p class="banner">${esc(t('ex.banner'))} <button class="link" data-act="ex-off">${esc(t('ex.off'))}</button></p>` : '';
-  if (!S.hotels.length) return `<section class="lead"><h1>${esc(t('empty.h1'))}</h1><p class="sub">${esc(t('empty.sub'))}</p><div class="row"><button class="btn pri" data-act="add">${esc(t('hotel.add'))}</button><button class="btn" data-act="ex-on">${esc(t('ex.on'))}</button></div></section>`;
-  return ex + `<section class="lead"><p class="kicker">${esc(t('atlas.k', { n: S.hotels.length }))}</p><h1>${esc(t('atlas.h1', { a: st.stays, b: st.wishes }))}</h1>
-<div class="seg" role="group" aria-label="${esc(t('view.aria'))}"><button data-act="view" data-v="compass" aria-pressed="${S.ui.view !== 'map'}">${esc(t('view.compass'))}</button><button data-act="view" data-v="map" aria-pressed="${S.ui.view === 'map'}">${esc(t('view.map'))}</button></div></section>
-<div id="stage">${stageHtml(list)}</div>${filtersHtml()}
-<section class="list"><p class="count">${esc(t('list.count', { n: list.length, of: S.hotels.length }))}</p>${list.length ? list.map(cardHtml).join('') : `<p class="sub">${esc(t('list.none'))}</p>`}</section>
-<div class="row actions"><button class="btn pri" data-act="add">${esc(t('hotel.add'))}</button></div>${weekendHtml()}${candHtml()}${ideasHtml()}`;
+  const list = sorted(shown());
+  const ex = S.hotels.some(h => h.ex) ? `<p class="banner rise">${esc(t('ex.banner'))} <button class="link" data-act="ex-off">${esc(t('ex.off'))}</button></p>` : '';
+  if (!S.hotels.length) return `<section class="lead empty rise"><div class="empty-art">${art({ name: 'Grand Tour', lat: 46.5, lon: 9.8 }, 5, { crest: false })}</div><p class="eyebrow">${esc(t('cc.k'))}</p><h1>${esc(t('empty.h1'))}</h1><p class="sub">${esc(t('empty.sub'))}</p><div class="row"><button class="btn pri" data-act="add">${esc(t('hotel.add'))}</button><button class="btn" data-act="ex-on">${esc(t('ex.on'))}</button></div></section>`;
+  const date = new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${ex}<p class="dateline rise">${esc(t('hero.date', { date, n: S.hotels.length }))}</p><div class="bento atlas">${heroHtml()}${conciergeHtml()}${stripHtml()}
+<section class="stagec rise"><div class="sec-head"><div><p class="eyebrow">${esc(t('stage.k', { home: S.home.name }))}</p><h2>${esc(t('atlas.h1', { a: stats(S.hotels, S.bands, S.weights).stays, b: stats(S.hotels, S.bands, S.weights).wishes }))}</h2></div>
+<div class="seg" role="group" aria-label="${esc(t('view.aria'))}"><button data-act="view" data-v="compass" aria-pressed="${S.ui.view !== 'map'}">${esc(t('view.compass'))}</button><button data-act="view" data-v="map" aria-pressed="${S.ui.view === 'map'}">${esc(t('view.map'))}</button></div></div><div id="stage">${stageHtml(list)}</div></section>
+<section class="colc rise"><div class="sec-head"><div><p class="eyebrow">${esc(t('col.k'))}</p><h2>${esc(t('col.h'))}</h2></div><button class="btn sm pri" data-act="add">${esc(t('hotel.add'))}</button></div>${filtersHtml()}
+<p class="count">${esc(t('list.count', { n: list.length, of: S.hotels.length }))}</p><div class="pgrid">${list.length ? list.map(cardHtml).join('') : `<p class="sub">${esc(t('list.none'))}</p>`}</div></section>
+<div class="extras">${weekendHtml()}${candHtml()}${ideasHtml()}</div></div>`;
 }
 function mountMap() {
   if (ui.map) { try { ui.map.remove(); } catch (e) { } ui.map = null; }
@@ -99,13 +134,14 @@ function openHotel(id) {
   const why = !g ? t('grade.none') : src === 'own' ? t('grade.own') : src === 'ref' ? t('grade.ref', { v: money(h.ref), band: bandText(g) }) : t('grade.paid', { v: money(h.paid), band: bandText(g) });
   const has = FACILITIES.filter(k => h.has && h.has[k]).map(k => `<i>${esc(t('has.' + k))}</i>`).join('');
   let stay = '';
+  const ahead = h.status === 'stayed' && h.from && h.from > todayIso();
   if (h.status === 'stayed') {
     const facts = [h.from ? new Date(h.from + 'T12:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) : '', h.nights ? t('stay.nights', { n: h.nights }) : '', h.who ? t('stay.with', { who: h.who }) : '', h.paid ? t('stay.paid', { v: money(h.paid) }) : ''].filter(Boolean).join(' · ');
     const bars = CRITERIA.map(k => { const s = Number(h.x && h.x[k]) || 0; return s ? `<div class="sbar"><span>${esc(t('x.' + k))}</span><span class="track"><i style="width:${s * 20}%"></i></span><b>${s}</b></div>` : ''; }).join('');
-    stay = `<h3>${esc(t('stay.h'))}</h3>${facts ? `<p class="sub">${esc(facts)}</p>` : ''}${bars ? `<div class="sbars">${bars}</div>` : `<p class="note">${esc(t('stay.noScores'))}</p>`}
+    stay = `<h3>${esc(t('stay.h'))}</h3>${facts ? `<p class="sub">${esc(facts)}</p>` : ''}${bars ? `<div class="sbars">${bars}</div>` : ahead ? '' : `<p class="note">${esc(t('stay.noScores'))}</p>`}
 ${e !== null ? `<p class="verdict ${v >= 0 ? 'up' : 'down'}">${esc(t(v >= 0 ? 'value.up' : 'value.down', { e: Math.round(e), par: PAR[g - 1], g: gname(g), d: Math.abs(Math.round(v)) }))}${e >= MEMORABLE ? ' ' + esc(t('value.memorable')) : ''}</p>` : ''}`;
   }
-  sheet(`<div class="hhead">${plate(g, true)}<div><h2 class="hname">${esc(h.name || t('hotel.unnamed'))}</h2><p class="sub">${esc(h.place || '')}</p></div></div>
+  sheet(`<div class="cover">${art(h, g, { uid: 's', crest: false, tall: 40 })}<span class="cover-veil"></span><div class="cover-txt"><span class="eyebrow">${esc((g ? gname(g) + ' · ' : '') + (ahead ? t('sheet.ahead', { d: Math.round((new Date(h.from + 'T12:00') - new Date(todayIso() + 'T12:00')) / 864e5) }) : t(h.status === 'stayed' ? 'sheet.stayed' : 'sheet.wish')))}</span><h2 class="hname">${esc(h.name || t('hotel.unnamed'))}</h2><p>${esc(h.place || '')}</p></div><span class="cover-plate">${plate(g, true)}</span><button class="cover-x" data-act="close" aria-label="${esc(t('common.close'))}">×</button></div>
 <p class="note">${esc(why)}</p>${driveText(h) ? `<p class="note">${esc(driveText(h))}</p>` : hasPin(h) ? '' : `<p class="note">${esc(t('pin.none'))}</p>`}
 ${has ? `<p class="tags">${has}</p>` : ''}${stay}${pastHtml(h)}${nearHtml(h)}${h.note ? `<h3>${esc(t('f.note'))}</h3><p class="sub pre">${esc(h.note)}</p>` : ''}
 <div class="row end"><button class="btn sm" data-act="close">${esc(t('common.close'))}</button>${h.status === 'stayed' ? `<button class="btn sm" data-act="stay-new" data-id="${h.id}">${esc(t('stay.another'))}</button>` : ''}${h.status === 'wish' ? `<button class="btn sm" data-act="edit" data-id="${h.id}" data-stayed="1">${esc(t('hotel.stayedNow'))}</button>` : ''}<button class="btn sm pri" data-act="edit" data-id="${h.id}">${esc(t('common.edit'))}</button></div>`);
@@ -163,24 +199,51 @@ async function pick(i) {
 }
 
 /* ---------- carnet: the stays in figures ---------- */
+function ring(e, v, size = 46) {
+  if (e === null) return `<span class="ring none" style="--s:${size}px">–</span>`;
+  const r = size / 2 - 4, c = 2 * Math.PI * r;
+  return `<span class="ring ${v === null ? '' : v >= 0 ? 'up' : 'down'}" style="--s:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="tr"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="val" style="--c:${c.toFixed(1)}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - e / 100)).toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg><b>${Math.round(e)}</b></span>`;
+}
+function memberHtml() {
+  const m = member(S.hotels, S.bands, S.weights, todayIso()), tier = m.top ? t('mc.tier', { name: gname(m.top) }) : t('mc.tierNone');
+  const nextG = m.top && m.top < 5 ? m.top + 1 : m.grades.findIndex(x => !x) + 1;
+  return `<div class="mcol rise"><div class="mcard" role="img" aria-label="${esc(t('mc.aria', { tier, nights: m.nights, grades: m.unlocked }))}"><span class="mc-sheen" aria-hidden="true"></span>
+<div class="mc-top"><span class="mc-brand"><i>★</i>${esc(t('mc.brand'))}</span><span class="mc-club">${esc(t('mc.club'))}</span></div>
+<div class="mc-mid"><span class="mc-chip" aria-hidden="true"></span><span class="mc-tier">${esc(tier)}</span></div>
+<div class="mc-grades" aria-hidden="true">${m.grades.map((x, i) => `<i class="${x ? 'on' : ''}">${NUMERALS[i]}</i>`).join('')}</div>
+<div class="mc-stats"><span><b data-count="${m.nights}">${m.nights}</b><small>${esc(t('mc.nights'))}</small></span><span><b data-count="${m.countries}">${m.countries}</b><small>${esc(t('mc.countries', { n: m.countries }))}</small></span><span><b data-count="${m.memorable}">${m.memorable}</b><small>${esc(t('mc.memorable'))}</small></span></div>
+<div class="mc-foot"><span>${m.since ? esc(t('mc.since', { y: m.since })) : ''}</span><span class="mc-no">№ ${String(m.stays).padStart(3, '0')}</span></div></div>
+<p class="mc-next">${esc(m.unlocked === 5 ? t('mc.top') : t('mc.next', { name: gname(nextG), n: NUMERALS[nextG - 1] }))}</p></div>`;
+}
+function journalHtml() {
+  const j = journal(S.hotels, S.bands, S.weights), T = todayIso(); if (!j.length) return '';
+  const rows = (ui.jrAll ? j : j.slice(0, 6)).map(x => {
+    const ahead = x.from && x.from > T, d = x.from ? new Date(x.from + 'T12:00') : null, h = S.hotels.find(y => y.id === x.id);
+    const facts = [x.place, x.nights ? t('stay.nights', { n: x.nights }) : '', x.paid ? t('stay.paid', { v: money(x.paid) }) : ''].filter(Boolean).join(' · ');
+    return `<li class="${ahead ? 'ahead' : ''}"><button data-act="open" data-id="${x.id}"><span class="jd">${d ? `<b>${esc(d.toLocaleDateString(loc(), { month: 'short' }).replace('.', ''))}</b><small>${d.getFullYear()}</small>` : `<small>${esc(t('jr.nodate'))}</small>`}</span>
+<span class="jthumb">${art(h || x, x.g, { uid: 'j' + x.from, crest: false, frame: false })}</span><span class="jmain"><b class="hname">${esc(x.name)}</b><small>${esc(facts)}</small>${ahead ? `<em class="jtag">${esc(t('jr.ahead'))}</em>` : x.memorable ? `<em class="jtag gold">${esc(t('jr.mem'))}</em>` : x.e === null ? `<em class="jtag dim">${esc(t('jr.noScore'))}</em>` : x.v !== null ? `<em class="jtag ${x.v >= 0 ? 'up' : 'down'}">${esc(t('jr.par', { v: sg(x.v) }))}</em>` : ''}</span>${ring(x.e, x.v)}</button></li>`;
+  }).join('');
+  return `<section class="jcol rise"><div class="sec-head"><div><p class="eyebrow">${esc(t('jr.k'))}</p><h2>${esc(t('jr.h'))}</h2></div></div><ol class="journal">${rows}</ol>${!ui.jrAll && j.length > 6 ? `<button class="link more" data-act="jr-all">${esc(t('jr.more', { n: j.length }))}</button>` : ''}</section>`;
+}
 function renderCarnet() {
   const st = stats(S.hotels, S.bands, S.weights), rk = ranking(S.hotels, S.bands, S.weights);
-  if (!st.stays) return `<section class="lead"><h1>${esc(t('carnet.h1'))}</h1><p class="sub">${esc(t('carnet.empty'))}</p></section>`;
-  const tile = (k, v, note) => `<div class="tile"><span>${esc(k)}</span><b>${v}</b>${note ? `<small>${esc(note)}</small>` : ''}</div>`;
+  if (!st.stays) return `<section class="lead rise"><h1>${esc(t('carnet.h1'))}</h1><p class="sub">${esc(t('carnet.empty'))}</p></section><div class="bento carnet">${memberHtml()}</div>`;
+  const tile = (k, v, note, n) => `<div class="tile"><span>${esc(k)}</span><b${n !== undefined ? ` data-count="${n}"` : ''}>${v}</b>${note ? `<small>${esc(note)}</small>` : ''}</div>`;
   const best = rk[0], worst = rk.length > 1 ? rk[rk.length - 1] : null;
   const head = st.perMemorable !== null ? t('carnet.lead', { v: money(st.perMemorable) }) : t('carnet.leadNone');
-  const chart = rk.length ? `<section><h2>${esc(t('value.h'))}</h2><p class="note">${esc(t('value.sub'))}</p><div class="stage">${valueChart(rk.map(x => ({ name: x.h.name, g: x.g, e: x.e })), { w: width(), names: S.names, L: { par: t('value.par'), aria: t('value.aria') } })}</div>
+  const chart = rk.length ? `<section class="vcol rise"><div class="sec-head"><div><p class="eyebrow">${esc(t('rank.k'))}</p><h2>${esc(t('value.h'))}</h2></div></div><p class="note">${esc(t('value.sub'))}</p><div class="stage">${valueChart(rk.map(x => ({ name: x.h.name, g: x.g, e: x.e })), { w: Math.min(width(), 560), names: S.names, L: { par: t('value.par'), aria: t('value.aria') } })}</div>
 <div class="rank">${rk.map(x => `<button class="rrow" data-act="open" data-id="${x.h.id}">${plate(x.g)}<span class="rname">${esc(x.h.name)}<small>${esc(t('rank.line', { e: Math.round(x.e), par: PAR[x.g - 1] }))}</small></span><b class="${x.v >= 0 ? 'up' : 'down'}">${sg(x.v)}</b></button>`).join('')}</div>
-${best && best.v > 0 ? `<p class="callout">${esc(t('rank.best', { name: best.h.name, g: gname(best.g), d: Math.round(best.v) }))}${worst && worst.v < 0 ? ' ' + esc(t('rank.worst', { name: worst.h.name, d: Math.abs(Math.round(worst.v)) })) : ''}</p>` : ''}</section>` : `<section><p class="note">${esc(t('carnet.noScores'))}</p></section>`;
-  return `${S.hotels.some(h => h.ex) ? `<p class="banner">${esc(t('ex.banner'))} <button class="link" data-act="ex-off">${esc(t('ex.off'))}</button></p>` : ''}<section class="lead"><p class="kicker">${esc(t('carnet.k'))}</p><h1>${esc(head)}</h1><p class="sub">${esc(t('carnet.sub', { n: MEMORABLE }))}</p></section>
-<section class="tiles">${tile(t('st.stays'), st.stays)}${tile(t('st.nights'), st.nights)}${tile(t('st.spent'), money(st.spent))}${tile(t('st.perNight'), st.perNight !== null ? money(st.perNight) : '–')}${tile(t('st.memorable'), st.memNights, t('st.memorableOf', { n: st.memStays, of: st.rated }))}${tile(t('st.wishes'), st.wishes)}</section>${chart}`;
+${best && best.v > 0 ? `<p class="callout">${esc(t('rank.best', { name: best.h.name, g: gname(best.g), d: Math.round(best.v) }))}${worst && worst.v < 0 ? ' ' + esc(t('rank.worst', { name: worst.h.name, d: Math.abs(Math.round(worst.v)) })) : ''}</p>` : ''}</section>` : `<section class="vcol rise"><p class="note">${esc(t('carnet.noScores'))}</p></section>`;
+  return `${S.hotels.some(h => h.ex) ? `<p class="banner rise">${esc(t('ex.banner'))} <button class="link" data-act="ex-off">${esc(t('ex.off'))}</button></p>` : ''}<section class="lead rise"><p class="eyebrow">${esc(t('carnet.k'))}</p><h1>${esc(head)}</h1><p class="sub">${esc(t('carnet.sub', { n: MEMORABLE }))}</p></section>
+<div class="bento carnet">${memberHtml()}${journalHtml()}
+<section class="figc rise"><div class="sec-head"><div><p class="eyebrow">${esc(t('fig.k'))}</p></div></div><div class="tiles">${tile(t('st.stays'), st.visits, '', st.visits)}${tile(t('st.nights'), st.nights, '', st.nights)}${tile(t('st.spent'), money(st.spent))}${tile(t('st.perNight'), st.perNight !== null ? money(st.perNight) : '–')}${tile(t('st.memorable'), st.memNights, t('st.memorableOf', { n: st.memStays, of: st.rated }), st.memNights)}${tile(t('st.wishes'), st.wishes, '', st.wishes)}</div></section>${chart}</div>`;
 }
-
 /* ---------- the ladder of grades ---------- */
 function renderLadder() {
   const rows = [5, 4, 3, 2, 1].map(g => {
     const hs = S.hotels.filter(h => gradeOf(h, S.bands) === g);
-    return `<div class="grow">${plate(g, true)}<div class="gmain"><p class="gband">${esc(bandText(g))}</p><p class="note">${esc(t('ladder.par', { n: PAR[g - 1] }))}</p>${hs.length ? `<div class="ghotels">${hs.map(h => `<button class="link" data-act="open" data-id="${h.id}">${esc(h.name)}</button>`).join('')}</div>` : `<p class="note">${esc(t('ladder.noneYet'))}</p>`}</div></div>`;
+    const sample = hs.find(hasPin) || hs[0] || { name: gname(g), lat: g % 2 ? 46.6 : 48.2, lon: g % 2 ? 9.5 : 11.6 };
+    return `<div class="grow rise g${g}"><span class="gart">${art(sample, g, { uid: 'l', crest: false, frame: false })}</span>${plate(g, true)}<div class="gmain"><p class="gband">${esc(bandText(g))}</p><p class="note">${esc(t('ladder.par', { n: PAR[g - 1] }))}</p>${hs.length ? `<div class="ghotels">${hs.map(h => `<button class="link" data-act="open" data-id="${h.id}">${esc(h.name)}</button>`).join('')}</div>` : `<p class="note">${esc(t('ladder.noneYet'))}</p>`}</div></div>`;
   }).join('');
   const ungraded = S.hotels.filter(h => !gradeOf(h, S.bands));
   return `<section class="lead"><p class="kicker">${esc(t('ladder.k'))}</p><h1>${esc(t('ladder.h1'))}</h1><p class="sub">${esc(t('ladder.sub'))}</p></section>
@@ -213,15 +276,31 @@ function renderSettings() {
 }
 
 /* ---------- shell ---------- */
-export function render() {
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let firstPaint = true;
+/* rise and count up once, on arrival; a redraw from a filter or a field never animates */
+function animate(main) {
+  main.classList.remove('anim'); void main.offsetWidth; main.classList.add('anim');
+  main.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count, final = el.textContent, t0 = performance.now(); if (!(to > 0)) return;
+    const step = now => { const k = Math.min(1, (now - t0) / 1000), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? nf0(to * e) : final; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+}
+export function render(anim) {
   usePar(S.par); loadHikes();
   document.documentElement.lang = lang();
-  const tab = TABS.includes(S.ui.tab) ? S.ui.tab : 'atlas';
-  $('#tabs').innerHTML = TABS.map(k => `<button data-act="tab" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${esc(t('tab.' + k))}</button>`).join('');
-  $('#main').innerHTML = { atlas: renderAtlas, carnet: renderCarnet, ladder: renderLadder, settings: renderSettings }[tab]();
+  const tab = TABS.includes(S.ui.tab) ? S.ui.tab : 'atlas', main = $('#main');
+  document.body.dataset.tab = tab;
+  $('#tabs').innerHTML = TABS.map(k => `<button data-act="tab" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_IC[k]}</svg><span>${esc(t('tab.' + k))}</span></button>`).join('');
+  main.innerHTML = { atlas: renderAtlas, carnet: renderCarnet, ladder: renderLadder, settings: renderSettings }[tab]();
+  if ((anim || firstPaint) && !calm()) animate(main); else main.classList.remove('anim');
+  firstPaint = false;
   mountMap();
 }
-/* filters and sort only redraw the stage and the list */
+const TAB_IC = {
+  atlas: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z"/>',
+  carnet: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M12 8h4M12 11.5h4"/>',
+  ladder: '<path d="M12 3.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 9.2l5.4-.8Z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>'
+};
 function refreshAtlas() { render(); }
 export function refreshSession() {
   if (!window.Cloud || !window.Cloud.configured()) return;
@@ -231,7 +310,8 @@ const startEdit = (h, stayed) => { ui.draft = JSON.parse(JSON.stringify(h)); ui.
 
 function act(el) {
   const a = el.dataset.act, f = S.ui.f, d = ui.draft;
-  if (a === 'tab') { S.ui.tab = el.dataset.tab; saveUi(); render(); window.scrollTo(0, 0); }
+  if (a === 'tab') { const same = S.ui.tab === el.dataset.tab; S.ui.tab = el.dataset.tab; saveUi(); const run = () => { render(!same); window.scrollTo(0, 0); }; if (!same && document.startViewTransition && !calm()) document.startViewTransition(run); else run(); }
+  else if (a === 'jr-all') { ui.jrAll = true; render(); }
   else if (a === 'close') closeSheet();
   else if (a === 'open') openHotel(el.dataset.id);
   else if (a === 'add') startEdit(blank());
@@ -258,6 +338,7 @@ function act(el) {
   else if (a === 'par-use') { S.par = el.dataset.p.split(',').map(Number); save(); render(); }
   else if (a === 'par-reset') { delete S.par; save(); render(); }
   else if (a === 'ideas') {
+    if (S.ui.tab !== 'atlas' || !document.querySelector('.ideas [data-act=ideas]')) { S.ui.tab = 'atlas'; saveUi(); render(); }
     if (ideasBusy) return; if (!window.Ask) { toast(t('idea.off')); return; }
     ideasBusy = true; render();
     window.Ask.run('hotel_suggest', { home: S.home, maxDrive: 5, weights: Object.fromEntries(CRITERIA.map(k => [k, S.weights[k] === undefined ? 1 : Number(S.weights[k])])), bands: S.bands.map((b, i) => `${NUMERALS[i]} < ${b}`), exclude: S.hotels.map(h => h.name) }, { title: t('idea.btn') })
@@ -286,7 +367,7 @@ function act(el) {
 
 export function init() {
   document.addEventListener('click', ev => { const el = ev.target.closest('[data-act]'); if (el && !el.disabled) act(el); });
-  document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('g[data-act]')) { ev.preventDefault(); act(ev.target); } });
+  document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('g[data-act], [role=button][data-act]')) { ev.preventDefault(); act(ev.target); } });
   document.addEventListener('submit', ev => {
     const fm = ev.target.closest('[data-form=bands]'); if (!fm) return; ev.preventDefault();
     const b = cleanBands([1, 2, 3, 4].map(g => fm['b' + g].value)); if (!b) { toast(t('bands.bad')); return; }

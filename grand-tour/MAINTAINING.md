@@ -1,17 +1,19 @@
 # Grand Tour — maintenance notes
 
-A personal atlas of five-star hotels, stayed at and wished for, graded his way. First draft built 14 Nov 2026; the plan is to improve it from real use.
+A personal atlas of five-star hotels, stayed at and wished for, graded your way. First draft built 14 Nov 2026; the plan is to improve it from real use.
 
 ## What is where
 
 | File | What it does |
 |------|--------------|
 | `js/engine.js` | The ladder (grade from a nightly rate), the experience score, value for the grade, distance and bearing, filters, the stay figures. Pure functions. |
+| `js/poster.js` | The art-deco poster drawn for every hotel, in SVG: the grade sets the hour and the palette, the pin sets the scene, the name seeds the details. Pure, no photo fetched. |
+| `js/concierge.js` | The concierge's lines (at most four, each with one tap), the hotel the Atlas opens on, the member card and the journal. Pure. |
 | `js/atlas.js` | The drawings: the compass plate, the value chart, and the real map (loaded only when asked for). |
 | `js/ui.js` | Every screen (Atlas, Stays, Grades, Settings) and the hotel form. |
 | `js/store.js` | Saved state, the five example hotels, backup export and import. |
 | `js/i18n.js` | English and French. |
-| `test/grandtour.test.mjs` | `node --test grand-tour/test/*.mjs` — 10 checks on invented figures. |
+| `test/*.test.mjs` | `node --test grand-tour/test/*.mjs` — 24 checks on invented figures (engine, drawings, concierge, posters, both languages). |
 
 ## The ladder
 
@@ -43,6 +45,18 @@ Names and bands are his to change on the Grades tab. A hotel takes its own grade
 - **Hikes nearby** (`hikesNear`): Cordée's catalogue (`../data/hikes.json`), hike starts within a rough 30-minute drive (straight line × 1.3 at 85 km/h), with the dog rule. Weekend ideas list the hotels with the most nearby hikes, wish-list hotels first.
 - **Hotel ideas from Claude** (task `hotel_suggest` in `../ask.js`, answered in the person's own Claude app): five hotels within about five hours matching the criterion weights, with season rate; "Add to my wish list" creates the hotel with its pin, rate and facilities.
 - **Candidates** (`js/candidates.js`): a public list filled and re-checked by the scheduled task "Grand Tour refresh" (2 April and 2 October), which also re-checks the calibration hotels below.
+
+## The luxury redesign (Dec 2026)
+
+The Atlas opens on a hero poster of one hotel: the stay booked next (with a countdown), else the nearest wish at least 45 minutes from home (`ESCAPE_MIN` in `concierge.js`: an escape means leaving home), else the best stay. Grades I to III draw a day poster with dark ink, IV and V a night poster with gold light.
+
+**The Concierge** reads the atlas and keeps the four most useful lines, ranked: a stay ahead (countdown); the next escape (with the hikes from Cordée's catalogue within half an hour); six months or more since the last stay; the first of grades IV and V not yet stayed at, with the closest hotel that would unlock it; stays waiting for scores; the stay with the most value for its grade (or none above par yet); the criterion that keeps falling short (three or more criteria scored twice, the lowest under 3.6 and 0.8 below the best); an atlas of stays only asks for a wish. Each line has one button: open the hotel, score it, the Grades tab for the weights, the Stays tab, or Claude's hotel ideas. Words are `cc.*`, buttons `cca.*`; `*bold*` and `~gold figure~` are styled.
+
+**Posters** (`poster.js`): palettes per grade (I dawn and sage, II sand afternoon, III champagne and rose dusk, IV emerald night, V onyx and gold with a halo around the moon). Scene from the pin: Alps box (lat 45.6–47.9, lon 5.6–16.6) and the fjords get three ranges, snow, a lake and the hotel on the shore; south of 44.6° (and the Atlantic edge) a sea at golden hour with a headland, palms and a sail; elsewhere a skyline with the hotel's facade, lit windows and lamps. A seeded random from the name places the sun and shapes the ridges and roofs, so the same hotel gets the same poster on every device. The crest carries a two-letter monogram (filler words such as Hotel, The, Spa skipped). `tall` adds sky above for the hero; `frame:false` drops the deco frame on thumbnails.
+
+**Stays** opens on the member card (nights, countries from the last part of the place, grades unlocked I–V, memorable nights, member since; stays still ahead do not count) and the journal: every stay, earlier ones included, newest first, with a poster thumbnail and an experience ring coloured by value for the grade.
+
+Motion: sections rise and figures count up once on arrival, the hero poster drifts slowly, the member card catches one sheen of light; a redraw from a filter or a field never animates, and reduced motion turns all of it off. Tab changes use View Transitions. At 980 px and wider the Atlas and Stays become a 12-column editorial grid (hero beside the concierge, compass sticky beside the collection).
 
 ## The compass and the map
 
