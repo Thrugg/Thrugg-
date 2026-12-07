@@ -11,7 +11,7 @@
 | Nocturne | A sleep coach for athletes: your real trend, a goal that rises by small weekly steps, verdicts with a margin, readiness, tonight’s lights-out and what costs you sleep | https://thrugg.github.io/Thrugg-/nocturne/ | Yes, once switched on in its Settings |
 | Seuil | Rent or buy, for any place: the year buying wins, as a range, with every cost counted | https://thrugg.github.io/Thrugg-/seuil/ | Yes, sign in from its Settings |
 | The Funds Ladder | Money targets as a ladder: what comes next, when each rung lands, what misses its date and what would fix it | https://thrugg.github.io/Thrugg-/ladder/ | Yes, sign in from its Settings |
-| Grand Tour | Five-star hotels stayed at and wished for, each with its own art-deco poster, a concierge that suggests the next escape, a member card and a journal of stays, on a five-grade ladder with value for the grade | https://thrugg.github.io/Thrugg-/grand-tour/ | Yes, sign in from its Settings |
+| Grand Tour | Five-star hotels stayed at and wished for, added from a name or a Booking.com / Expedia link, each with its own art-deco poster, a concierge that suggests the next escape, a member card and a journal of stays, on a five-grade ladder with value for the grade | https://thrugg.github.io/Thrugg-/grand-tour/ | Yes, sign in from its Settings |
 | Sillage | Fragrance wardrobe: today's pick from the weather, cost per wear, what to sample next | https://thrugg.github.io/Thrugg-/sillage/ | Yes, sign in from its Settings |
 | Tandem | Ten minutes a day of Polish and German on one spaced-repetition engine, for two learners who check each other's language | https://thrugg.github.io/Thrugg-/tandem/ | Yes, sign in from its Settings |
 | BridgeLab | A price, volume and mix bridge with sliders on an invented portfolio, and the order-of-effects trap | https://thrugg.github.io/Thrugg-/bridgelab/ | Yes, sign in from its Settings |
@@ -50,7 +50,7 @@ After that, the **Fetch** button appears in the options lab whenever you are sig
 
 ## Ask Claude (nothing to set up)
 
-Sillage (similar fragrances, your scent profile, what to buy next), Seuil (price and rent for a place), Grand Tour (hotel ideas) and Écurie (researching a car, checking live ads, reading an ad screenshot) ask Claude through your own Claude app, on your Claude plan: no API key, no server, no extra bill. The app writes the question; you paste it into a new chat (web search on; for an ad, attach the screenshot), copy Claude's answer and paste it back, and the app fills itself in. The questions and the shape of each answer are in [`ask.js`](ask.js), checked by `tests/ask.test.mjs`.
+Sillage (similar fragrances, your scent profile, what to buy next), Seuil (price and rent for a place), Grand Tour (hotel ideas, and filling in a hotel from Booking.com and Expedia) and Écurie (researching a car, checking live ads, reading an ad screenshot) ask Claude through your own Claude app, on your Claude plan: no API key, no server, no extra bill. The app writes the question; you paste it into a new chat (web search on; for an ad, attach the screenshot), copy Claude's answer and paste it back, and the app fills itself in. The questions and the shape of each answer are in [`ask.js`](ask.js), checked by `tests/ask.test.mjs`.
 
 Prisme's headlines are collected every morning by a GitHub Action ([`tools/prisme_news.mjs`](tools/prisme_news.mjs)) and its prices are refreshed every week by a scheduled task.
 

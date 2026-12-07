@@ -9,11 +9,12 @@ A personal atlas of five-star hotels, stayed at and wished for, graded your way.
 | `js/engine.js` | The ladder (grade from a nightly rate), the experience score, value for the grade, distance and bearing, filters, the stay figures. Pure functions. |
 | `js/poster.js` | The art-deco poster drawn for every hotel, in SVG: the grade sets the hour and the palette, the pin sets the scene, the name seeds the details. Pure, no photo fetched. |
 | `js/concierge.js` | The concierge's lines (at most four, each with one tap), the hotel the Atlas opens on, the member card and the journal. Pure. |
+| `js/lookup.js` | Adding a hotel from its name or a link: link parsing (Booking.com, Expedia, Hotels.com, Tripadvisor, Google Maps, the hotel's site), the OpenStreetMap search as you type (Photon, falling back to Nominatim), the map's details (Nominatim) and what lies inside the grounds (Overpass), the drive (OSRM). |
 | `js/atlas.js` | The drawings: the compass plate, the value chart, and the real map (loaded only when asked for). |
 | `js/ui.js` | Every screen (Atlas, Stays, Grades, Settings) and the hotel form. |
 | `js/store.js` | Saved state, the five example hotels, backup export and import. |
 | `js/i18n.js` | English and French. |
-| `test/*.test.mjs` | `node --test grand-tour/test/*.mjs` — 24 checks on invented figures (engine, drawings, concierge, posters, both languages). |
+| `test/*.test.mjs` | `node --test grand-tour/test/*.mjs` — 31 checks on invented figures (engine, drawings, concierge, posters, adding a hotel, both languages). |
 
 ## The ladder
 
@@ -57,6 +58,14 @@ The Atlas opens on a hero poster of one hotel: the stay booked next (with a coun
 **Stays** opens on the member card (nights, countries from the last part of the place, grades unlocked I–V, memorable nights, member since; stays still ahead do not count) and the journal: every stay, earlier ones included, newest first, with a poster thumbnail and an experience ring coloured by value for the grade.
 
 Motion: sections rise and figures count up once on arrival, the hero poster drifts slowly, the member card catches one sheen of light; a redraw from a filter or a field never animates, and reduced motion turns all of it off. Tab changes use View Transitions. At 980 px and wider the Atlas and Stays become a 12-column editorial grid (hero beside the concierge, compass sticky beside the collection).
+
+## Adding a hotel (Dec 2026)
+
+"+ Add a hotel" opens one search box. Type a name (results come as you type, hotels first, biased towards home; a hotel already in the atlas is marked and opens instead), or paste a link: Booking.com, Expedia, Hotels.com, Tripadvisor, Google Maps (its coordinates are used) or the hotel's own site. The link itself is never fetched; its address gives the name and town. Short links (maps.app.goo.gl, booking.com/Share) cannot be read: the app says so. On Android, the installed app is also a share target (manifest `share_target`): share a page from Booking.com or Chrome to Grand Tour and the search opens with it. `?add=name` does the same.
+
+Picking a result fills, in parallel, with a tick per source: position and place (Photon), the drive by road (OSRM), stars, website and listed facilities (Nominatim `extratags`), and a look inside the grounds for a pool, sauna or spa, gym and car park (Overpass; only for hotels mapped as an area, and never a car park for a hotel drawn as a point). Any source that fails is skipped.
+
+Booking.com and Expedia have no public API and refuse calls from other sites, so the season rate (which sets the grade), the dog policy and any facility the map lacks come from **Complete with Claude**: task `hotel_fill` in `ask.js` asks Claude, with web search, to read the hotel's Booking.com and Expedia pages and its site, in the person's currency, and the answer fills the sheet (rate, facilities, place, position if missing; stars, season and the pages it used go into the notes). The same button is offered straight from the search box when the map finds nothing. The sheet then saves in one tap; "All the details" opens the full form, and a hotel saved as stayed opens the form for dates and scores.
 
 ## The compass and the map
 

@@ -154,6 +154,19 @@
       schema: S({ place: str, price_m2: nnum, rent_m2: nnum, growth_10y_pct: nnum, period: str, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, note: str, sources }),
     },
     /* Grand Tour GT-4: hotels that match the person's weights */
+    /* Grand Tour: one hotel, looked up on Booking.com, Expedia and its own site, to fill the form in one go */
+    hotel_fill: {
+      web: true, effort: 'medium', maxSearches: 5,
+      system: 'You look up one real hotel on Booking.com, Expedia and the hotel\'s official website, and report the facts a traveller needs. Never invent: if a fact is not stated on those pages, give null. Rates are for a standard double room per night in the hotel\'s main season, as listed on Booking.com or Expedia (or the official site), converted to the currency asked if needed.',
+      prompt: i => `Hotel: ${clip(i.name, 120)}${i.place ? ', ' + clip(i.place, 80) : ''}${i.url ? `\nThe person found it here: ${clip(i.url, 300)}` : ''}${isFinite(Number(i.lat)) && i.lat !== null && i.lat !== '' ? `\nPosition: ${Number(i.lat).toFixed(4)}, ${Number(i.lon).toFixed(4)}` : ''}
+Their home, for the drive time: ${clip(i.home && i.home.name, 60)} (${Number(i.home && i.home.lat).toFixed(2)}, ${Number(i.home && i.home.lon).toFixed(2)}).
+Currency for every amount: ${clip(i.cur || 'EUR', 3)}.
+Find this exact hotel (if several share the name, take the one at that position or in that place; if it does not exist or has closed, set found to false and explain in note).
+Report: its official name, town, country, coordinates, its official star rating, the rate for a standard double in its main season (and which months that season is), the lowest rate of the year if listed, whether it has an indoor or outdoor pool, a sauna or spa, its own parking (free or paid), a gym, and its dog policy (welcome, some rooms only, no). drive_h: driving hours from their home. Give the Booking.com and Expedia pages you used, and its official website.`,
+      schema: S({ found: bool, name: str, town: str, country: str, lat: nnum, lon: nnum, stars: nnum, rate: nnum, rate_low: nnum, currency: str, season: nstr,
+        pool: nbool, sauna: nbool, parking: nbool, gym: nbool, dogs: { type: 'string', enum: ['welcome', 'some rooms', 'no', 'unknown'] }, drive_h: nnum,
+        website: nstr, booking_url: nstr, expedia_url: nstr, note: nstr, sources }),
+    },
     hotel_suggest: {
       web: true, effort: 'medium', maxSearches: 5,
       system: 'You suggest five-star hotels. Only real, currently open hotels. Give the rate for a standard double room in the main season, as published or as typically found on booking sites, with the season it applies to. Be candid about weaknesses.',

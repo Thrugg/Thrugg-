@@ -6,12 +6,13 @@ import { NUMERALS, DEFAULT_NAMES, DEFAULT_BANDS, CRITERIA, FACILITIES, PAR, MEMO
 import { compass, valueChart, realMap } from './atlas.js';
 import { poster } from './poster.js';
 import { concierge, member, journal, featured } from './concierge.js';
+import { parseLink, search as findHotels, details as hotelDetails, driveMin, placeOf } from './lookup.js';
 import { t, setLang, lang } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TABS = ['atlas', 'carnet', 'ladder', 'settings'], CURS = ['EUR', 'CHF', 'GBP', 'USD', 'DKK', 'PLN', 'CZK'];
-const ui = { session: undefined, draft: null, map: null, finding: false, found: null, jrAll: false };
+const ui = { session: undefined, draft: null, map: null, finding: false, found: null, jrAll: false, add: null };
 const loc = () => lang() === 'fr' ? 'fr-FR' : 'en-GB';
 const nf = {};
 const money = v => { const k = loc() + S.cur; nf[k] = nf[k] || new Intl.NumberFormat(loc(), { style: 'currency', currency: S.cur, maximumFractionDigits: 0 }); return nf[k].format(Math.round(v || 0)); };
@@ -22,7 +23,7 @@ const ctx = () => ({ bands: S.bands, home: S.home });
 const gname = g => S.names[g - 1] || DEFAULT_NAMES[g - 1];
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
 function sheet(html) { const d = $('#sheet'); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; }
-const closeSheet = () => { const d = $('#sheet'); if (d.open) d.close(); ui.draft = null; ui.found = null; };
+const closeSheet = () => { const d = $('#sheet'); if (d.open) d.close(); ui.draft = null; ui.found = null; ui.add = null; };
 
 /* the embossed plate: five stars, the numeral, the grade's name */
 const plate = (g, big) => `<span class="plate${big ? ' big' : ''}${g ? ' g' + g : ' g0'}" aria-label="${g ? esc(t('plate.aria', { n: NUMERALS[g - 1], name: gname(g) })) : esc(t('plate.none'))}"><i aria-hidden="true">★★★★★</i><b aria-hidden="true">${g ? NUMERALS[g - 1] : '–'}</b>${big ? `<em aria-hidden="true">${g ? esc(gname(g)) : esc(t('plate.none'))}</em>` : ''}</span>`;
@@ -198,6 +199,137 @@ async function pick(i) {
   } catch (e) { /* the estimate from the straight-line distance stays */ }
 }
 
+
+/* ---------- adding a hotel: search, pick, and the rest fills itself ---------- */
+const IC = {
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+  hotel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V8l8-4.5L20 8v12.5M9 20.5v-5h6v5M8 10.5h.01M12 10.5h.01M16 10.5h.01M8 13.5h.01M16 13.5h.01"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>'
+};
+function addSheet(text) {
+  ui.add = { q: '', res: null, busy: false, err: '', link: null, seq: 0 };
+  sheet(`<div class="add-head"><p class="eyebrow">${esc(t('add.k'))}</p><h2>${esc(t('add.h'))}</h2><p class="note">${esc(t('add.sub'))}</p></div>
+<div class="search">${IC.search}<input id="addQ" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search" maxlength="400" placeholder="${esc(t('add.ph'))}" aria-label="${esc(t('add.h'))}"><button type="button" class="btn sm" data-act="add-paste">${esc(t('add.paste'))}</button></div>
+<div id="addRes" aria-live="polite"></div>
+<div class="add-alt"><button type="button" class="alt" data-act="add-claude"><span class="alt-ic">✦</span><span><b>${esc(t('add.claudeH'))}</b><small>${esc(t('add.claudeSub'))}</small></span></button>
+<button type="button" class="link" data-act="add-manual">${esc(t('add.manual'))}</button><button type="button" class="link" data-act="close">${esc(t('common.cancel'))}</button></div>`);
+  const q = $('#addQ'); q.addEventListener('input', () => addQuery(q.value)); q.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); addQuery(q.value, true); } });
+  if (text) { q.value = text; addQuery(text, true); } else setTimeout(() => q.focus(), 60);
+  paintRes();
+}
+function addQuery(text, now) {
+  const a = ui.add; if (!a) return;
+  const L = parseLink(text); a.link = L && L.source !== 'text' ? L : null;
+  const q = L ? L.q : ''; clearTimeout(addQuery.t);
+  if (L && L.source === 'short') { a.res = null; a.err = 'short'; paintRes(); return; }
+  if (!q || q.length < 3) { a.res = null; a.err = ''; a.busy = false; paintRes(); return; }
+  a.busy = true; a.err = ''; paintRes();
+  addQuery.t = setTimeout(async () => {
+    const my = ++a.seq;
+    try {
+      let res = await findHotels(q, { lang: lang(), near: L && isFinite(L.lat) ? { lat: L.lat, lon: L.lon } : S.home });
+      if (!res.length && L && L.name && L.town) res = await findHotels(L.name, { lang: lang(), near: S.home });
+      if (ui.add !== a || my !== a.seq) return;
+      a.res = res; a.err = res.length ? '' : 'none';
+    } catch (e) { if (ui.add !== a || my !== a.seq) return; a.res = null; a.err = 'offline'; }
+    a.busy = false; paintRes();
+  }, now ? 0 : 320);
+}
+function paintRes() {
+  const a = ui.add, el = $('#addRes'); if (!a || !el) return;
+  const from = a.link && a.link.source !== 'short' ? `<p class="from">${esc(t('add.from.' + a.link.source, { q: a.link.q }))}</p>` : '';
+  if (a.busy && !a.res) { el.innerHTML = from + `<div class="res-load"><i></i><i></i><i></i></div>`; return; }
+  if (a.err) { el.innerHTML = from + `<p class="note res-msg">${esc(t('add.err.' + a.err))}</p>`; return; }
+  if (!a.res) { el.innerHTML = from; return; }
+  el.innerHTML = from + `<div class="res-list${a.busy ? ' busy' : ''}">${a.res.map((r, i) => { const d = driveOf(r, S.home), own = S.hotels.find(h => h.name.toLowerCase() === r.name.toLowerCase());
+    return `<button type="button" class="res${own ? ' own' : ''}" ${own ? `data-act="open" data-id="${own.id}"` : `data-act="add-pick" data-i="${i}"`}><span class="res-ic${r.hotel ? ' h' : ''}">${r.hotel ? IC.hotel : IC.pin}</span><span class="res-t"><b>${esc(r.name)}</b><small>${esc([placeOf(r.town, r.country), d ? t('drive.awayEst', { v: fmtDrive(d.min), home: S.home.name }) : ''].filter(Boolean).join(' · '))}</small></span>${own ? `<em>${esc(t('add.own'))}</em>` : r.hotel ? `<em>${esc(t('add.hotel'))}</em>` : ''}</button>`; }).join('')}</div>`;
+}
+/* the found hotel: what came back, what is still coming, and one button to complete it */
+const STEP_KEYS = ['loc', 'drive', 'osm', 'grounds', 'claude'];
+function addStart(draft, steps, src) {
+  ui.draft = draft; ui.draft.has = ui.draft.has || {}; ui.draft.x = ui.draft.x || {};
+  ui.add = { ...(ui.add || {}), steps, touched: new Set(), src: src || null, stars: null, web: '' };
+  foundSheet();
+}
+function foundSheet() {
+  const d = ui.draft, a = ui.add, g = gradeOf(d, S.bands);
+  sheet(`<div class="cover found-cover" id="fCover">${coverInner(d, g)}</div>
+<ul class="steps" id="fSteps">${stepsHtml()}</ul>
+<div id="fClaude">${claudeBox()}</div>
+<div class="grid">${''}<label class="fld wide"><span>${esc(t('f.name'))}</span><span class="box"><input data-d="name" type="text" maxlength="80" value="${esc(d.name)}"></span></label>
+<label class="fld"><span>${esc(t('f.ref'))}</span><span class="box"><input data-d="ref" type="number" inputmode="decimal" min="0" step="10" value="${d.ref ? esc(d.ref) : ''}" placeholder="${esc(t('add.refPh'))}"><i>${esc(S.cur)}</i></span><small id="gPrev">${esc(gradePrev(d))}</small></label>
+<div class="fld"><span>${esc(t('f.status'))}</span><div class="seg" role="group"><button type="button" data-act="d-status" data-v="wish" aria-pressed="${d.status !== 'stayed'}">${esc(t('f.wish'))}</button><button type="button" data-act="d-status" data-v="stayed" aria-pressed="${d.status === 'stayed'}">${esc(t('f.stayed'))}</button></div></div>
+<div class="fld wide"><span>${esc(t('f.has'))}</span><div class="chips" id="fHas">${hasChips(d)}</div></div></div>
+<div class="row end"><button type="button" class="link" data-act="add-more">${esc(t('add.more'))}</button><span class="row"><button type="button" class="btn sm" data-act="close">${esc(t('common.cancel'))}</button><button type="button" class="btn sm pri" data-act="add-save">${esc(t('add.save'))}</button></span></div>`);
+}
+const coverInner = (d, g) => `${art(d, g, { uid: 'f', crest: false, tall: 30 })}<span class="cover-veil"></span><div class="cover-txt"><span class="eyebrow">${esc(g ? t('add.coverK', { n: NUMERALS[g - 1], name: gname(g) }) : t('add.k'))}</span><h2 class="hname">${esc(d.name || t('hotel.unnamed'))}</h2><p>${esc([d.place, awayText(d)].filter(Boolean).join(' · '))}</p></div>${g ? `<span class="cover-plate">${plate(g, true)}</span>` : ''}<button class="cover-x" data-act="close" aria-label="${esc(t('common.close'))}">×</button>`;
+const hasChips = d => FACILITIES.map(k => `<button type="button" class="chip" data-act="d-has" data-v="${k}" aria-pressed="${!!(d.has && d.has[k])}">${esc(t('has.' + k))}</button>`).join('');
+const gradePrev = d => { const g = gradeFromRate(d.ref, S.bands); return g ? t('add.gradeIs', { n: NUMERALS[g - 1], name: gname(g) }) : t('f.refHint'); };
+function stepsHtml() {
+  const a = ui.add, d = ui.draft, st = a.steps, has = FACILITIES.filter(k => d.has[k]).map(k => t('has.' + k).toLowerCase());
+  const line = (k, txt) => { const v = st[k]; if (!v) return ''; return `<li class="${v}"><span class="sic" aria-hidden="true">${v === 'ok' ? '✓' : v === 'busy' ? '' : v === 'todo' ? '○' : '–'}</span><span>${txt}</span></li>`; };
+  return line('loc', esc(t('add.st.loc', { p: d.place || '–' })) + (a.src ? ` <small>${esc(t('add.src.' + a.src))}</small>` : ''))
+    + line('drive', esc(st.drive === 'ok' ? t('add.st.drive', { v: awayText(d) }) : st.drive === 'busy' ? t('add.st.driveBusy', { home: S.home.name }) : t('add.st.driveEst', { v: awayText(d) || '–' })))
+    + line('osm', esc(st.osm === 'busy' ? t('add.st.osmBusy') : st.osm === 'ok' ? (a.stars ? t('add.st.stars', { n: a.stars }) + ' · ' : '') + (has.length ? t('add.st.has', { list: has.join(', ') }) : t('add.st.osmNone')) : t('add.st.osmFail')))
+    + line('grounds', esc(st.grounds === 'busy' ? t('add.st.groundsBusy') : st.grounds === 'ok' ? t('add.st.grounds') : t('add.st.groundsFail')))
+    + line('claude', esc(st.claude === 'ok' ? t('add.st.claudeOk', { v: d.ref ? money(d.ref) : '–' }) : t('add.st.claudeTodo')));
+}
+const claudeBox = () => ui.add.steps.claude === 'ok' ? '' : `<div class="claudebox"><span class="alt-ic">✦</span><div><b>${esc(t('add.cbH'))}</b><p>${esc(t('add.cbSub'))}</p><button type="button" class="btn sm pri" data-act="add-claude">${esc(t('add.cbBtn'))}</button></div></div>`;
+function repaintFound() {
+  const d = ui.draft; if (!d || !ui.add || !ui.add.steps || !$('#fSteps')) return;
+  $('#fSteps').innerHTML = stepsHtml(); $('#fCover').innerHTML = coverInner(d, gradeOf(d, S.bands)); $('#fHas').innerHTML = hasChips(d); $('#fClaude').innerHTML = claudeBox();
+  const f = n => document.querySelector(`#sheet [data-d=${n}]`); if (f('name') && document.activeElement !== f('name')) f('name').value = d.name || ''; if (f('ref') && document.activeElement !== f('ref')) f('ref').value = d.ref || ''; const gp = $('#gPrev'); if (gp) gp.textContent = gradePrev(d);
+}
+async function addPick(r) {
+  const d = { ...blank(), name: r.name, place: placeOf(r.town, r.country), lat: r.lat, lon: r.lon, drive: 0 };
+  if (ui.add && ui.add.link && ui.add.link.url) d.note = ui.add.link.url;
+  const src = ui.add && ui.add.link ? ui.add.link.source : null;
+  addStart(d, { loc: 'ok', drive: 'busy', osm: r.osm ? 'busy' : null, grounds: 'busy', claude: 'todo' }, src);
+  const mine = ui.draft, set = (k, v) => { if (ui.draft === mine && ui.add && ui.add.steps) { ui.add.steps[k] = v; repaintFound(); } };
+  driveMin(S.home, r.lat, r.lon).then(m => { if (ui.draft !== mine) return; if (m) mine.drive = m; set('drive', m ? 'ok' : 'est'); });
+  hotelDetails(r, { lang: lang(), onStep: (k, ok) => { if (!ok) set(k, 'fail'); } }).then(x => {
+    if (ui.draft !== mine) return;
+    for (const k of FACILITIES) if (x.has[k] && !ui.add.touched.has(k)) mine.has[k] = true;
+    if (x.stars) ui.add.stars = x.stars; if (x.website) ui.add.web = x.website;
+    if (x.town || x.country) mine.place = placeOf(x.town || r.town, x.country || r.country);
+    if (ui.add.steps.osm === 'busy') ui.add.steps.osm = 'ok'; if (ui.add.steps.grounds === 'busy') ui.add.steps.grounds = 'ok'; repaintFound();
+  });
+}
+/* Claude's answer from Booking.com, Expedia and the official site, laid over the draft */
+function applyFill(d, x) {
+  if (!x) return;
+  if (x.name && x.found !== false) d.name = String(x.name).slice(0, 80);
+  if (x.town || x.country) d.place = placeOf(x.town, x.country);
+  if (!hasPin(d) && isFinite(x.lat) && isFinite(x.lon) && x.lat !== null) { d.lat = Math.round(x.lat * 1e5) / 1e5; d.lon = Math.round(x.lon * 1e5) / 1e5; }
+  if (Number(x.rate) > 0) d.ref = Math.round(Number(x.rate));
+  else if (Number(x.rate_low) > 0) d.ref = Math.round(Number(x.rate_low));
+  const map = { pool: 'pool', sauna: 'sauna', parking: 'parking', gym: 'gym' };
+  for (const k in map) if (x[k] === true) d.has[map[k]] = true; else if (x[k] === false && !(ui.add && ui.add.touched && ui.add.touched.has(map[k]))) delete d.has[map[k]];
+  if (x.dogs === 'welcome' || x.dogs === 'some rooms') d.has.dog = true; else if (x.dogs === 'no') delete d.has.dog;
+  const lines = [x.stars ? t('add.n.stars', { n: x.stars }) : '', x.season ? t('add.n.season', { s: x.season }) : '', x.dogs === 'some rooms' ? t('add.n.dogsSome') : '', x.booking_url || '', x.expedia_url || '', x.website || '', x.found === false && x.note ? x.note : ''].filter(Boolean);
+  if (lines.length) d.note = [...new Set([...(d.note ? String(d.note).split('\n') : []), ...lines])].join('\n').slice(0, 600);
+}
+function askFill(d) {
+  if (!window.Ask) { toast(t('idea.off')); return; }
+  window.Ask.run('hotel_fill', { name: d.name, place: d.place, lat: d.lat, lon: d.lon, url: ui.add && ui.add.link && ui.add.link.url, home: S.home, cur: S.cur }, { title: t('add.cbBtn') })
+    .then(x => {
+      if (x && x.found === false) { toast(x.note || t('add.err.none')); if (!ui.add || !ui.add.steps) return; }
+      const wasPinned = hasPin(d); applyFill(d, x);
+      if (!ui.add || !ui.add.steps) addStart(d, { loc: hasPin(d) ? 'ok' : null, drive: hasPin(d) ? 'busy' : null, osm: null, grounds: null, claude: 'ok' }, 'claude');
+      else { ui.add.steps.claude = 'ok'; if (!wasPinned && hasPin(d)) { ui.add.steps.loc = 'ok'; ui.add.steps.drive = 'busy'; } foundSheet(); }
+      if (ui.add.steps.drive === 'busy') driveMin(S.home, d.lat, d.lon).then(m => { if (ui.draft !== d) return; if (m) d.drive = m; ui.add.steps.drive = m ? 'ok' : 'est'; repaintFound(); });
+    }).catch(e => { if (e.code !== 'cancelled') toast(e.message || t('idea.off')); });
+}
+/* one place where a draft becomes a hotel */
+function commitDraft(d) {
+  if (!String(d.name || '').trim()) { toast(t('edit.needName')); return null; }
+  d.name = d.name.trim(); delete d.ex; for (const k of ['ref', 'paid', 'nights', 'drive']) d[k] = Math.max(0, Number(d[k]) || 0);
+  d.lat = d.lat === '' || d.lat === null || !isFinite(Number(d.lat)) ? null : Number(d.lat); d.lon = d.lon === '' || d.lon === null || !isFinite(Number(d.lon)) ? null : Number(d.lon);
+  d.gradeOv = Number(d.gradeOv) >= 1 ? Number(d.gradeOv) : null;
+  const i = S.hotels.findIndex(x => x.id === d.id); if (i >= 0) S.hotels[i] = d; else S.hotels.push(d);
+  save(); return d;
+}
+
 /* ---------- carnet: the stays in figures ---------- */
 function ring(e, v, size = 46) {
   if (e === null) return `<span class="ring none" style="--s:${size}px">–</span>`;
@@ -314,24 +446,26 @@ function act(el) {
   else if (a === 'jr-all') { ui.jrAll = true; render(); }
   else if (a === 'close') closeSheet();
   else if (a === 'open') openHotel(el.dataset.id);
-  else if (a === 'add') startEdit(blank());
+  else if (a === 'add') addSheet();
+  else if (a === 'add-paste') { (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(tx => { const q = $('#addQ'); if (q && tx) { q.value = tx.trim(); addQuery(q.value, true); } }).catch(() => { toast(t('add.pasteFail')); const q = $('#addQ'); if (q) q.focus(); }); }
+  else if (a === 'add-pick') { const r = ui.add && ui.add.res && ui.add.res[Number(el.dataset.i)]; if (r) addPick(r); }
+  else if (a === 'add-manual') { const q = $('#addQ'), L = q && parseLink(q.value); startEdit({ ...blank(), name: L ? (L.name || L.q) : '' }); }
+  else if (a === 'add-claude') { if (d && ui.add && ui.add.steps) askFill(d); else { const q = $('#addQ'), L = q && parseLink(q.value); const nm = L ? (L.name || L.q) : ''; if (!nm && !(L && L.url)) { toast(t('add.needName')); if (q) q.focus(); return; } askFill({ ...blank(), name: nm, place: L && L.town ? placeOf(L.town, L.country) : (L && L.country) || '', has: {}, x: {}, note: L && L.url ? L.url : '' }); } }
+  else if (a === 'add-more' && d) editSheet();
+  else if (a === 'add-save' && d) { const h = commitDraft(d); if (!h) return; const stayed = h.status === 'stayed'; closeSheet(); render(); if (stayed) { startEdit(h, true); toast(t('add.savedStay')); } else { toast(t('add.saved', { name: h.name })); } }
   else if (a === 'edit') { const h = S.hotels.find(x => x.id === el.dataset.id); if (h) startEdit(h, !!el.dataset.stayed); }
   else if (a === 'view') { S.ui.view = el.dataset.v; saveUi(); render(); }
   else if (a === 'f-status') { f.status = el.dataset.v; saveUi(); refreshAtlas(); }
   else if (a === 'f-grade') { const g = Number(el.dataset.v); f.grades = f.grades.includes(g) ? f.grades.filter(x => x !== g) : [...f.grades, g]; saveUi(); refreshAtlas(); }
   else if (a === 'f-has') { f[el.dataset.v] = !f[el.dataset.v]; saveUi(); refreshAtlas(); }
-  else if (a === 'd-status' && d) { d.status = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); $('#sheet .stayform').hidden = d.status !== 'stayed'; }
-  else if (a === 'd-has' && d) { d.has[el.dataset.v] = !d.has[el.dataset.v]; el.setAttribute('aria-pressed', !!d.has[el.dataset.v]); }
+  else if (a === 'd-status' && d) { d.status = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); const sf = $('#sheet .stayform'); if (sf) sf.hidden = d.status !== 'stayed'; }
+  else if (a === 'd-has' && d) { d.has[el.dataset.v] = !d.has[el.dataset.v]; el.setAttribute('aria-pressed', !!d.has[el.dataset.v]); if (ui.add && ui.add.touched) ui.add.touched.add(el.dataset.v); }
   else if (a === 'd-x' && d) { const k = el.dataset.k, n = Number(el.dataset.n); d.x[k] = Number(d.x[k]) === n ? 0 : n; el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.n) === d.x[k])); }
   else if (a === 'find' && d) findPin();
   else if (a === 'pick' && d) pick(Number(el.dataset.i));
   else if (a === 'save-hotel' && d) {
-    if (!String(d.name || '').trim()) { toast(t('edit.needName')); return; }
-    d.name = d.name.trim(); delete d.ex; for (const k of ['ref', 'paid', 'nights', 'drive']) d[k] = Math.max(0, Number(d[k]) || 0);
-    d.lat = d.lat === '' || d.lat === null || !isFinite(Number(d.lat)) ? null : Number(d.lat); d.lon = d.lon === '' || d.lon === null || !isFinite(Number(d.lon)) ? null : Number(d.lon);
-    d.gradeOv = Number(d.gradeOv) >= 1 ? Number(d.gradeOv) : null;
-    const i = S.hotels.findIndex(x => x.id === d.id); if (i >= 0) S.hotels[i] = d; else S.hotels.push(d);
-    save(); closeSheet(); render();
+    if (!commitDraft(d)) return;
+    closeSheet(); render();
   }
   else if (a === 'del' && d) { if (el.dataset.sure) { S.hotels = S.hotels.filter(x => x.id !== d.id); save(); closeSheet(); render(); } else { el.dataset.sure = '1'; el.textContent = t('edit.delSure'); } }
   else if (a === 'stay-new') { const i = S.hotels.findIndex(x => x.id === el.dataset.id); if (i < 0) return; S.hotels[i] = newStay(S.hotels[i]); save(); startEdit(S.hotels[i], true); }
@@ -375,7 +509,7 @@ export function init() {
   });
   const onField = (ev, done) => {
     const el = ev.target, d = ui.draft;
-    if (el.dataset.d && d) { d[el.dataset.d] = el.value; if (el.dataset.d === 'lat' || el.dataset.d === 'lon') { d.drive = 0; const f = document.querySelector('[data-d=drive]'); if (f) f.value = ''; } }
+    if (el.dataset.d && d) { d[el.dataset.d] = el.value; if (el.dataset.d === 'ref' && $('#gPrev')) $('#gPrev').textContent = gradePrev(d); if (el.dataset.d === 'lat' || el.dataset.d === 'lon') { d.drive = 0; const f = document.querySelector('[data-d=drive]'); if (f) f.value = ''; } }
     else if (el.dataset.f === 'drive' && done) { S.ui.f.drive = Number(el.value); saveUi(); refreshAtlas(); }
     else if (el.dataset.f === 'sort' && done) { S.ui.sort = el.value; saveUi(); refreshAtlas(); }
     else if (el.dataset.f === 'cur' && done) { S.cur = el.value; save(); render(); }
@@ -389,6 +523,8 @@ export function init() {
   let rz = null, lastW = document.documentElement.clientWidth;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const w = document.documentElement.clientWidth; if (w !== lastW && !$('#sheet').open && (S.ui.tab === 'atlas' || S.ui.tab === 'carnet')) { lastW = w; render(); } }, 150); });
   $('#sheet').addEventListener('click', ev => { if (ev.target === $('#sheet')) closeSheet(); });
-  $('#sheet').addEventListener('close', () => { ui.draft = null; ui.found = null; });
+  $('#sheet').addEventListener('close', () => { ui.draft = null; ui.found = null; ui.add = null; });
   render(); refreshSession();
+  /* shared from another app (Android share sheet) or opened as ?add=…: straight into the search */
+  try { const sp = new URLSearchParams(location.search), shared = [sp.get('url'), sp.get('text'), sp.get('title'), sp.get('add')].filter(Boolean); if (shared.length) { history.replaceState(null, '', location.pathname); const link = shared.find(x => /https?:\/\//.test(x)); addSheet(link || shared.join(' ')); } } catch (e) { }
 }
