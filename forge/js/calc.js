@@ -556,7 +556,7 @@ export function prValue(pr) {
   if (ev.kind === 'race') return { value: +pr.time, rankable: +pr.time > 0, note: 'vdot' };
   if (ev.kind === 'jump') return { value: +pr.cm, rankable: +pr.cm > 0, note: pr.method === 'reach' ? 'reach' : null };
   if (ev.kind === 'ljump') return { value: +pr.cm, rankable: +pr.cm > 0, note: 'thin' };
-  if (ev.kind === 'track') return { value: pr.event === 'wb6' ? +pr.watts : +pr.meters, rankable: false, track: true };
+  if (ev.kind === 'track') return { value: pr.event === 'wb6' ? +pr.watts : pr.event === 'curve' ? +pr.kmh : +pr.meters, rankable: false, track: true };
   if (ev.kind === 'reps') return { value: +pr.reps, rankable: +pr.reps >= 1 };
   if (ev.kind === 'rowtime') return { value: +pr.meters, rankable: +pr.meters > 0 };
   if (ev.kind === 'vo2') {
@@ -580,7 +580,7 @@ export function plausible(pr, sex = 'm') {
     case 'race': return v >= (ev.wr ? 0.99 * ev.wr[m ? 'm' : 'f'] : ev.dist * (m ? 0.151 : 0.168)) && v < ev.dist * 0.9;
     case 'jump': return v >= 5 && v <= 125;
     case 'ljump': return v >= 30 && v <= 380;
-    case 'track': return pr.event === 'wb6' ? v >= 100 && v <= 2700 : v >= 0.5 && v <= 12;
+    case 'track': return pr.event === 'wb6' ? v >= 100 && v <= 2700 : pr.event === 'curve' ? v >= 8 && v <= 46 : v >= 0.5 && v <= 12; // curve: 46 km/h is above the fastest sprint ever timed
     case 'reps': return v <= 200;
     case 'vo2': return v >= 8 && v <= 97;
     case 'grip': return v >= 5 && v <= (m ? 140 : 100);

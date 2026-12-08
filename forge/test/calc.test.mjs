@@ -133,6 +133,11 @@ t('new Arena events', () => {
   near(C.sayers(50, 78), 4513.4, 0.1, 'Sayers: 60.7 × 50 + 45.3 × 78 − 2055');
   r = C.evaluatePR({ event: 'wb6', watts: 1250, bw: 80 }, who); assert.equal(r.rankable, false); assert.equal(r.value, 1250);
   assert.ok(C.plausible({ event: 'wb6', watts: 1250 }) && !C.plausible({ event: 'wb6', watts: 4000 }) && C.plausible({ event: 'mbthrow', meters: 5.2, ball: 4 }) && !C.plausible({ event: 'mbthrow', meters: 30, ball: 4 }) && !C.plausible({ event: 'sljump', cm: 500 }));
+  { const r = C.evaluatePR({ event: 'curve', kmh: 31.4 }, who); assert.equal(r.rankable, false); assert.equal(r.value, 31.4, 'Curve peak speed is tracked in km/h');
+    assert.ok(C.plausible({ event: 'curve', kmh: 31.4 }) && !C.plausible({ event: 'curve', kmh: 60 }) && !C.plausible({ event: 'curve', kmh: 5 }), 'Curve speed sanity limits');
+    const td = C.today(), b = C.trackBest([{ id: 'a', event: 'curve', kmh: 29.8, date: '2026-11-01' }, { id: 'b', event: 'curve', kmh: 31.4, date: td }], 'curve');
+    assert.equal(b.pr.id, 'b'); near(b.prev, 29.8, 1e-9, 'previous best speed');
+    assert.ok(!C.arena([{ event: 'curve', kmh: 31.4, date: td }], who, null).best.curve, 'Curve sprints never enter the scores'); }
   { const td = C.today(), prs = [{ id: 'a', event: 'mbthrow', meters: 5.5, ball: 3, date: '2026-01-01' }, { id: 'b', event: 'mbthrow', meters: 4.6, ball: 4, date: '2026-02-01' }, { id: 'c', event: 'mbthrow', meters: 4.9, ball: 4, date: '2026-03-01' }];
     const b = C.trackBest(prs, 'mbthrow'); assert.equal(b.pr.id, 'c', 'best among throws with the latest ball'); near(b.prev, 4.6, 1e-9, 'previous best, same ball'); assert.equal(C.trackBest(prs, 'wb6'), null);
     // weighted domain: vertical jump at the median (50) and a long jump one SD up (84.1) at half weight → z = 0.5 × 1 / 1.5

@@ -423,16 +423,19 @@ function poseSvg(kind) {
 }
 
 /* ---------- ARENA ---------- */
-const EVENT_GROUPS = { strength: ['bench', 'squat', 'deadlift', 'ohp', 'grip'], explosive: ['vjump', 'sljump', 'wb6', 'mbthrow'], speed: ['sprint60', 'sprint100', 'sprint200', 'sprint400'], power: ['row100', 'row200', 'row250', 'row500', 'row1min', 'bike1000', 'ski500'], aerobic: ['vo2', 'run5k', 'run10k', 'run21k', 'run42k'], upper: ['pullups', 'pushups'] };
+const EVENT_GROUPS = { strength: ['bench', 'squat', 'deadlift', 'ohp', 'grip'], explosive: ['vjump', 'sljump', 'wb6', 'mbthrow'], speed: ['sprint60', 'sprint100', 'sprint200', 'sprint400', 'curve'], power: ['row100', 'row200', 'row250', 'row500', 'row1min', 'bike1000', 'ski500'], aerobic: ['vo2', 'run5k', 'run10k', 'run21k', 'run42k'], upper: ['pullups', 'pushups'] };
 /* Wattbike: ranked as a 1,000 m-equivalent time internally, always shown as the watts held for that time. */
 const bikeW = sec => Math.round(0.35 / (sec / 1000) ** 3);
-const fmtVal = (id, v) => { const k = EVENTS[id].kind; return k === 'grip' ? `${nf(kgShow(v), 1)} ${kgU()}` : id === 'wb6' ? `${nf(v)} W` : id === 'mbthrow' ? `${nf(v, 2)} m` : k === 'ljump' ? `${nf(cmShow(v), cmU() === 'cm' ? 0 : 1)} ${cmU()}` : id === 'bike1000' ? `${nf(bikeW(v))} W` : k === 'lift' ? `${nf(kgShow(v), 1)} ${kgU()}` : k === 'rowtime' ? `${nf(v)} m` : k === 'vo2' ? `${nf(v, 1)}` : k === 'jump' ? `${nf(cmShow(v), 1)} ${cmU()}` : k === 'reps' ? `${nf(v)} ${t('arena.repsU')}` : fmtTime(v); };
+/* Curve peak speed: stored in km/h, shown in mph for imperial units. */
+const spdU = () => imp() ? 'mph' : 'km/h', spdShow = kmh => imp() ? kmh / 1.609344 : kmh, spdRead = v => v == null || v === '' ? null : (imp() ? +String(v).replace(',', '.') * 1.609344 : +String(v).replace(',', '.'));
+const curveExtra = kmh => t('arena.curveEq', { ms: nf(kmh / 3.6, 2), s: nf(30 / (kmh / 3.6), 2) });
+const fmtVal = (id, v) => { const k = EVENTS[id].kind; return id === 'curve' ? `${nf(spdShow(v), 1)} ${spdU()}` : k === 'grip' ? `${nf(kgShow(v), 1)} ${kgU()}` : id === 'wb6' ? `${nf(v)} W` : id === 'mbthrow' ? `${nf(v, 2)} m` : k === 'ljump' ? `${nf(cmShow(v), cmU() === 'cm' ? 0 : 1)} ${cmU()}` : id === 'bike1000' ? `${nf(bikeW(v))} W` : k === 'lift' ? `${nf(kgShow(v), 1)} ${kgU()}` : k === 'rowtime' ? `${nf(v)} m` : k === 'vo2' ? `${nf(v, 1)}` : k === 'jump' ? `${nf(cmShow(v), 1)} ${cmU()}` : k === 'reps' ? `${nf(v)} ${t('arena.repsU')}` : fmtTime(v); };
 /* Tracked events (no adult reference data): best result, progress against the previous best, never a tier. */
 function trackRow(id, M) {
   const b = C.trackBest(S.prs, id), name = t('arena.ev.' + id);
   if (!b) return `<div class="ev empty" data-act="event" data-id="${id}"><span>${name}</span><small>${t('arena.trackNone')}</small></div>`;
-  const extra = id === 'wb6' ? `${nf(b.value / (+b.pr.bw || M.who.kg), 1)} W/kg` : t('arena.ballN', { kg: nf(+b.pr.ball || 0) });
-  const up = b.prev != null && b.value > b.prev ? ` · ${t('arena.trackUp', { d: id === 'wb6' ? `+${nf(b.value - b.prev)} W` : `+${nf(b.value - b.prev, 2)} m` })}` : '';
+  const extra = id === 'wb6' ? `${nf(b.value / (+b.pr.bw || M.who.kg), 1)} W/kg` : id === 'curve' ? curveExtra(b.value) : t('arena.ballN', { kg: nf(+b.pr.ball || 0) });
+  const up = b.prev != null && b.value > b.prev ? ` · ${t('arena.trackUp', { d: id === 'wb6' ? `+${nf(b.value - b.prev)} W` : id === 'curve' ? `+${nf(spdShow(b.value - b.prev), 1)} ${spdU()}` : `+${nf(b.value - b.prev, 2)} m` })}` : '';
   return `<div class="ev" data-act="event" data-id="${id}"><div class="evh"><span>${name}</span><span class="chip">${t('arena.tracked')}</span></div><div class="evv"><b>${fmtVal(id, b.value)}</b><small>${df(b.pr.date)}</small></div><div class="evp">${extra}${up}</div><small class="muted">${t('arena.trackWhy')}</small></div>`;
 }
 function screenArena(M) {
@@ -649,6 +652,7 @@ function prSheet(eventId, dom) {
     if (k === 'jump') return `${field(`${t('arena.cm')} (${cmU()})`, `<input type="number" step="any" inputmode="decimal" name="cm" required>`)}${field(t('arena.jumpMethod'), `<select name="method">${['mat', 'reach'].map(x => `<option value="${x}">${t('arena.jm.' + x)}</option>`).join('')}</select>`)}<p class="xs muted">${t('arena.jumpHow')}</p>`;
     if (k === 'ljump') return `${field(`${t('arena.dist')} (${cmU()})`, `<input type="number" step="any" inputmode="decimal" name="cm" required>`)}<p class="xs muted">${t('arena.how.sljump')}</p>`;
     if (id === 'wb6') return `<div class="g2">${field(t('arena.peakW'), `<input type="number" inputmode="numeric" name="watts" min="100" max="2700" required>`)}${field(`${t('arena.bwThen')} (${kgU()})`, `<input type="number" step="any" name="bw" value="${r1(kgShow(model().kg))}">`)}</div><p class="xs muted">${t('arena.how.wb6')}</p>`;
+    if (id === 'curve') return `${field(`${t('arena.peakSpd')} (${spdU()})`, `<input type="number" step="any" inputmode="decimal" name="kmh" placeholder="${imp() ? '19.5' : '31.5'}" required>`)}<p class="xs muted">${t('arena.how.curve')}</p>`;
     if (id === 'mbthrow') return `<div class="g2">${field(t('arena.distM'), `<input type="number" step="any" inputmode="decimal" name="meters" placeholder="4.80" required>`)}${field(t('arena.ball'), `<select name="ball">${[2, 3, 4, 5].map(x => `<option value="${x}"${x === (model().who.sex === 'm' ? 4 : 3) ? ' selected' : ''}>${x} kg</option>`).join('')}</select>`)}</div><p class="xs muted">${t('arena.how.mbthrow')}</p>`;
     if (k === 'reps') return `<div class="g2">${field(t('arena.repsMax'), `<input type="number" inputmode="numeric" name="reps" min="1" required>`)}${field(`${t('arena.bwThen')} (${kgU()})`, `<input type="number" step="any" name="bw" value="${r1(kgShow(model().kg))}">`)}</div><p class="xs muted">${t('arena.repsHow.' + id)}</p>`;
     return `${field(t('arena.method'), `<select name="method">${['lab', 'cycle', 'watch', 'cooper', 'beep'].map(x => `<option value="${x}">${t('arena.vm.' + x)}</option>`).join('')}</select>`)}<div class="g2">${field(t('arena.value'), `<input type="number" step="any" name="value">`)}${field(t('arena.cooperM'), `<input type="number" name="meters">`)}</div><div class="g2">${field(t('arena.beepLevel'), `<input type="number" inputmode="numeric" name="level" min="1" max="21">`)}${field(t('arena.beepShuttle'), `<input type="number" inputmode="numeric" name="shuttle" min="0" max="16">`)}</div><p class="xs muted">${t('arena.vmHow')}</p>`;
@@ -670,6 +674,7 @@ function prSheet(eventId, dom) {
       else if (k === 'jump') Object.assign(pr, { cm: cmRead(fv(f, 'cm')), method: fv(f, 'method') });
       else if (k === 'ljump') pr.cm = cmRead(fv(f, 'cm'));
       else if (id === 'wb6') Object.assign(pr, { watts: +fv(f, 'watts'), bw: kgRead(fv(f, 'bw')) });
+      else if (id === 'curve') pr.kmh = spdRead(fv(f, 'kmh'));
       else if (id === 'mbthrow') Object.assign(pr, { meters: +String(fv(f, 'meters') ?? '').replace(',', '.'), ball: +fv(f, 'ball') });
       else if (k === 'reps') Object.assign(pr, { reps: +fv(f, 'reps'), bw: kgRead(fv(f, 'bw')) });
       else if (k === 'rowtime') pr.meters = +fv(f, 'meters');
@@ -688,7 +693,7 @@ function trackSheet(id) {
   const prs = S.prs.filter(p => p.event === id).sort((a, b) => a.date < b.date ? 1 : -1);
   sheet(`<h2>${t('arena.ev.' + id)}</h2><p><span class="chip">${t('arena.tracked')}</span></p><p class="muted">${t('arena.trackWhy')}</p>
     <h3>${t('arena.protocol')}</h3><p>${t('arena.how.' + id)}</p>
-    <h3>${t('arena.history')}</h3>${prs.length ? `<ul class="hist">${prs.map(p => { const v = C.prValue(p).value; return `<li><span>${df(p.date)}</span><b>${fmtVal(id, v)}</b>${b && p.id === b.pr.id ? `<span class="chip ok">${t('arena.best')}</span>` : ''}<small>${id === 'wb6' ? `${nf(v / (+p.bw || who.kg), 1)} W/kg` : t('arena.ballN', { kg: nf(+p.ball || 0) })}</small><button class="lnk danger x" data-delpr="${p.id}" aria-label="${t('common.del')}">×</button></li>`; }).join('')}</ul>` : `<p class="muted">${t('arena.none')}</p>`}
+    <h3>${t('arena.history')}</h3>${prs.length ? `<ul class="hist">${prs.map(p => { const v = C.prValue(p).value; return `<li><span>${df(p.date)}</span><b>${fmtVal(id, v)}</b>${b && p.id === b.pr.id ? `<span class="chip ok">${t('arena.best')}</span>` : ''}<small>${id === 'wb6' ? `${nf(v / (+p.bw || who.kg), 1)} W/kg` : id === 'curve' ? `${nf(v / 3.6, 2)} m/s` : t('arena.ballN', { kg: nf(+p.ball || 0) })}</small><button class="lnk danger x" data-delpr="${p.id}" aria-label="${t('common.del')}">×</button></li>`; }).join('')}</ul>` : `<p class="muted">${t('arena.none')}</p>`}
     <h3>${t('arena.improveTrack')}</h3><ul>${t('arena.tips.' + id).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
     <p class="xs muted">${t('common.source')}: ${src.url ? `<a href="${src.url}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)}. ${esc(src.pop?.[getLang()] || '')}</p>
     <div class="row"><button class="btn ghost" data-close>${t('common.close')}</button><button class="btn pri" data-addpr>${t('arena.add')}</button></div>`, d => {
