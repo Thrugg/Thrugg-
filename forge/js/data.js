@@ -26,7 +26,7 @@ export const SOURCES = {
   adultfit: { name: 'Marin-Jimenez et al. 2024, Eur J Sport Sci (standing long jump in adults, Adult-Fit project)', url: 'https://onlinelibrary.wiley.com/doi/full/10.1002/ejsc.12182', pop: { en: '410 Spanish adults aged 18–64 from one region, not a national survey; means and spread only, so percentiles are modelled. Counts half as much as the vertical jump', fr: '410 adultes espagnols de 18 à 64 ans d’une seule région, pas une enquête nationale ; moyennes et dispersion seulement, donc centiles modélisés. Compte moitié moins que la détente verticale' }, date: '2024', conf: 'low' },
   wb6: { name: 'Herbert et al. 2015, J Strength Cond Res 29(7) (6-second peak power test on a Wattbike)', url: 'https://journals.lww.com/nsca-jscr/fulltext/2015/07000/reliability_of_a_cycle_ergometer_peak_power_test.36.aspx', pop: { en: 'The test is reliable, but nobody has measured it in the general adult population: tracked against yourself only', fr: 'Le test est fiable, mais personne ne l’a mesuré dans la population adulte générale : suivi face à toi-même uniquement' }, date: '2015', conf: 'medium' },
   smb: { name: 'Seated medicine-ball chest throw (reliability: Beckham et al. 2019; recruits: NSCA TSAC Report)', url: 'https://www.nsca.com/education/articles/tsac-report/the-seated-medicine-ball-throw-performed-by-law-enforcement-recruits-normative-data-and-training-implications/', pop: { en: 'Reference figures exist only for athletes, recruits and older adults: tracked against yourself only', fr: 'Il n’existe de références que pour des sportifs, des recrues et des seniors : suivi face à toi-même uniquement' }, date: '2019', conf: 'medium' },
-  curve: { name: 'Woodway Curve, non-motorised curved treadmill (sprint validity: Mangine et al. 2014, J Strength Cond Res 28(7))', url: 'https://pubmed.ncbi.nlm.nih.gov/?term=Mangine+2014+nonmotorized+treadmill+sprinting', pop: { en: 'Peak speed on a curved treadmill tracks your sprint speed closely, but there is no reference for the general adult population, and the belt reads a little below the same sprint on a track: tracked against yourself only', fr: 'La vitesse de pointe sur tapis incurvé suit de près ta vitesse de sprint, mais il n’existe aucune référence pour la population adulte générale, et le tapis affiche un peu moins que le même sprint sur piste : suivi face à toi-même uniquement' }, date: '2014', conf: 'medium' },
+  curve: { name: 'Woodway Curve, non-motorised curved treadmill (reliability and belt speeds: Gonzalez et al. 2013, J Sports Sci Med 12:478; sprint validity: Mangine et al. 2014, J Strength Cond Res 28(7))', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3761752/', pop: { en: 'Belt speeds of active adults (Gonzalez et al. 2013, about 6.5 m/s peak) set the belt-to-track ratio; the equivalent 60 m is then ranked on the French federation grid like a real 60 m. Estimate: counts half', fr: 'Les vitesses d’adultes actifs sur le tapis (Gonzalez et al. 2013, environ 6,5 m/s au pic) fixent le rapport tapis/piste ; le 60 m équivalent est ensuite classé sur la grille de la FFA comme un vrai 60 m. Estimation : compte moitié' }, date: '2013–14', conf: 'low' },
   sayers: { name: 'Sayers et al. 1999, Med Sci Sports Exerc 31:572 (peak power from jump height and body mass)', url: 'https://pubmed.ncbi.nlm.nih.gov/10211854/', date: '1999', conf: 'medium' },
   leger: { name: 'Léger et al. 1988, J Sports Sci 6:93 (20 m shuttle run: VO₂max = 31.025 + 3.238 × speed − 3.248 × age + 0.1536 × age × speed, age held at 18 for adults, r = 0.90 in 77 adults)', url: 'https://pubmed.ncbi.nlm.nih.gov/3184250/', date: '1988', conf: 'medium' },
   cooper: { name: 'Cooper 1968, JAMA 203:201 (12-minute run: VO₂max = (metres − 504.9) ÷ 44.73)', url: 'https://www.topendsports.com/testing/tests/cooper.htm', date: '1968', conf: 'medium' },
@@ -156,6 +156,12 @@ export const WMA = {
 };
 /* World Athletics combined-events scoring: points = a × (b − time)^1.81 (decathlon / heptathlon tables). */
 export const WA_POINTS = { m: { 60: [58.015, 11.5], 100: [25.4347, 18], 200: [5.8425, 38], 400: [1.53775, 82] }, f: { 60: [46.0849, 13], 100: [17.857, 21], 200: [4.99087, 42.5], 400: [1.34285, 91.7] } };
+/* Curve → track. ratio: belt peak speed ÷ overground top speed. Active adults peak near 6.5 m/s on the Curve
+   (Gonzalez et al. 2013) against about 8 m/s overground for the same population, so the belt reads about 18 % low
+   (Forge estimate; the papers report no direct ratio). 60 m from top speed: t = react + tau + 60 / v, with the
+   start and acceleration costing react + tau = 1.35 s; this gives 6.34 s at 12.0 m/s (world record pace) and
+   about 7.5 s at 9.8 m/s. */
+export const CURVE = { ratio: 0.82, react: 0.15, tau: 1.2 };
 export const SPRINT = { hand: { 60: 0.24, 100: 0.24, 200: 0.24, 400: 0.14 }, wr: { 60: { m: 6.34, f: 6.92 }, 100: { m: 9.58, f: 10.49 }, 200: { m: 19.19, f: 21.34 }, 400: { m: 43.03, f: 47.60 } } };
 
 /* IPF GL ("Goodlift") points, classic lifting, in force since 1 May 2020: points = lifted × 100 / (A − B·e^(−C·bodyweight)). */
@@ -197,7 +203,8 @@ export const EVENTS = {
   sprint100: { domain: 'speed', kind: 'sprint', dist: 100, src: 'ffa', noPop: true, q: { m: 0.04, f: 0.03 } },
   sprint200: { domain: 'speed', kind: 'sprint', dist: 200, src: 'ffa', noPop: true, q: { m: 0.04, f: 0.03 } },
   sprint400: { domain: 'speed', kind: 'sprint', dist: 400, src: 'ffa', noPop: true, q: { m: 0.03, f: 0.02 } },
-  curve: { domain: 'speed', kind: 'track', unit: 'km/h', src: 'curve' },
+  /* Woodway Curve peak speed, ranked through an equivalent 60 m: see CURVE and curve60 in calc.js. Counts half (estimate). */
+  curve: { domain: 'speed', kind: 'curve', dist: 60, unit: 'km/h', src: 'curve', noPop: true, q: { m: 0.04, f: 0.03 }, w: 0.5 },
   row100: { domain: 'power', kind: 'row', dist: 100, src: 'c2', q: { m: 0.05, f: 0.04 } },
   row200: { domain: 'power', kind: 'row', dist: 200, src: 'c2m', q: { m: 0.05, f: 0.04 } },
   row250: { domain: 'power', kind: 'row', dist: 250, src: 'c2m', q: { m: 0.05, f: 0.04 } },

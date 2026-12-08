@@ -1,5 +1,5 @@
 /* Forge — calculation engine. Pure functions, no DOM, metric units. Tested in test/calc.test.mjs. */
-import { STRENGTH, SL_P, C2, FRIEND, FRIEND_P, BF_NHANES, BF_P, SPRINT, TIER_P, EVENTS, CATALOGUE, INTENSITIES, OCCUPATION, REPS, ERG, VJ, VJ_P, SLJ, SLJ_P, DOMAINS, DOMAIN_AGG, FFA, FFA_LEVELS, FFA_TIER_START, WMA, WA_POINTS, GL, GRIP, GRIP_AGE, GRIP_P, BEEP_SHUTTLES } from './data.js';
+import { STRENGTH, SL_P, C2, FRIEND, FRIEND_P, BF_NHANES, BF_P, SPRINT, TIER_P, EVENTS, CATALOGUE, INTENSITIES, OCCUPATION, REPS, ERG, VJ, VJ_P, SLJ, SLJ_P, DOMAINS, DOMAIN_AGG, FFA, FFA_LEVELS, CURVE, FFA_TIER_START, WMA, WA_POINTS, GL, GRIP, GRIP_AGE, GRIP_P, BEEP_SHUTTLES } from './data.js';
 
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const sum = a => a.reduce((s, x) => s + (x || 0), 0);
@@ -439,8 +439,12 @@ export function beepSpeed(level, shuttle = 0) {
   return 8 + 0.5 * (L + frac);
 }
 export const legerVo2 = (speed, age = 18) => speed > 0 ? 31.025 + 3.238 * speed - 3.248 * age + 0.1536 * age * speed : null;
+/* Curve peak speed (km/h) ↔ equivalent electronic 60 m time (s), and back. */
+export const curve60 = kmh => kmh > 0 ? CURVE.react + CURVE.tau + 60 / (kmh / 3.6 / CURVE.ratio) : null;
+export const curveKmh = t60 => t60 > CURVE.react + CURVE.tau ? 3.6 * CURVE.ratio * 60 / (t60 - CURVE.react - CURVE.tau) : null;
 export function anchorsFor(id, { sex, bw, age }) {
   const ev = EVENTS[id], s = sex === 'm' ? 'm' : 'f';
+  if (ev.kind === 'curve') { const a = anchorsFor('sprint60', { sex, bw, age }); return { ...a, enc: k => a.enc(curve60(k)), dec: v => curveKmh(a.dec(v)), unit: 'km/h', lowerBetter: false, curve: true }; }
   if (ev.kind === 'grip') {
     const m = gripMedian(s, age), sd = GRIP_AGE.cv * m;
     return { A: GRIP_P.map(p => ({ p, v: m + invcdf(p) * sd })), enc: x => x, dec: v => v, unit: 'kg', median: m };
@@ -556,7 +560,8 @@ export function prValue(pr) {
   if (ev.kind === 'race') return { value: +pr.time, rankable: +pr.time > 0, note: 'vdot' };
   if (ev.kind === 'jump') return { value: +pr.cm, rankable: +pr.cm > 0, note: pr.method === 'reach' ? 'reach' : null };
   if (ev.kind === 'ljump') return { value: +pr.cm, rankable: +pr.cm > 0, note: 'thin' };
-  if (ev.kind === 'track') return { value: pr.event === 'wb6' ? +pr.watts : pr.event === 'curve' ? +pr.kmh : +pr.meters, rankable: false, track: true };
+  if (ev.kind === 'curve') return { value: +pr.kmh, rankable: +pr.kmh > 0 };
+  if (ev.kind === 'track') return { value: pr.event === 'wb6' ? +pr.watts : +pr.meters, rankable: false, track: true };
   if (ev.kind === 'reps') return { value: +pr.reps, rankable: +pr.reps >= 1 };
   if (ev.kind === 'rowtime') return { value: +pr.meters, rankable: +pr.meters > 0 };
   if (ev.kind === 'vo2') {
@@ -580,7 +585,8 @@ export function plausible(pr, sex = 'm') {
     case 'race': return v >= (ev.wr ? 0.99 * ev.wr[m ? 'm' : 'f'] : ev.dist * (m ? 0.151 : 0.168)) && v < ev.dist * 0.9;
     case 'jump': return v >= 5 && v <= 125;
     case 'ljump': return v >= 30 && v <= 380;
-    case 'track': return pr.event === 'wb6' ? v >= 100 && v <= 2700 : pr.event === 'curve' ? v >= 8 && v <= 46 : v >= 0.5 && v <= 12; // curve: 46 km/h is above the fastest sprint ever timed
+    case 'curve': return v >= 8 && v <= 38; // 38 km/h on the belt would be faster than the 60 m world record
+    case 'track': return pr.event === 'wb6' ? v >= 100 && v <= 2700 : v >= 0.5 && v <= 12;
     case 'reps': return v <= 200;
     case 'vo2': return v >= 8 && v <= 97;
     case 'grip': return v >= 5 && v <= (m ? 140 : 100);
@@ -595,6 +601,10 @@ export function evaluatePR(pr, who) {
   const next = tier < 7 ? an.dec(valueAtP(TIER_P[tier], an.A)) : null;
   const pop = ev.noPop ? null : popRange(p, ev.q[who.sex === 'm' ? 'm' : 'f']);
   const out = { ...nv, ev, an, p, tier, next, pop };
+  if (ev.kind === 'curve') {
+    const eq = curve60(nv.value), open = eq * an.factor, lv = ffaLevel(open, who.sex, 60);
+    Object.assign(out, { eq60: eq, open, factor: an.factor, level: lv.name, levelI: lv.i, nextLevel: lv.next ? { name: lv.next.name, kmh: curveKmh(lv.next.open / an.factor) } : null, points: waPoints(open, who.sex, 60) });
+  }
   if (ev.kind === 'sprint') {
     const open = nv.value * an.factor, lv = ffaLevel(open, who.sex, ev.dist);
     Object.assign(out, { open, factor: an.factor, level: lv.name, levelI: lv.i, nextLevel: lv.next ? { name: lv.next.name, time: lv.next.open / an.factor } : null, points: waPoints(open, who.sex, ev.dist) });
@@ -647,3 +657,4 @@ export function arena(prs, who, leanP) {
   const benchGl = L('bench') ? glPoints(who.sex, bwOf('bench'), L('bench'), 'bench') : null;
   return { best, dom, peak, balance, lean: leanP != null ? 100 * leanP : null, nDom: vals.length, gl, benchGl };
 }
+export { CURVE };

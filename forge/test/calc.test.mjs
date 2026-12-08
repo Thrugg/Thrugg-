@@ -133,11 +133,18 @@ t('new Arena events', () => {
   near(C.sayers(50, 78), 4513.4, 0.1, 'Sayers: 60.7 × 50 + 45.3 × 78 − 2055');
   r = C.evaluatePR({ event: 'wb6', watts: 1250, bw: 80 }, who); assert.equal(r.rankable, false); assert.equal(r.value, 1250);
   assert.ok(C.plausible({ event: 'wb6', watts: 1250 }) && !C.plausible({ event: 'wb6', watts: 4000 }) && C.plausible({ event: 'mbthrow', meters: 5.2, ball: 4 }) && !C.plausible({ event: 'mbthrow', meters: 30, ball: 4 }) && !C.plausible({ event: 'sljump', cm: 500 }));
-  { const r = C.evaluatePR({ event: 'curve', kmh: 31.4 }, who); assert.equal(r.rankable, false); assert.equal(r.value, 31.4, 'Curve peak speed is tracked in km/h');
-    assert.ok(C.plausible({ event: 'curve', kmh: 31.4 }) && !C.plausible({ event: 'curve', kmh: 60 }) && !C.plausible({ event: 'curve', kmh: 5 }), 'Curve speed sanity limits');
+  { const r = C.evaluatePR({ event: 'curve', kmh: 31.4 }, who); assert.equal(r.rankable, true); assert.equal(r.value, 31.4, 'Curve peak speed is kept in km/h');
+    near(C.curve60(31.4), 1.35 + 60 / (31.4 / 3.6 / 0.82), 1e-9, 'equivalent 60 m'); near(C.curveKmh(C.curve60(27)), 27, 1e-9, 'speed and 60 m convert both ways');
+    near(C.curve60(3.6 * 12.0 * 0.82), 6.35, 0.01, 'world-record top speed gives a world-record 60 m');
+    const s60 = C.evaluatePR({ event: 'sprint60', time: C.curve60(31.4), timing: 'electronic' }, who); near(r.p, s60.p, 1e-9, 'ranked exactly like the equivalent 60 m'); assert.equal(r.level, s60.level);
+    assert.ok(C.evaluatePR({ event: 'curve', kmh: 33 }, who).p > r.p, 'faster is better');
+    if (r.nextLevel) assert.ok(r.nextLevel.kmh > 31.4, 'next FFA level is a higher speed');
+    assert.ok(r.next == null || r.next > 31.4, 'next tier is a higher speed');
+    assert.ok(C.plausible({ event: 'curve', kmh: 31.4 }) && !C.plausible({ event: 'curve', kmh: 45 }) && !C.plausible({ event: 'curve', kmh: 5 }), 'Curve speed sanity limits');
     const td = C.today(), b = C.trackBest([{ id: 'a', event: 'curve', kmh: 29.8, date: '2026-11-01' }, { id: 'b', event: 'curve', kmh: 31.4, date: td }], 'curve');
     assert.equal(b.pr.id, 'b'); near(b.prev, 29.8, 1e-9, 'previous best speed');
-    assert.ok(!C.arena([{ event: 'curve', kmh: 31.4, date: td }], who, null).best.curve, 'Curve sprints never enter the scores'); }
+    const A = C.arena([{ event: 'curve', kmh: 31.4, date: td }, { event: 'sprint60', time: C.curve60(31.4), timing: 'electronic', date: td }], who, null);
+    assert.ok(A.best.curve && A.dom.speed > 0, 'Curve counts in Speed'); near(A.dom.speed, A.best.sprint60.score, 0.01, 'same level, same domain score, whatever its weight'); }
   { const td = C.today(), prs = [{ id: 'a', event: 'mbthrow', meters: 5.5, ball: 3, date: '2026-01-01' }, { id: 'b', event: 'mbthrow', meters: 4.6, ball: 4, date: '2026-02-01' }, { id: 'c', event: 'mbthrow', meters: 4.9, ball: 4, date: '2026-03-01' }];
     const b = C.trackBest(prs, 'mbthrow'); assert.equal(b.pr.id, 'c', 'best among throws with the latest ball'); near(b.prev, 4.6, 1e-9, 'previous best, same ball'); assert.equal(C.trackBest(prs, 'wb6'), null);
     // weighted domain: vertical jump at the median (50) and a long jump one SD up (84.1) at half weight → z = 0.5 × 1 / 1.5

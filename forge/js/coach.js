@@ -98,7 +98,7 @@ export function bosses(best, n = 3) {
   const out = [];
   for (const [id, b] of Object.entries(best || {})) {
     const r = b.r; let target, label;
-    if (r.nextLevel) { target = r.nextLevel.time; label = { level: r.nextLevel.name }; }
+    if (r.nextLevel) { target = r.nextLevel.kmh ?? r.nextLevel.time; label = { level: r.nextLevel.name }; } // Curve levels are speeds
     else if (r.tier < 7 && r.next != null) { target = r.next; label = { tier: r.tier + 1 }; }
     else continue;
     const rel = Math.abs(target - r.value) / Math.max(1e-9, Math.abs(r.value));
