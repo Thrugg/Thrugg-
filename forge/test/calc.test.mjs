@@ -131,7 +131,10 @@ t('new Arena events', () => {
   r = C.evaluatePR({ event: 'sljump', cm: C.sljMean('m', 32) }, who); near(r.p, 0.5, 0.001, 'SLJ at the modelled mean = median'); assert.equal(r.note, 'thin');
   r = C.evaluatePR({ event: 'sljump', cm: C.sljMean('m', 32) * 1.16 }, who); near(r.p, 0.8413, 0.002, 'SLJ one SD above the mean');
   near(C.sayers(50, 78), 4513.4, 0.1, 'Sayers: 60.7 × 50 + 45.3 × 78 − 2055');
-  r = C.evaluatePR({ event: 'wb6', watts: 1250, bw: 80 }, who); assert.equal(r.rankable, false); assert.equal(r.value, 1250);
+  r = C.evaluatePR({ event: 'wb6', watts: 1250, bw: 80 }, who); assert.equal(r.rankable, true); assert.equal(r.value, 1250);
+  { const q = C.wb6Equiv(850); near(q.time, 100.5, 1.5, '850 W for 6 s ≈ the median BikeErg 1,000 m'); near(C.wb6FromTime(C.wb6Equiv(1100).time), 1100, 1e-6, 'peak watts and 1,000 m time convert both ways');
+    const b1k = C.evaluatePR({ event: 'bike1000', time: C.wb6Equiv(1250).time }, who); near(r.p, b1k.p, 1e-9, 'ranked exactly like the equivalent BikeErg 1,000 m');
+    assert.ok(C.evaluatePR({ event: 'wb6', watts: 1400, bw: 80 }, who).p > r.p, 'more watts rank higher'); assert.ok(r.next == null || r.next > 1250, 'next tier needs more watts'); }
   assert.ok(C.plausible({ event: 'wb6', watts: 1250 }) && !C.plausible({ event: 'wb6', watts: 4000 }) && C.plausible({ event: 'mbthrow', meters: 5.2, ball: 4 }) && !C.plausible({ event: 'mbthrow', meters: 30, ball: 4 }) && !C.plausible({ event: 'sljump', cm: 500 }));
   { const r = C.evaluatePR({ event: 'curve', kmh: 31.4 }, who); assert.equal(r.rankable, true); assert.equal(r.value, 31.4, 'Curve peak speed is kept in km/h');
     near(C.curve60(31.4), 1.35 + 60 / (31.4 / 3.6 / 0.82), 1e-9, 'equivalent 60 m'); near(C.curveKmh(C.curve60(27)), 27, 1e-9, 'speed and 60 m convert both ways');
@@ -148,8 +151,8 @@ t('new Arena events', () => {
   { const td = C.today(), prs = [{ id: 'a', event: 'mbthrow', meters: 5.5, ball: 3, date: '2026-01-01' }, { id: 'b', event: 'mbthrow', meters: 4.6, ball: 4, date: '2026-02-01' }, { id: 'c', event: 'mbthrow', meters: 4.9, ball: 4, date: '2026-03-01' }];
     const b = C.trackBest(prs, 'mbthrow'); assert.equal(b.pr.id, 'c', 'best among throws with the latest ball'); near(b.prev, 4.6, 1e-9, 'previous best, same ball'); assert.equal(C.trackBest(prs, 'wb6'), null);
     // weighted domain: vertical jump at the median (50) and a long jump one SD up (84.1) at half weight → z = 0.5 × 1 / 1.5
-    const A = C.arena([{ event: 'vjump', cm: 45.8, method: 'mat', date: td }, { event: 'sljump', cm: C.sljMean('m', 32) * 1.16, date: td }, { event: 'wb6', watts: 1250, date: td }], who, null);
-    near(A.dom.explosive, 100 * C.cdf(1 / 3), 0.15, 'long jump counts half'); assert.ok(!A.best.wb6, 'tracked events never enter the scores');
+    const A = C.arena([{ event: 'vjump', cm: 45.8, method: 'mat', date: td }, { event: 'sljump', cm: C.sljMean('m', 32) * 1.16, date: td }, { event: 'mbthrow', meters: 5.2, ball: 4, date: td }], who, null);
+    near(A.dom.explosive, 100 * C.cdf(1 / 3), 0.15, 'long jump counts half'); assert.ok(!A.best.mbthrow, 'tracked events never enter the scores');
     const B = C.arena([{ event: 'sljump', cm: C.sljMean('m', 32), date: td }], who, null); near(B.dom.explosive, 50, 0.1, 'alone, the long jump is the domain'); }
   r = C.evaluatePR({ event: 'bike1000', time: 100.5 }, who); near(r.p, 0.5, 0.001, 'BikeErg median');
   r = C.evaluatePR({ event: 'run5k', time: 1200 }, who); assert.ok(r.p > 0.8 && r.p < 0.86, '20:00 5 km at 32 = VDOT 49.8, between P75 (46.5) and P95 (57.9)');

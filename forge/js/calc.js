@@ -444,6 +444,7 @@ export const curve60 = kmh => kmh > 0 ? CURVE.react + CURVE.tau + 60 / (kmh / 3.
 export const curveKmh = t60 => t60 > CURVE.react + CURVE.tau ? 3.6 * CURVE.ratio * 60 / (t60 - CURVE.react - CURVE.tau) : null;
 export function anchorsFor(id, { sex, bw, age }) {
   const ev = EVENTS[id], s = sex === 'm' ? 'm' : 'f';
+  if (ev.kind === 'wbpeak') { const a = anchorsFor('bike1000', { sex, bw, age }); return { ...a, enc: w => a.enc(wb6Equiv(w).time), dec: v => wb6FromTime(a.dec(v)), unit: 'W', lowerBetter: false }; }
   if (ev.kind === 'curve') { const a = anchorsFor('sprint60', { sex, bw, age }); return { ...a, enc: k => a.enc(curve60(k)), dec: v => curveKmh(a.dec(v)), unit: 'km/h', lowerBetter: false, curve: true }; }
   if (ev.kind === 'grip') {
     const m = gripMedian(s, age), sd = GRIP_AGE.cv * m;
@@ -533,6 +534,12 @@ export function e1rm(w, r) {
    power is moved along P ∝ t^−k (k = 0.35, a middle value for 1–3 min efforts) to the equivalent duration. */
 export const WB_K = 0.35;
 export function bikeErgTime(watts) { return watts > 0 ? 1000 * Math.cbrt(0.35 / watts) : null; }
+/* 6-second peak power → BikeErg 1,000 m. Peak power falls less steeply over the first minute and a half than
+   between 1 and 3 minutes, so k = 0.32 here: the median BikeErg 1,000 m (100.5 s, 345 W) matches about 850 W for
+   6 s (11 W/kg at 77 kg), close to Wingate peak power for active men. */
+export const WB6_K = 0.32;
+export const wb6Equiv = watts => wattbikeEquiv(watts, 6, WB6_K);
+export const wb6FromTime = t => t > 0 ? 0.35 / (t / 1000) ** 3 * Math.pow(t / 6, WB6_K) : null;
 export function wattbikeEquiv(watts, dur, k = WB_K) {
   if (!(watts > 0) || !(dur > 0)) return null;
   const a = bikeErgTime(watts), e = k / 3, t = Math.pow(a * Math.pow(dur, -e), 1 / (1 - e));
@@ -561,7 +568,8 @@ export function prValue(pr) {
   if (ev.kind === 'jump') return { value: +pr.cm, rankable: +pr.cm > 0, note: pr.method === 'reach' ? 'reach' : null };
   if (ev.kind === 'ljump') return { value: +pr.cm, rankable: +pr.cm > 0, note: 'thin' };
   if (ev.kind === 'curve') return { value: +pr.kmh, rankable: +pr.kmh > 0 };
-  if (ev.kind === 'track') return { value: pr.event === 'wb6' ? +pr.watts : +pr.meters, rankable: false, track: true };
+  if (ev.kind === 'wbpeak') return { value: +pr.watts, rankable: +pr.watts > 0 };
+  if (ev.kind === 'track') return { value: +pr.meters, rankable: false, track: true };
   if (ev.kind === 'reps') return { value: +pr.reps, rankable: +pr.reps >= 1 };
   if (ev.kind === 'rowtime') return { value: +pr.meters, rankable: +pr.meters > 0 };
   if (ev.kind === 'vo2') {
@@ -586,7 +594,8 @@ export function plausible(pr, sex = 'm') {
     case 'jump': return v >= 5 && v <= 125;
     case 'ljump': return v >= 30 && v <= 380;
     case 'curve': return v >= 8 && v <= 38; // 38 km/h on the belt would be faster than the 60 m world record
-    case 'track': return pr.event === 'wb6' ? v >= 100 && v <= 2700 : v >= 0.5 && v <= 12;
+    case 'wbpeak': return v >= 100 && v <= 2700;
+    case 'track': return v >= 0.5 && v <= 12;
     case 'reps': return v <= 200;
     case 'vo2': return v >= 8 && v <= 97;
     case 'grip': return v >= 5 && v <= (m ? 140 : 100);
@@ -601,6 +610,7 @@ export function evaluatePR(pr, who) {
   const next = tier < 7 ? an.dec(valueAtP(TIER_P[tier], an.A)) : null;
   const pop = ev.noPop ? null : popRange(p, ev.q[who.sex === 'm' ? 'm' : 'f']);
   const out = { ...nv, ev, an, p, tier, next, pop };
+  if (ev.kind === 'wbpeak') { const q = wb6Equiv(nv.value); out.wbEq = { time: q.time, watts1k: q.watts1k }; }
   if (ev.kind === 'curve') {
     const eq = curve60(nv.value), open = eq * an.factor, lv = ffaLevel(open, who.sex, 60);
     Object.assign(out, { eq60: eq, open, factor: an.factor, level: lv.name, levelI: lv.i, nextLevel: lv.next ? { name: lv.next.name, kmh: curveKmh(lv.next.open / an.factor) } : null, points: waPoints(open, who.sex, 60) });
