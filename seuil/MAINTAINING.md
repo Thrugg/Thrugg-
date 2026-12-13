@@ -8,11 +8,13 @@ Rent or buy: for any place, how many years you must stay before buying wins, as 
 |------|--------------|
 | `js/packs.js` | Country rule packs: Germany, Switzerland, Denmark, Poland, France, and a neutral "Other country". Purchase tax by region for Germany (16 Länder) and Switzerland (10 cantons). Each value has a source link shown on the Rules tab. |
 | `js/engine.js` | The model. `simulate` runs one scenario month by month for 60 years (`HORIZON`); `analyse` adds the threshold, its range and the bridge. Pure functions, no screen. |
-| `js/charts.js` | The two drawings: the crossing curves with the doorway, and the comparison lines. |
+| `js/levers.js` | What would change the answer: the price, rate and rent at which both sides are level at the planned stay (bisection on the model), the best deposit among the usual shares, the renewal risk, and checks on the guesses. Returns numbers and a patch; the words are in i18n. Pure functions. |
+| `js/dec.js` | Reading a typed number: comma or point as the decimal mark, spaces between thousands ignored. |
+| `js/charts.js` | The drawings: the crossing curves (gap tinted by the side ahead, the doorway, a reading line for the finger), the simulated thresholds by year, and the comparison lines. |
 | `js/ui.js` | Every screen (Threshold, Compare, Rules, Settings). |
 | `js/store.js` | Saved state, the three example places, backup export and import. |
 | `js/i18n.js` | English and French. |
-| `test/seuil.test.mjs` | `node --test seuil/test/*.mjs` — 11 checks on invented figures. |
+| `test/seuil.test.mjs`, `test/levers.test.mjs` | `node --test seuil/test/*.mjs` — 24 checks on invented figures, including that every one-tap change does what its sentence claims. |
 
 ## How the answer is worked out
 
@@ -31,6 +33,27 @@ Swiss loans are modelled the Swiss way: repaid down to 65 % of the price over 15
 - **Ask Claude for a place** (task `place_prices` in `../ask.js`, answered in the person's own Claude app): price and rent per m², the period they describe, a confidence word and sources, saved with the place (`research`); "Use these figures" switches the place to per-m² entry.
 - **History** (`js/history.js`): Eurostat `prc_hpi_a` (all dwellings, 2015 = 100) read in the browser once a month and cached (`seuil.hpi`); average yearly growth from the latest year back ten years, shown next to the price-growth guess. Switzerland is not in Eurostat; the Claude answer's 10-year growth is shown there. Not exercised from the build machine (Eurostat is blocked there): if the site refuses the browser's request, the line simply does not appear.
 
+## The threshold screen (redesign, Dec 2026)
+
+Read top to bottom: the answer (the threshold year in large type, a timeline with the planned stay, three figures: the lead at the stay, the share of the 400 futures in which buying is ahead, the price in years of rent; then the two paths, which a finger can slide along to read any year), **What would change it**, **Your figures**, then **The detail** (the futures drawn year by year, the bridge, which guess matters most as a tornado, the cash side). On a screen 1020 px or wider, Your figures sit in a right-hand column that stays in view.
+
+**Levers** (`levers(loc, analyse(loc))`), each with one tap and an undo in the toast:
+
+| id | When | One tap |
+|----|------|---------|
+| `stay` | renting ahead at the stay, threshold within 40 years | plan that many years |
+| `price` / `priceFar` / `priceRoom` | the price at which both are level at the stay (rounded down, so the claim holds); far = more than 40 % off; room = how much more buying still wins at | try that price |
+| `rate` / `rateFar` / `rateRoom` / `rateThin` / `rateNone` | the rate at which both are level (rounded down to 0.05); far = more than 1.5 points off; thin = less than 1 point of headroom | try that rate |
+| `downMore` / `downLess` | best deposit among the lender minimum, the usual share, 30, 40 and 50 %, when it gains more than 1 % of the price | use that deposit |
+| `renew` | annuity loan, no fixed period set, stay over 10 years: a renewal 1 point higher after 10 years | model a 10-year fix at +1 point |
+| `minDown` | own funds below the lender minimum | use the usual share |
+| `growthGap` | price growth at least 1 point above rent growth: the price-to-rent ratio at the end of the stay (OECD series: it tends back to its average) | grow prices at the rent rate |
+| `retHigh` | return above 7 %: world shares about 5 % real since 1900 (UBS Global Investment Returns Yearbook) | use 6 % |
+| `ratioHigh` / `ratioLow` | price at least 28 years of rent (renting ahead) or at most 18 | ask Claude for local prices |
+| `rentLevel` | the rent above which buying wins at the stay | ask Claude for the rent |
+
+Decimal fields are text fields with a decimal keypad (`dec.js`): French keypads offer a comma, which a number field refuses. The live result waits 70 ms after the last keystroke; one full recalculation (threshold, range, levers, 400 futures) takes about 13 ms on a laptop.
+
 ## Yearly check (rule packs)
 
 Once a year, and after any tax reform, re-check `js/packs.js` against the sources listed in each pack and update `PACKS_ASOF`. Points most likely to move:
@@ -45,7 +68,7 @@ Mortgage rates in the packs are November 2026 starting values only; the person t
 
 ## Limits stated in the app
 
-No free worldwide feed of prices and rents exists, so both are the person's own figures. It is a decision model, not advice. The mortgage rate is held for the whole period. Costs that tenant and owner both pay (heating, electricity) are left out.
+No free worldwide feed of prices and rents exists, so both are the person's own figures. It is a decision model, not advice. Without a fixed period the mortgage rate is held for the whole loan. Costs that tenant and owner both pay (heating, electricity) are left out.
 
 ## Data and privacy
 

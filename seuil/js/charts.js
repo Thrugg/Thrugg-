@@ -19,11 +19,25 @@ export function crossing(rows, o) {
   for (const v of [bot, (top + bot) / 2, top]) s += `<line class="grid${v === 0 ? ' zero' : ''}" x1="${m.l}" x2="${m.l + iw}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="tick" x="${m.l + 2}" y="${(y(v) - 4).toFixed(1)}">${esc(o.short(v))}</text>`;
   /* years */
   const step = o.span <= 14 ? 2 : o.span <= 24 ? 4 : 5;
-  for (let i = 0; i <= o.span; i += step) s += `<text class="tick" text-anchor="${i === 0 ? 'start' : 'middle'}" x="${x(i).toFixed(1)}" y="${H - 8}">${i}</text>`;
-  s += `<text class="tick" x="${m.l + iw + 6}" y="${H - 8}">${esc(o.L.year)}</text>`;
+  /* the last tick carries the unit, anchored at its end so the two never collide */
+  const lastT = Math.floor(o.span / step) * step;
+  for (let i = 0; i <= o.span; i += step) s += i === lastT && i > 0 ? `<text class="tick" text-anchor="end" x="${(x(i) + 6).toFixed(1)}" y="${H - 8}">${i} ${esc(o.L.year)}</text>` : `<text class="tick" text-anchor="${i === 0 ? 'start' : 'middle'}" x="${x(i).toFixed(1)}" y="${H - 8}">${i}</text>`;
   /* the stay */
   if (o.stay <= o.span) s += `<line class="stay" x1="${x(o.stay).toFixed(1)}" x2="${x(o.stay).toFixed(1)}" y1="${m.t}" y2="${m.t + ih}"/><text class="tick stayT" text-anchor="middle" x="${Math.min(W - 40, Math.max(34, x(o.stay))).toFixed(1)}" y="${m.t - 16}">${esc(o.L.stay)}</text>`;
-  s += `<path class="ln rent" d="${path('rent')}"/><path class="ln buy" d="${path('own')}"/>`;
+  /* the gap between the two paths, tinted by whichever side is ahead, split exactly where they cross */
+  const segs = []; let curS = null;
+  for (let i = 0; i < pts.length; i++) {
+    const r = pts[i], sgn = r.own >= r.rent ? 1 : -1;
+    if (curS && sgn !== curS.sgn) {
+      const p0 = pts[i - 1], d0 = p0.own - p0.rent, d1 = r.own - r.rent, f = d0 / (d0 - d1), xy = p0.y + f, v = p0.own + (r.own - p0.own) * f;
+      curS.pts.push([xy, v, v]); segs.push(curS); curS = { sgn, pts: [[xy, v, v]] };
+    }
+    if (!curS) curS = { sgn, pts: [] };
+    curS.pts.push([r.y, r.own, r.rent]);
+  }
+  if (curS) segs.push(curS);
+  for (const g of segs) if (g.pts.length > 1) s += `<path class="gap ${g.sgn > 0 ? 'buy' : 'rent'}" d="${g.pts.map((q, i) => (i ? 'L' : 'M') + x(q[0]).toFixed(1) + ' ' + y(q[1]).toFixed(1)).join('')}${g.pts.slice().reverse().map(q => 'L' + x(q[0]).toFixed(1) + ' ' + y(q[2]).toFixed(1)).join('')}Z"/>`;
+  s += `<path class="ln rent" pathLength="1" d="${path('rent')}"/><path class="ln buy" pathLength="1" d="${path('own')}"/>`;
   /* the doorway where the curves cross */
   if (o.be !== null && o.be <= o.span) {
     const cx = x(o.be), cy = y(pts[o.be].own), dw = 13, dh = 30, base = Math.min(m.t + ih, cy + 12);
@@ -32,6 +46,31 @@ export function crossing(rows, o) {
   /* names at the end of each line: the upper one above its line, the lower one below */
   const last = pts[pts.length - 1], yb = y(last.own), yr = y(last.rent), buyUp = yb <= yr;
   s += `<text class="lab buy" x="${m.l + iw + 6}" y="${(yb + (buyUp ? -8 : 18)).toFixed(1)}">${esc(o.L.buy)}</text><text class="lab rent" x="${m.l + iw + 6}" y="${(yr + (buyUp ? 18 : -8)).toFixed(1)}">${esc(o.L.rent)}</text>`;
+  /* the reading line the finger moves; the screen fills it in */
+  s += `<g class="scrub" hidden><line x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}"/><circle class="rent" r="5"/><circle class="buy" r="5"/></g><rect class="hit" x="${m.l}" y="0" width="${iw}" height="${H}" fill="transparent"/>`;
+  return s.replace('<svg class="chart"', `<svg class="chart" data-g="${[m.l, iw, o.span, top, bot, m.t, ih].join(',')}"`) + '</svg>';
+}
+
+/* SE-2 drawn: where the threshold fell in each simulated future. One column per year, a last column for "later or
+   never"; years inside the stay are in the buying colour. bes: sorted threshold years (HORIZON + 1 = never). */
+export function fan(bes, o) {
+  const W = Math.max(280, o.w), H = 150, m = { l: 6, r: 6, t: 18, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const span = Math.max(o.stay + 3, Math.min(40, (bes[Math.floor(bes.length * 0.85)] || 10) + 2));
+  const bins = new Array(span + 1).fill(0);   // 1…span, then index span = later or never
+  for (const b of bes) bins[b > span ? span : Math.max(0, b - 1)] += 1;
+  const cols = span + 1, cw = iw / (cols + 0.6), max = Math.max(1, ...bins);
+  let s = `<svg class="chart fan" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.L.aria)}">`;
+  s += `<line class="grid zero" x1="${m.l}" x2="${m.l + iw}" y1="${m.t + ih}" y2="${m.t + ih}"/>`;
+  bins.forEach((n, i) => {
+    if (!n) return;
+    const later = i === span, h = Math.max(2, ih * n / max), x = m.l + (later ? i + 0.6 : i) * cw;
+    s += `<rect class="${later ? 'never' : i + 1 <= o.stay ? 'in' : 'out'}" x="${(x + 1).toFixed(1)}" y="${(m.t + ih - h).toFixed(1)}" width="${Math.max(1.5, cw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"><title>${esc(later ? o.L.later : o.L.year + ' ' + (i + 1))}: ${n}</title></rect>`;
+  });
+  const sx = m.l + o.stay * cw;
+  s += `<line class="stay" x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${m.t - 4}" y2="${m.t + ih}"/><text class="tick stayT" text-anchor="${sx > W - 70 ? 'end' : 'start'}" x="${(sx + (sx > W - 70 ? -4 : 4)).toFixed(1)}" y="${m.t + 4}">${esc(o.L.stay)}</text>`;
+  const step = span <= 14 ? 2 : span <= 28 ? 5 : 10;
+  for (let i = step; i <= span - 3; i += step) s += `<text class="tick" text-anchor="middle" x="${(m.l + (i - 0.5) * cw).toFixed(1)}" y="${H - 7}">${i}</text>`;
+  s += `<text class="tick" text-anchor="end" x="${m.l + iw}" y="${H - 7}">${esc(o.L.later)}</text>`;
   return s + '</svg>';
 }
 

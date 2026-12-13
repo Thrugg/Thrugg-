@@ -1,49 +1,133 @@
-/* Seuil — every screen. Reads the state, draws HTML, handles taps through data-act and typing through data-f. */
+/* Seuil — every screen. Reads the state, draws HTML, handles taps through data-act and typing through data-f.
+   The threshold screen reads top to bottom as: the answer (a year, a timeline, three figures and the two paths), what
+   would change it (levers, one tap each, with undo), your figures (live), then the detail behind the answer. On a
+   wide screen the figures sit in a column on the right and stay in view. */
 import { hpiFor } from './history.js';
-import { monteCarlo } from './engine.js';
 import { S, save, saveUi, reset, newLoc, examples, setInbox, exportBackup, importBackup } from './store.js';
-import { analyse, bridge, totals, HORIZON } from './engine.js';
+import { analyse, bridge, totals, monteCarlo, HORIZON } from './engine.js';
+import { levers } from './levers.js';
+import { dec } from './dec.js';
 import { PACKS, PACK_ORDER, PACKS_ASOF, CURRENCIES, RULE_FIELDS, rulesFor } from './packs.js';
-import { crossing, compareLines } from './charts.js';
+import { crossing, compareLines, fan } from './charts.js';
 import { t, setLang, lang } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* *bold* in a translated sentence becomes the figure that matters */
+const rich = s => esc(s).replace(/\*([^*]+)\*/g, '<b>$1</b>');
 const TABS = ['seuil', 'compare', 'rules', 'settings'];
-const ui = { session: undefined, rulesPack: null };
+const ui = { session: undefined, rulesPack: null, a: null, lv: [], lvAll: false, undo: null };
 const loc = () => lang() === 'fr' ? 'fr-FR' : 'en-GB';
 const nf = {};
 const money = (v, cur) => { const k = loc() + cur; nf[k] = nf[k] || new Intl.NumberFormat(loc(), { style: 'currency', currency: cur, maximumFractionDigits: 0 }); return nf[k].format(Math.round(v || 0)).replace(/^-/, '−'); };
-const signed = (v, cur) => (v > 0 ? '+' : '') + money(v, cur);
+const moneyC = (v, cur) => { const k = 'c' + loc() + cur; nf[k] = nf[k] || new Intl.NumberFormat(loc(), { style: 'currency', currency: cur, notation: 'compact', maximumFractionDigits: 1 }); return Math.abs(v) < 10000 ? money(v, cur) : nf[k].format(v).replace(/^-/, '−'); };
+const signed = (v, cur) => (v > 0 ? '+' : v < 0 ? '−' : '') + money(Math.abs(v), cur);
 const short = v => new Intl.NumberFormat(loc(), { notation: 'compact', maximumFractionDigits: 1 }).format(v);
-const pct = (v, d = 1) => new Intl.NumberFormat(loc(), { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(v) + ' %';
-const width = () => Math.min(680, document.documentElement.clientWidth) - 40;
+const pct = (v, d = 1) => new Intl.NumberFormat(loc(), { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(v) + ' %';
+const num1 = v => new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(v);
+const num2 = v => new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(v);
 const cur = () => S.locs.find(l => l.id === S.ui.loc) || S.locs[0] || null;
 const yr = n => n > HORIZON ? t('never') : String(n);
-const num1 = v => new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(v);
-const yrWord = n => n === null ? t('never') : t('sens.y', { n });
-function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
+const yrShort = n => n === null || n > HORIZON ? t('never') : t('cmp.year', { n });
+const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const shown = v => v === '' || v == null ? '' : lang() === 'fr' ? String(v).replace('.', ',') : String(v);
+
+/* chart width follows the column it sits in */
+const WIDE = 1020;
+const vw = () => document.documentElement.clientWidth;
+const colW = () => vw() >= WIDE ? Math.min(1240, vw()) - 48 - 392 - 32 : Math.min(720, vw()) - 40;
+const plotW = () => colW() - 28;
+
+function toast(msg, undo) {
+  const el = $('#toast');
+  el.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-act="undo">${esc(t('lv.undo'))}</button>` : ''}`;
+  el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => { el.classList.remove('on'); ui.undo = null; }, undo ? 6000 : 2400);
+}
 function sheet(html) { const d = $('#sheet'); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; }
 const closeSheet = () => { const d = $('#sheet'); if (d.open) d.close(); };
 
-/* ---------- the threshold ---------- */
-function heroHtml(l, a) {
-  if (!a.ok) return `<section class="hero"><p class="kicker">${esc(l.name || t('loc.unnamed'))}</p><h1>${esc(t('hero.empty'))}</h1><p class="sub">${esc(t('hero.emptySub'))}</p></section>`;
-  let h1, range;
-  if (a.be === null) { h1 = t('hero.never', { n: HORIZON }); range = a.lo <= HORIZON ? t('hero.neverRange', { lo: a.lo }) : t('hero.neverFirm'); }
+/* ---------- the answer ---------- */
+function spanOf(a) { return Math.min(HORIZON, Math.max(12, Math.max(a.stay, a.be ?? 0, a.hi <= HORIZON ? a.hi : (a.be === null ? 25 : 0)) + 5)); }
+
+function ribbon(a, span) {
+  const P = v => (Math.max(0, Math.min(span, v)) / span * 100).toFixed(2);
+  let bars;
+  if (a.be === null) bars = `<i class="r" style="left:0;width:100%"></i>`;
   else {
-    h1 = a.be <= 1 ? t('hero.now') : t('hero.after', { n: a.be });
+    const end = a.until ? Math.min(span, a.until) : span;
+    bars = `<i class="r" style="left:0;width:${P(a.be)}%"></i><i class="b" style="left:${P(a.be)}%;width:${(P(end) - P(a.be)).toFixed(2)}%"></i>${a.until && a.until < span ? `<i class="r" style="left:${P(a.until)}%;width:${(100 - P(a.until)).toFixed(2)}%"></i>` : ''}`;
+  }
+  const you = Math.min(span, a.stay), ahead = a.at.adv >= 0;
+  return `<div class="ribbon" role="img" aria-label="${esc(t('rib.aria'))}">
+<span class="pin you ${ahead ? 'buy' : 'rent'}" style="--x:${P(you)}%">${esc(t('rib.you', { n: a.stay }))}</span>
+<div class="rbar">${bars}<b class="tick you" style="left:${P(you)}%"></b>${a.be !== null && a.be <= span ? `<b class="tick door" style="left:${P(a.be)}%"></b>` : ''}</div>
+${a.be !== null && a.be <= span ? `<span class="pin door" style="--x:${P(a.be)}%">${esc(t('rib.door', { n: a.be }))}</span>` : ''}
+<div class="rlab"><span>0</span><span>${span} ${esc(t('u.years'))}</span></div></div>`;
+}
+
+function heroHtml(l, a, mc) {
+  if (!a.ok) return `<section class="hero rise"><p class="kicker">${esc(l.name || t('loc.unnamed'))}</p><h1>${esc(t('hero.empty'))}</h1><p class="sub">${esc(t('hero.emptySub'))}</p></section>`;
+  let lead, n, range;
+  if (a.be === null) { lead = t('v.leadRent'); n = HORIZON + t('v.plus'); range = a.lo <= HORIZON ? t('hero.neverRange', { lo: a.lo }) : t('hero.neverFirm'); }
+  else {
+    lead = a.be <= 1 ? t('v.leadNow') : t('v.leadBuy'); n = String(Math.max(1, a.be));
     range = a.lo === a.hi ? t('hero.rangeNone') : a.hi > HORIZON ? t('hero.rangeOpen', { lo: a.lo }) : t('hero.range', { lo: a.lo, hi: a.hi });
     if (a.until) range += ' ' + t('hero.until', { n: a.until });
   }
-  const adv = a.at.adv, stay = t(adv >= 0 ? 'hero.stayBuy' : 'hero.stayRent', { n: a.stay, v: money(Math.abs(adv), l.cur) });
-  const span = Math.min(HORIZON, Math.max(12, Math.max(a.stay, a.be ?? 0, a.hi <= HORIZON ? a.hi : (a.be === null ? 25 : 0)) + 5));
-  const svg = crossing(a.rows, { w: width(), span, be: a.be, lo: a.lo, hi: Math.min(a.hi, HORIZON), stay: a.stay, short, L: { buy: t('chart.buy'), rent: t('chart.rent'), stay: t('chart.stay', { n: a.stay }), year: t('u.years'), aria: t('chart.aria') } });
-  return `<section class="hero ${a.be === null ? 'isRent' : 'isBuy'}"><p class="kicker">${esc(l.name || t('loc.unnamed'))} · ${esc(t('pack.' + l.pack))}${l.ex ? ` · <span class="exTag">${esc(t('ex.tag'))}</span>` : ''}</p>
-<h1>${esc(h1)}</h1><p class="range">${esc(range)}</p><p class="sub">${esc(stay)}</p>
-<div class="plot">${svg}</div><p class="note cap">${esc(t('chart.cap'))}</p></section>`;
+  const adv = a.at.adv, ahead = adv >= 0, span = spanOf(a);
+  const svg = crossing(a.rows, { w: plotW(), span, be: a.be, lo: a.lo, hi: Math.min(a.hi, HORIZON), stay: a.stay, short, L: { buy: t('chart.buy'), rent: t('chart.rent'), stay: t('chart.stay', { n: a.stay }), year: t('u.years'), aria: t('chart.aria') } });
+  const T = totals(l), p = Math.round(mc.pAhead * 100);
+  return `<section class="hero ${ahead ? 'isBuy' : 'isRent'}">
+<p class="kicker rise">${esc(l.name || t('loc.unnamed'))} · ${esc(t('pack.' + l.pack))}${l.ex ? ` · <span class="exTag">${esc(t('ex.tag'))}</span>` : ''}</p>
+<div class="verdict rise" style="--d:1"><p class="lead">${esc(lead)}</p><p class="big ${a.be === null ? 'rent' : 'buy'}"><span class="n num">${esc(n)}</span><span class="u">${esc(t('v.unit', { n: a.be ?? HORIZON }))}</span></p><p class="range">${esc(range)}</p></div>
+<div class="rise" style="--d:2">${ribbon(a, span)}</div>
+<div class="kpis rise" style="--d:3">
+<div class="kpi ${ahead ? 'buy' : 'rent'}"><span class="kl">${esc(t('kpi.at', { n: a.stay }))}</span><b class="kv num" title="${money(Math.abs(adv), l.cur)}">${moneyC(Math.abs(adv), l.cur)}</b><span class="ks">${esc(t(ahead ? 'kpi.atBuy' : 'kpi.atRent'))}</span></div>
+<div class="kpi"><span class="kl">${esc(t('kpi.mc'))}</span><b class="kv num">${p} %</b><span class="meter" aria-hidden="true"><i style="width:${p}%"></i></span><span class="ks">${esc(t('kpi.mcSub', { n: mc.n }))}</span></div>
+<div class="kpi"><span class="kl">${esc(t('kpi.ratio'))}</span><b class="kv num">${a.ratio === null ? '–' : num1(a.ratio)}</b><span class="ks">${T.sqm > 0 ? esc(t('kpi.ratioSub', { v: money(a.price / T.sqm, l.cur) })) : ''}</span></div></div>
+<div class="plot rise" style="--d:4">${svg}</div>
+<p class="readout num" id="readout" aria-live="polite">${esc(t('scrub.hint'))}</p></section>`;
 }
 
+/* ---------- what would change it ---------- */
+function leverVars(l, x) {
+  const v = x.v, c = l.cur, unit = v.perSqm ? '/m²' : '', y = n => yrShort(n);
+  switch (x.id) {
+    case 'stay': return { be: v.be, stay: t('cmp.stayV', { n: v.stay }) };
+    case 'price': return { price: money(v.price, c) + unit, pct: pct(v.pct), gap: money(v.gap, c), stay: v.stay };
+    case 'priceFar': case 'priceRoom': return { price: money(v.price, c) + unit, pct: pct(v.pct), stay: v.stay };
+    case 'rate': case 'rateFar': case 'rateRoom': case 'rateThin': return { rate: pct(v.rate, 2), d: num2(v.d), stay: v.stay };
+    case 'rateNone': return { stay: v.stay };
+    case 'downMore': case 'downLess': return { share: v.share, down: money(v.down, c), gain: money(v.gain, c), rate: pct(v.rate, 2), ret: pct(v.ret, 1), stay: v.stay };
+    case 'renew': return { be: y(v.be), be2: y(v.be2), d: signed(v.d, c), stay: v.stay };
+    case 'minDown': return { min: v.min, have: pct(v.have, 0), usual: v.usual };
+    case 'growthGap': return { gP: pct(v.gP, 2), gR: pct(v.gR, 2), n: num1(v.n), n2: num1(v.n2), stay: v.stay, be: y(v.be), be2: y(v.be2) };
+    case 'retHigh': return { ret: pct(v.ret, 2), be2: y(v.be2) };
+    case 'ratioHigh': case 'ratioLow': return { n: num1(v.n) };
+    case 'rentLevel': return { rent: money(v.rent, c), pct: pct(v.pct, 0), stay: v.stay };
+  }
+  return {};
+}
+const LV_ICON = {
+  good: '<path d="M5 12.5l4.2 4.2L19 7"/>',
+  warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.1"/>'
+};
+function leversHtml(l, a) {
+  if (!a.ok) return '';
+  const L = ui.lv = levers(l, a);
+  const shown_ = ui.lvAll ? L : L.slice(0, 4);
+  const item = (x, i) => {
+    const V = leverVars(l, x), btn = x.patch ? `<button class="btn sm try" data-act="lever" data-i="${i}">${esc(t('lv.' + x.id + '.btn', V))}</button>` : x.act === 'ask-place' ? `<button class="btn sm try" data-act="ask-place">${esc(t('lv.' + x.id + '.btn', V))}</button>` : '';
+    return `<li class="lv ${x.tone} rise" style="--d:${Math.min(i, 6)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${LV_ICON[x.tone]}</svg><div class="lt"><p class="lh">${rich(t('lv.' + x.id + '.t', V))}</p><p class="lb">${rich(t('lv.' + x.id + '.b', V))}</p>${btn}</div></li>`;
+  };
+  const more = L.length > 4 ? `<button class="link more" data-act="lv-all">${esc(ui.lvAll ? t('lv.less') : t('lv.more', { n: L.length - 4 }))}</button>` : '';
+  return `<section class="levers"><h2 class="rise">${esc(t('lv.h'))}</h2><p class="note rise">${esc(t('lv.sub'))}</p>
+${L.length ? `<ol class="lvs">${shown_.map(item).join('')}</ol>${more}` : `<p class="empty">${esc(t('lv.none'))}</p>`}</section>`;
+}
+
+/* ---------- the detail ---------- */
 function bridgeHtml(l, a) {
   const rows = bridge(a.at); let run = 0; const cum = [0];
   rows.forEach(r => { run += r.v; cum.push(run); });
@@ -55,48 +139,69 @@ function bridgeHtml(l, a) {
     return `<div class="brow"><span class="bl">${esc(t('br.' + r.k))}</span><span class="bt"><i class="${r.v >= 0 ? 'pos' : 'neg'}" style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%"></i><b class="z" style="left:${sc(0).toFixed(2)}%"></b></span><span class="bv num">${signed(r.v, l.cur)}</span></div>`;
   }).join('');
   const adv = a.at.adv;
-  return `<section><h2>${esc(t('br.title', { n: a.stay }))}</h2><p class="note">${esc(t('br.sub'))}</p>
+  return `<section class="card pad"><h2>${esc(t('br.title', { n: a.stay }))}</h2><p class="note">${esc(t('br.sub'))}</p>
 <div class="bridge">${body}<div class="brow total"><span class="bl">${esc(t(adv >= 0 ? 'br.totalBuy' : 'br.totalRent'))}</span><span class="bt"><i class="${adv >= 0 ? 'pos' : 'neg'} solid" style="left:${sc(Math.min(0, adv)).toFixed(2)}%;width:${Math.max(0.8, Math.abs(sc(adv) - sc(0))).toFixed(2)}%"></i><b class="z" style="left:${sc(0).toFixed(2)}%"></b></span><span class="bv num">${money(Math.abs(adv), l.cur)}</span></div></div>
 <p class="note">${esc(t('br.adds'))}</p></section>`;
 }
 
-function outHtml(l, a) {
+/* the guesses as a tornado: each bar runs from the threshold with the guess moved down to the one with it moved up */
+function tornadoHtml(a) {
+  const N = HORIZON + 1, val = v => v === null ? N : v;
+  const finite = [a.be, ...a.sens.flatMap(s => [s.lo, s.hi])].filter(v => v !== null);
+  const cap = Math.min(N, Math.max(10, ...finite) + 4), X = v => Math.min(cap, val(v)) / cap * 100;
+  const rows = a.sens.map(s => ({ s, a: Math.min(val(s.lo), val(s.hi)), b: Math.max(val(s.lo), val(s.hi)) })).sort((p, q) => (q.b - q.a) - (p.b - p.a));
+  const base = a.be === null ? N : a.be;
+  const body = rows.map(({ s }) => {
+    const l0 = X(s.lo), h0 = X(s.hi), left = Math.min(l0, h0), w = Math.max(1.2, Math.abs(h0 - l0));
+    const open = val(s.lo) > cap || val(s.hi) > cap;
+    return `<div class="trow"><span class="tl">${esc(t('g.' + s.k))}</span><span class="tt"><i class="${open ? 'open' : ''}" style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%"></i><b class="base" style="left:${X(a.be).toFixed(2)}%"></b></span>
+<span class="tv num">${esc(t('tor.lo', { d: num2(s.d) }))} → ${esc(yrShort(s.lo))}<br>${esc(t('tor.hi', { d: num2(s.d) }))} → ${esc(yrShort(s.hi))}</span></div>`;
+  }).join('');
+  return `<section class="card pad"><h2>${esc(t('tor.h'))}</h2><p class="note">${esc(t('tor.sub'))} ${esc(t('tor.base', { y: yrShort(base > HORIZON ? null : base) }))}</p><div class="tornado">${body}</div></section>`;
+}
+
+function mcHtml(l, a, mc) {
+  const svg = fan(mc.bes, { w: colW() - 34, stay: mc.stay, L: { aria: t('mc.aria'), later: t('mc.later'), year: t('mc.year'), stay: t('mc.stay', { n: mc.stay }) } });
+  return `<section class="card pad mc"><h2>${esc(t('mc.title'))}</h2><p class="big">${esc(t('mc.ahead', { p: Math.round(mc.pAhead * 100), n: mc.stay }))}</p>
+<div class="plot">${svg}</div>
+<p class="note">${esc(mc.p50 > HORIZON ? t('mc.mostNever', { p: Math.round(mc.never * 100), n: HORIZON }) : t('mc.half', { y: mc.p50, lo: mc.p10, hi: mc.p90 > HORIZON ? t('mc.never') : mc.p90 }))} ${esc(t('mc.how', { n: mc.n }))}</p></section>`;
+}
+
+function outHtml(l, a, mc) {
   if (!a.ok) return '';
   const f = a.first, R = a.rules;
-  const sens = a.sens.map(s => `<tr><th scope="row">${esc(t('g.' + s.k))}</th><td class="num">${esc(t('sens.cell', { d: num1(s.d), y: yrWord(s.lo) }))}</td><td class="num">${esc(t('sens.cellUp', { d: num1(s.d), y: yrWord(s.hi) }))}</td></tr>`).join('');
   const kv = (k, v, cls = '') => `<div class="kv ${cls}"><span>${esc(k)}</span><b class="num">${v}</b></div>`;
-  const mc = monteCarlo(l);
-  const mcHtml = `<section class="mc"><h2>${esc(t('mc.title'))}</h2><p class="big">${esc(t('mc.ahead', { p: Math.round(mc.pAhead * 100), n: mc.stay }))}</p><p class="note">${esc(mc.p50 > HORIZON ? t('mc.mostNever', { p: Math.round(mc.never * 100), n: HORIZON }) : t('mc.half', { y: mc.p50, lo: mc.p10, hi: mc.p90 > HORIZON ? t('mc.never') : mc.p90 }))} ${esc(t('mc.how', { n: mc.n }))}</p></section>`;
-  return mcHtml + bridgeHtml(l, a) + `
-<section><h2>${esc(t('sens.title'))}</h2><p class="note">${esc(t('sens.sub'))}</p>
-<table class="tbl"><thead><tr><th></th><th>${esc(t('sens.down'))}</th><th>${esc(t('sens.up'))}</th></tr></thead><tbody>${sens}</tbody></table></section>
+  const pk = PACKS[l.pack] || PACKS.XX;
+  return `<div class="ddh"><h2>${esc(t('dd.h'))}</h2><p class="note">${esc(t('dd.sub'))}</p></div>` + mcHtml(l, a, mc) + bridgeHtml(l, a) + tornadoHtml(a) + `
 <section><h2>${esc(t('cash.title'))}</h2>
 <div class="cols"><div class="card"><h3>${esc(t('cash.day'))}</h3>
 ${kv(t('f.down'), money(a.down, l.cur))}${kv(t('cash.fees', { p: pct(a.price ? a.fees / a.price * 100 : 0) }), money(a.fees, l.cur))}${a.reno ? kv(t('f.reno'), money(a.reno, l.cur)) : ''}${kv(t('cash.total'), money(a.upfront, l.cur), 'sum')}
-<p class="note">${esc(t('cash.loan', { v: money(a.loan0, l.cur), p: pct(a.price ? a.loan0 / a.price * 100 : 0, 0) }))}${a.price && a.down / a.price * 100 < (PACKS[l.pack] || PACKS.XX).minDown ? ' ' + esc(t('cash.minDown', { p: (PACKS[l.pack] || PACKS.XX).minDown })) : ''}</p></div>
+<p class="note">${esc(t('cash.loan', { v: money(a.loan0, l.cur), p: pct(a.price ? a.loan0 / a.price * 100 : 0, 0) }))}${a.price && a.down / a.price * 100 < pk.minDown ? ' ' + esc(t('cash.minDown', { p: pk.minDown })) : ''}</p></div>
 <div class="card"><h3>${esc(t('cash.month'))}</h3>
 ${kv(t('cash.interest'), money(f.interest, l.cur))}${kv(t('cash.principal'), money(f.principal, l.cur))}${kv(t('cash.upkeep'), money(f.upkeep, l.cur))}${f.tax ? kv(t('cash.tax'), money(f.tax, l.cur)) : ''}${f.relief ? kv(t('cash.relief'), money(-f.relief, l.cur)) : ''}${kv(t('cash.owner'), money(f.ownerOut, l.cur), 'sum')}${kv(t('cash.rent'), money(f.rent, l.cur), 'sum')}
 <p class="note">${esc(t(R.loan === 'target' ? 'cash.loanTarget' : 'cash.loanAnnuity', { to: R.loanTo, y: R.loanYears, n: l.term }))}</p></div></div></section>
 <p class="note limits">${esc(t('limits.short'))} <button class="link" data-act="tab" data-tab="rules">${esc(t('limits.more'))}</button></p>`;
 }
 
-const inp = (f, v, o = {}) => `<label class="fld${o.wide ? ' wide' : ''}"><span>${esc(o.label || t('f.' + f))}</span><span class="box"><input data-f="${f}" type="${o.type || 'number'}" ${o.type === 'text' ? 'maxlength="40"' : `inputmode="decimal" min="${o.min ?? 0}" step="${o.step || 'any'}"`} value="${esc(v ?? '')}" placeholder="${esc(o.ph || '')}">${o.unit ? `<i>${esc(o.unit)}</i>` : ''}</span>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</label>`;
-const slider = (f, v, min, max, step) => `<label class="sld"><span>${esc(t('g.' + f))}</span><output data-o="${f}" class="num">${pct(Number(v), 2)}</output><input data-f="${f}" type="range" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
+/* ---------- your figures ---------- */
+const inp = (f, v, o = {}) => `<label class="fld${o.wide ? ' wide' : ''}"><span>${esc(o.label || t('f.' + f))}</span><span class="box"><input data-f="${f}" ${o.type === 'text' ? 'type="text" maxlength="40"' : 'type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"'} value="${esc(o.type === 'text' ? v ?? '' : shown(v))}" placeholder="${esc(o.ph || '')}">${o.unit ? `<i>${esc(o.unit)}</i>` : ''}</span>${o.hint ? `<small${o.hintId ? ` id="${o.hintId}"` : ''}>${esc(o.hint)}</small>` : ''}</label>`;
+const fill = (v, min, max) => ((Number(v) - min) / (max - min) * 100).toFixed(1) + '%';
+const slider = (f, v, min, max, step) => `<label class="sld"><span>${esc(t('g.' + f))}</span><output data-o="${f}" class="num">${pct(Number(v), 2)}</output><input data-f="${f}" type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="--p:${fill(v, min, max)}"></label>`;
 
 /* SE-3: price and rent levels researched by Claude for this place */
 let askBusy = false;
 function researchHtml(l) {
   const r = l.research && l.research.data;
   const card = r ? `<div class="research"><p><b>${esc(t('ask.found', { p: r.place || l.name || '' }))}</b> ${r.price_m2 ? esc(t('ask.price', { v: money(r.price_m2, l.cur) })) : ''} ${r.rent_m2 ? esc(t('ask.rent', { v: new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(r.rent_m2) + ' ' + l.cur })) : ''}</p><p class="note">${esc([r.period, t('ask.conf.' + (r.confidence || 'low')), r.note].filter(Boolean).join(' · '))}</p>${(r.sources || []).length ? `<p class="note">${r.sources.slice(0, 4).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join(' · ')}</p>` : ''}${r.price_m2 && r.rent_m2 ? `<div class="row"><button class="btn sm" data-act="ask-use">${esc(t('ask.use'))}</button></div>` : ''}</div>` : '';
-  return `<div class="row"><button class="btn sm" data-act="ask-place" ${askBusy ? 'disabled' : ''}>${esc(askBusy ? t('ask.wait') : t('ask.btn'))}</button></div>${card}`;
+  return `<div class="row"><button class="btn sm ask" data-act="ask-place" ${askBusy ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>${esc(askBusy ? t('ask.wait') : t('ask.btn'))}</button></div>${card}`;
 }
 /* SE-4: the last ten years of house prices next to the price-growth guess */
 function historyHtml(l) {
   const h = hpiFor(l.pack, () => { if (S.ui.tab === 'seuil') render(); });
   const g = l.research && l.research.data && typeof l.research.data.growth_10y_pct === 'number' ? l.research.data.growth_10y_pct : null;
   const bits = [];
-  if (h) bits.push(t('hist.hpi', { c: t('pack.' + l.pack), v: num1(h.pct), a: h.from, b: h.to }));
-  if (g !== null) bits.push(t('hist.claude', { v: num1(g) }));
+  if (h) bits.push(t('hist.hpi', { c: t('pack.' + l.pack), v: num2(h.pct), a: h.from, b: h.to }));
+  if (g !== null) bits.push(t('hist.claude', { v: num2(g) }));
   return bits.length ? `<p class="note hist">${esc(bits.join(' '))}</p>` : '';
 }
 function formHtml(l) {
@@ -109,70 +214,103 @@ function formHtml(l) {
     const base = k === 'transfer' && p.regions ? (p.regions.find(r => r[0] === (l.region || p.region)) || [0, 0, p.transfer])[2] : p[k];
     const v = l.ov && l.ov[k] !== undefined ? l.ov[k] : '';
     if (k === 'cgtFree') return `<label class="fld"><span>${esc(t('r.cgtFree'))}</span><span class="box"><select data-ov="cgtFree"><option value=""${v === '' ? ' selected' : ''}>${esc(t('r.pack'))}: ${esc(cgtWord(p.cgtFree))}</option><option value="0"${v === 0 ? ' selected' : ''}>${esc(cgtWord(0))}</option><option value="null"${v === null ? ' selected' : ''}>${esc(cgtWord(null))}</option>${[2, 5, 10].map(n => `<option value="${n}"${v === n ? ' selected' : ''}>${esc(cgtWord(n))}</option>`).join('')}</select></span></label>`;
-    return `<label class="fld"><span>${esc(t('r.' + k))}</span><span class="box"><input data-ov="${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(v)}" placeholder="${base}"><i>%</i></span></label>`;
+    return `<label class="fld"><span>${esc(t('r.' + k))}</span><span class="box"><input data-ov="${k}" type="text" inputmode="decimal" autocomplete="off" value="${esc(shown(v))}" placeholder="${esc(shown(base))}"><i>%</i></span></label>`;
   }).join('');
   const nOv = Object.keys(l.ov || {}).length;
-  return `<section class="form"><h2>${esc(t('form.home'))}</h2>
+  const P0 = T.price, auto = Math.round(P0 * R.usualDown / 100);
+  return `<section class="form"><div class="fh"><h2>${esc(t('form.tune'))}</h2><p class="note">${esc(t('form.tuneSub'))}</p></div>
+<div class="fgroup"><h3>${esc(t('form.home'))}</h3>
 <div class="grid">${inp('name', l.name, { type: 'text', wide: 1, ph: t('f.namePh') })}
 <label class="fld"><span>${esc(t('f.pack'))}</span><span class="box"><select data-f="pack">${packs}</select></span></label>${regions}${curSel}
 <div class="fld wide"><span>${esc(t('f.mode'))}</span><div class="seg" role="group"><button data-act="mode" data-m="total" aria-pressed="${!per}">${esc(t('f.modeTotal'))}</button><button data-act="mode" data-m="sqm" aria-pressed="${per}">${esc(t('f.modeSqm'))}</button></div></div>
-${inp('sqm', l.sqm, { unit: 'm²', step: 1 })}${inp('price', l.price || '', { unit: u, step: per ? 50 : 1000 })}${inp('rent', l.rent || '', { unit: u, step: per ? 0.5 : 10, hint: t('f.rentHint') })}</div>
-<p class="note derived" id="derived">${derivedText(l, T)}</p>${researchHtml(l)}
-<h2>${esc(t('form.money'))}</h2>
-<div class="grid">${(() => { const P0 = totals(l).price, R0 = rulesFor(l), auto = Math.round(P0 * R0.usualDown / 100); return inp('down', l.down ?? '', { unit: l.cur, step: 1000, ph: P0 ? String(auto) : '', hint: l.down == null || l.down === '' ? t('f.downAuto', { p: R0.usualDown, v: money(auto, l.cur) }) : t('f.downHint') }); })()}${inp('reno', l.reno || '', { unit: l.cur, step: 1000, hint: t('f.renoHint') })}
-${inp('rate', l.rate, { unit: '%', step: 0.05 })}${inp('fixYears', l.fixYears || '', { unit: t('u.years'), step: 1, min: 0, hint: t('f.fixHint') })}${Number(l.fixYears) > 0 ? inp('rate2', l.rate2 ?? '', { unit: '%', step: 0.05, ph: l.rate, hint: t('f.rate2Hint') }) : ''}${R.loan === 'annuity' ? inp('term', l.term, { unit: t('u.years'), step: 1, min: 1 }) : ''}${inp('stay', l.stay, { unit: t('u.years'), step: 1, min: 1, hint: t('f.stayHint') })}</div>
-<h2>${esc(t('form.guess'))}</h2><p class="note">${esc(t('form.guessSub'))}</p>${historyHtml(l)}
-<div class="slds">${slider('gPrice', l.gPrice, -2, 8, 0.25)}${slider('gRent', l.gRent, -2, 8, 0.25)}${slider('ret', l.ret, 0, 10, 0.25)}</div>
-<details class="more"${S.ui.open.rules ? ' open' : ''} data-open="rules"><summary>${esc(t('form.rules'))}${nOv ? ` <em>${esc(t('form.changed', { n: nOv }))}</em>` : ''}</summary>
+${inp('sqm', l.sqm, { unit: 'm²' })}${inp('price', l.price || '', { unit: u })}${inp('rent', l.rent || '', { unit: u, hint: t('f.rentHint') })}</div>
+<p class="note derived" id="derived">${derivedText(l, T)}</p>${researchHtml(l)}</div>
+<div class="fgroup"><h3>${esc(t('form.money'))}</h3>
+<div class="grid">${inp('down', l.down ?? '', { unit: l.cur, ph: P0 ? String(auto) : '', hintId: 'downHint', hint: downHint(l) })}${inp('reno', l.reno || '', { unit: l.cur, hint: t('f.renoHint') })}
+${inp('rate', l.rate, { unit: '%' })}${inp('fixYears', l.fixYears || '', { unit: t('u.years'), hint: t('f.fixHint') })}${Number(l.fixYears) > 0 ? inp('rate2', l.rate2 ?? '', { unit: '%', ph: shown(l.rate), hint: t('f.rate2Hint') }) : ''}${R.loan === 'annuity' ? inp('term', l.term, { unit: t('u.years') }) : ''}${inp('stay', l.stay, { unit: t('u.years'), hint: t('f.stayHint') })}</div></div>
+<div class="fgroup"><h3>${esc(t('form.guess'))}</h3><p class="note">${esc(t('form.guessSub'))}</p>${historyHtml(l)}
+<div class="slds">${slider('gPrice', l.gPrice, -2, 8, 0.25)}${slider('gRent', l.gRent, -2, 8, 0.25)}${slider('ret', l.ret, 0, 10, 0.25)}</div></div>
+<details class="more fgroup"${S.ui.open.rules ? ' open' : ''} data-open="rules"><summary>${esc(t('form.rules'))}${nOv ? ` <em>${esc(t('form.changed', { n: nOv }))}</em>` : ''}</summary>
 <p class="note">${esc(t('form.rulesSub', { p: t('pack.' + l.pack) }))}</p><div class="grid">${rules}</div>
 <label class="fld wide"><span>${esc(t('r.loan'))}</span><span class="box"><select data-ov="loan"><option value="">${esc(t('r.pack'))}: ${esc(t('r.loan.' + p.loan))}</option><option value="annuity"${l.ov && l.ov.loan === 'annuity' ? ' selected' : ''}>${esc(t('r.loan.annuity'))}</option><option value="target"${l.ov && l.ov.loan === 'target' ? ' selected' : ''}>${esc(t('r.loan.target'))}</option></select></span></label>
 ${nOv ? `<div class="row"><button class="btn sm" data-act="ov-reset">${esc(t('form.rulesReset'))}</button></div>` : ''}</details>
 <div class="row end"><button class="link danger" data-act="loc-del">${esc(t('loc.del'))}</button></div></section>`;
 }
+function downHint(l) { const R = rulesFor(l), auto = Math.round(totals(l).price * R.usualDown / 100); return l.down == null || l.down === '' ? t('f.downAuto', { p: R.usualDown, v: money(auto, l.cur) }) : t('f.downHint'); }
 const cgtWord = v => v === null ? t('r.cgt.always') : v === 0 ? t('r.cgt.never') : t('r.cgt.after', { n: v });
 function derivedText(l, T) {
   if (!(T.price > 0) || !(T.sqm > 0)) return '';
   const bits = [t('d.sqm', { v: money(T.price / T.sqm, l.cur) })];
-  if (T.rent > 0) { bits.push(t('d.rentSqm', { v: new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(T.rent / T.sqm) + ' ' + l.cur })); bits.push(t('d.ratio', { n: new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(T.price / (T.rent * 12)) })); }
+  if (T.rent > 0) { bits.push(t('d.rentSqm', { v: new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(T.rent / T.sqm) + ' ' + l.cur })); bits.push(t('d.ratio', { n: num1(T.price / (T.rent * 12)) })); }
   if (l.mode === 'sqm') bits.unshift(t('d.total', { p: money(T.price, l.cur), r: money(T.rent, l.cur) }));
   return esc(bits.join(' · '));
 }
 
-const locChips = () => `<div class="locs" role="tablist" aria-label="${esc(t('loc.aria'))}">${S.locs.map(l => `<button role="tab" data-act="loc" data-id="${l.id}" aria-selected="${l.id === S.ui.loc}">${esc(l.name || t('loc.unnamed'))}</button>`).join('')}<button class="add" data-act="loc-add">${esc(t('loc.add'))}</button></div>`;
+const locChips = () => `<div class="locs" role="tablist" aria-label="${esc(t('loc.aria'))}">${S.locs.map(l => `<button role="tab" data-act="loc" data-id="${l.id}" aria-selected="${l.id === (cur() || {}).id}">${esc(l.name || t('loc.unnamed'))}</button>`).join('')}<button class="add" data-act="loc-add">${esc(t('loc.add'))}</button></div>`;
 const exBanner = () => S.locs.some(l => l.ex) ? `<p class="banner">${esc(t('ex.banner'))} <button class="link" data-act="ex-off">${esc(t('ex.off'))}</button></p>` : '';
 
 function renderSeuil() {
   const l = cur();
-  if (!l) return `<section class="hero"><h1>${esc(t('none.h1'))}</h1><p class="sub">${esc(t('none.sub'))}</p><div class="row"><button class="btn pri" data-act="loc-add">${esc(t('loc.add'))}</button></div></section>`;
-  const a = analyse(l);
-  return exBanner() + locChips() + `<div id="hero">${heroHtml(l, a)}</div>${formHtml(l)}<div id="out">${outHtml(l, a)}</div>`;
+  if (!l) return `<section class="hero empty rise"><svg class="doorway" viewBox="0 0 120 120" aria-hidden="true"><path d="M30 108V52a30 30 0 0 1 60 0v56"/><path d="M14 108h92"/></svg><h1>${esc(t('none.h1'))}</h1><p class="sub">${esc(t('none.sub'))}</p><div class="row"><button class="btn pri" data-act="loc-add">${esc(t('loc.add'))}</button><button class="btn" data-act="ex-on">${esc(t('ex.on'))}</button></div></section>`;
+  const a = ui.a = analyse(l), mc = a.ok ? monteCarlo(l) : null;
+  return exBanner() + locChips() + `<div class="sgrid"><div class="g-hero" id="hero">${heroHtml(l, a, mc)}</div><div class="g-lv" id="lv">${leversHtml(l, a)}</div><aside class="g-form">${formHtml(l)}</aside><div class="g-out" id="out">${a.ok ? outHtml(l, a, mc) : ''}</div></div>`;
 }
-/* typing only redraws the results, so the field keeps the cursor */
+
+/* typing only redraws the results, so the field keeps the cursor; a burst of keystrokes or a slider drag is
+   worked out once it pauses (the levers and the 400 futures are a few hundred runs of the model) */
+let refT = 0;
+function refreshSoon() { clearTimeout(refT); refT = setTimeout(refresh, 70); }
 function refresh() {
+  clearTimeout(refT);
   const l = cur(); if (!l || S.ui.tab !== 'seuil') return;
-  const a = analyse(l), h = $('#hero'), o = $('#out'), d = $('#derived');
-  if (h) h.innerHTML = heroHtml(l, a); if (o) o.innerHTML = outHtml(l, a); if (d) d.innerHTML = derivedText(l, totals(l));
+  $('#main').classList.remove('anim');            // typing never replays the entrance
+  const a = ui.a = analyse(l), mc = a.ok ? monteCarlo(l) : null;
+  const set = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+  set('hero', heroHtml(l, a, mc)); set('lv', leversHtml(l, a)); set('out', a.ok ? outHtml(l, a, mc) : ''); set('derived', derivedText(l, totals(l)));
+  const dh = document.getElementById('downHint'); if (dh) dh.textContent = downHint(l);
+  const di = document.querySelector('[data-f=down]'); if (di && document.activeElement !== di) di.placeholder = String(Math.round(totals(l).price * rulesFor(l).usualDown / 100) || '');
+}
+
+/* reading the chart with a finger */
+function scrub(ev) {
+  const svg = ev.target.closest && ev.target.closest('svg.chart[data-g]'); if (!svg || !ui.a || !ui.a.ok) return;
+  const [ml, iw, span, top, bot, mt, ih] = svg.dataset.g.split(',').map(Number);
+  const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width;
+  const y = Math.max(0, Math.min(span, Math.round(((ev.clientX - r.left) * k - ml) / iw * span)));
+  const row = ui.a.rows[y]; if (!row) return;
+  const X = (ml + iw * y / span).toFixed(1), Y = v => (mt + ih * (1 - (v - bot) / (top - bot))).toFixed(1);
+  const g = svg.querySelector('.scrub'); g.removeAttribute('hidden');
+  const ln = g.querySelector('line'); ln.setAttribute('x1', X); ln.setAttribute('x2', X);
+  const cb = g.querySelector('circle.buy'), cr = g.querySelector('circle.rent');
+  cb.setAttribute('cx', X); cb.setAttribute('cy', Y(row.own)); cr.setAttribute('cx', X); cr.setAttribute('cy', Y(row.rent));
+  const l = cur(), o = $('#readout');
+  if (o) { o.textContent = t('scrub.read', { y, b: money(row.own, l.cur), r: money(row.rent, l.cur), w: t(row.adv >= 0 ? 'scrub.buyW' : 'scrub.rentW'), v: money(Math.abs(row.adv), l.cur) }); o.className = 'readout num on ' + (row.adv >= 0 ? 'buy' : 'rent'); }
 }
 
 /* ---------- compare ---------- */
 function renderCompare() {
-  if (S.locs.length < 2) return `<section><h1>${esc(t('cmp.h1'))}</h1><p class="sub">${esc(t('cmp.need'))}</p><div class="row"><button class="btn pri" data-act="loc-add">${esc(t('loc.add'))}</button></div></section>`;
+  if (S.locs.length < 2) return `<section class="rise"><h1>${esc(t('cmp.h1'))}</h1><p class="sub">${esc(t('cmp.need'))}</p><div class="row"><button class="btn pri" data-act="loc-add">${esc(t('loc.add'))}</button></div></section>`;
   const picked = S.locs.filter(l => S.cmp.includes(l.id)), A = picked.map(l => ({ l, a: analyse(l) })).filter(x => x.a.ok);
   const chips = `<div class="chips">${S.locs.map(l => `<button class="chip" data-act="cmp" data-id="${l.id}" aria-pressed="${S.cmp.includes(l.id)}">${esc(l.name || t('loc.unnamed'))}</button>`).join('')}</div>`;
-  if (!A.length) return `<section><h1>${esc(t('cmp.h1'))}</h1><p class="sub">${esc(t('cmp.pick'))}</p>${chips}</section>`;
+  if (!A.length) return `<section class="rise"><h1>${esc(t('cmp.h1'))}</h1><p class="sub">${esc(t('cmp.pick'))}</p>${chips}</section>`;
   const span = Math.min(HORIZON, Math.max(15, ...A.map(x => Math.max(x.a.stay, x.a.be ?? 0) + 5)));
-  const svg = compareLines(A.map(x => ({ name: x.l.name || t('loc.unnamed'), vals: x.a.rows.map(r => r.adv / x.a.price * 100) })), { w: width(), span, aria: t('cmp.aria') });
-  const row = (k, f, cls = '') => `<tr class="${cls}"><th scope="row">${esc(t(k))}</th>${A.map((x, i) => `<td class="num">${f(x, i)}</td>`).join('')}</tr>`;
+  const W = Math.min(980, vw() >= WIDE ? Math.min(1240, vw()) - 48 : Math.min(720, vw()) - 40);
+  const svg = compareLines(A.map(x => ({ name: x.l.name || t('loc.unnamed'), vals: x.a.rows.map(r => r.adv / x.a.price * 100) })), { w: W - 28, span, aria: t('cmp.aria') });
+  const row = (k, f) => `<tr><th scope="row">${esc(t(k))}</th>${A.map((x, i) => `<td class="num">${f(x, i)}</td>`).join('')}</tr>`;
   const best = Math.min(...A.map(x => x.a.be ?? 99));
-  return `<section><h1>${esc(t('cmp.h1'))}</h1><p class="sub">${esc(t('cmp.sub'))}</p>${chips}</section>
-<section><div class="plot">${svg}</div><p class="note cap">${esc(t('cmp.cap'))}</p></section>
-<section><div class="scroll"><table class="tbl cmp"><thead><tr><th></th>${A.map((x, i) => `<th><i class="dot c${i}"></i>${esc(x.l.name || t('loc.unnamed'))}</th>`).join('')}</tr></thead><tbody>
+  const win = A.find(x => (x.a.be ?? 99) === best && best < 99);
+  const P = v => (Math.min(span, v) / span * 100).toFixed(2);
+  const race = A.map((x, i) => `<div class="race rise" style="--d:${i + 1}"><span class="rn"><i class="dot c${i}"></i>${esc(x.l.name || t('loc.unnamed'))}</span><span class="rbar">${x.a.be === null ? `<i class="r" style="left:0;width:100%"></i>` : `<i class="r" style="left:0;width:${P(x.a.be)}%"></i><i class="b" style="left:${P(x.a.be)}%;width:${(100 - P(x.a.be)).toFixed(2)}%"></i>`}<b class="tick you" style="left:${P(x.a.stay)}%" title="${esc(t('cmp.stayMark', { n: x.a.stay }))}"></b></span><b class="ry num ${x.a.be === null ? 'rent' : 'buy'}">${x.a.be === null ? esc(t('never')) : x.a.be}</b></div>`).join('');
+  return `<section class="rise"><h1>${esc(t('cmp.h1'))}</h1><p class="sub">${esc(t('cmp.sub'))}</p>${chips}</section>
+<section class="card pad rise" style="--d:1"><h2>${esc(t('cmp.race'))}</h2><p class="lead2">${win ? rich(t('cmp.first', { n: win.l.name || t('loc.unnamed'), y: best })) : esc(t('cmp.firstNone', { n: HORIZON }))}</p><p class="note">${esc(t('cmp.raceSub'))}</p><div class="races">${race}</div><div class="rlab"><span>0</span><span>${span} ${esc(t('u.years'))}</span></div></section>
+<section class="card pad rise" style="--d:2"><div class="plot">${svg}</div><p class="note cap">${esc(t('cmp.cap'))}</p></section>
+<section class="rise" style="--d:3"><div class="scroll"><table class="tbl cmp"><thead><tr><th></th>${A.map((x, i) => `<th><i class="dot c${i}"></i>${esc(x.l.name || t('loc.unnamed'))}</th>`).join('')}</tr></thead><tbody>
 ${row('cmp.be', x => `<b class="${(x.a.be ?? 99) === best && best < 99 ? 'best' : ''}">${x.a.be === null ? esc(t('never')) : esc(t('cmp.year', { n: x.a.be }))}</b>`)}
 ${row('cmp.range', x => `${yr(x.a.lo)} – ${yr(x.a.hi)}`)}
 ${row('cmp.stay', x => esc(t('cmp.stayV', { n: x.a.stay })))}
 ${row('cmp.adv', x => `<span class="${x.a.at.adv >= 0 ? 'pos' : 'neg'}">${signed(x.a.at.adv, x.l.cur)}</span>`)}
 ${row('cmp.advPct', x => `<span class="${x.a.at.adv >= 0 ? 'pos' : 'neg'}">${(x.a.at.adv > 0 ? '+' : '') + pct(x.a.at.adv / x.a.price * 100)}</span>`)}
-${row('cmp.ratio', x => new Intl.NumberFormat(loc(), { maximumFractionDigits: 1 }).format(x.a.ratio))}
+${row('cmp.ratio', x => num1(x.a.ratio))}
 ${row('cmp.fees', x => pct(x.a.fees / x.a.price * 100))}
 ${row('cmp.month', x => `${money(x.a.first.ownerOut, x.l.cur)}<br><small>${esc(t('cmp.vsRent', { v: money(x.a.first.rent, x.l.cur) }))}</small>`)}
 </tbody></table></div><p class="note">${esc(t('cmp.note'))}</p></section>`;
@@ -209,12 +347,24 @@ function renderSettings() {
 }
 
 /* ---------- shell ---------- */
-export function render() {
+const TAB_ICON = {
+  seuil: '<path d="M6 20V10a6 6 0 0 1 12 0v10"/><path d="M3 20h18"/>',
+  compare: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
+  rules: '<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h3"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+};
+/* anim: the entrance animation runs when a screen or a place opens, never while typing or after a what-if */
+export function render(anim = false) {
   document.documentElement.lang = lang();
   const tab = TABS.includes(S.ui.tab) ? S.ui.tab : 'seuil';
-  $('#tabs').innerHTML = TABS.map(k => `<button data-act="tab" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${esc(t('tab.' + k))}</button>`).join('');
-  $('#main').innerHTML = { seuil: renderSeuil, compare: renderCompare, rules: renderRules, settings: renderSettings }[tab]();
+  $('#tabs').innerHTML = `<div class="tabbar">${TABS.map(k => `<button data-act="tab" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[k]}</svg><span>${esc(t('tab.' + k))}</span></button>`).join('')}</div>`;
+  const m = $('#main');
+  m.classList.toggle('anim', anim && !reduced());
+  clearTimeout(render.t); if (anim) render.t = setTimeout(() => m.classList.remove('anim'), 2200);
+  m.dataset.tab = tab;
+  m.innerHTML = { seuil: renderSeuil, compare: renderCompare, rules: renderRules, settings: renderSettings }[tab]();
 }
+const go = fn => { if (document.startViewTransition && !reduced()) document.startViewTransition(fn); else fn(); };
 export function refreshSession() {
   if (!window.Cloud || !window.Cloud.configured()) return;
   window.Cloud.session().then(s => { const e = s ? s.user.email : null; if (e !== ui.session) { ui.session = e; if (S.ui.tab === 'settings') render(); } }).catch(() => { });
@@ -223,8 +373,17 @@ const edit = fn => { const l = cur(); if (!l) return; fn(l); if (l.ex) delete l.
 
 function act(el, ev) {
   const a = el.dataset.act;
-  if (a === 'tab') { S.ui.tab = el.dataset.tab; saveUi(); render(); window.scrollTo(0, 0); }
-  else if (a === 'loc') { S.ui.loc = el.dataset.id; saveUi(); render(); }
+  if (a === 'tab') { if (S.ui.tab === el.dataset.tab) { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); return; } S.ui.tab = el.dataset.tab; saveUi(); go(() => { render(true); window.scrollTo(0, 0); }); }
+  else if (a === 'loc') { if (S.ui.loc === el.dataset.id) return; S.ui.loc = el.dataset.id; ui.lvAll = false; saveUi(); go(() => render(true)); }
+  else if (a === 'lever') {
+    const l = cur(), x = ui.lv[Number(el.dataset.i)]; if (!l || !x || !x.patch) return;
+    const before = JSON.parse(JSON.stringify(l)), label = el.textContent;
+    edit(y => Object.assign(y, x.patch)); render();
+    ui.undo = () => { const i = S.locs.findIndex(q => q.id === before.id); if (i < 0) return; S.locs[i] = before; save(); render(); toast(t('lv.undone')); };
+    toast(t('lv.done', { x: label }), true);
+  }
+  else if (a === 'undo') { const f = ui.undo; ui.undo = null; if (f) f(); }
+  else if (a === 'lv-all') { ui.lvAll = !ui.lvAll; const l = cur(); if (l && ui.a) { const e = document.getElementById('lv'); if (e) e.innerHTML = leversHtml(l, ui.a); } }
   else if (a === 'loc-add') sheet(`<h2>${esc(t('add.h'))}</h2><p class="note">${esc(t('add.sub'))}</p><form method="dialog" data-form="add"><label class="fld wide"><span>${esc(t('f.name'))}</span><span class="box"><input name="name" type="text" maxlength="40" required placeholder="${esc(t('f.namePh'))}"></span></label><label class="fld wide"><span>${esc(t('f.pack'))}</span><span class="box"><select name="pack">${PACK_ORDER.map(k => `<option value="${k}">${esc(t('pack.' + k))}</option>`).join('')}</select></span></label><div class="row end"><button type="button" class="btn sm" data-act="close">${esc(t('common.cancel'))}</button><button class="btn sm pri">${esc(t('add.go'))}</button></div></form>`);
   else if (a === 'close') closeSheet();
   else if (a === 'loc-del') { const l = cur(); if (!l) return; sheet(`<h2>${esc(t('del.h', { n: l.name || t('loc.unnamed') }))}</h2><p class="note">${esc(t('del.sub'))}</p><div class="row end"><button class="btn sm" data-act="close">${esc(t('common.cancel'))}</button><button class="btn sm danger" data-act="loc-del-yes">${esc(t('del.yes'))}</button></div>`); }
@@ -257,7 +416,7 @@ export function init() {
   document.addEventListener('click', ev => { const el = ev.target.closest('[data-act]'); if (el) act(el, ev); });
   document.addEventListener('submit', ev => {
     const f = ev.target.closest('[data-form=add]'); if (!f) return; ev.preventDefault();
-    const l = newLoc(f.pack.value, f.name.value.trim()); S.locs.push(l); S.ui.loc = l.id; if (S.cmp.length < 4) S.cmp.push(l.id); S.ui.tab = 'seuil'; save(); closeSheet(); render(); window.scrollTo(0, 0);
+    const l = newLoc(f.pack.value, f.name.value.trim()); S.locs.push(l); S.ui.loc = l.id; if (S.cmp.length < 4) S.cmp.push(l.id); S.ui.tab = 'seuil'; save(); closeSheet(); render(true); window.scrollTo(0, 0);
   });
   const onField = (ev, done) => {
     const el = ev.target;
@@ -265,22 +424,28 @@ export function init() {
       const f = el.dataset.f, l = cur(); if (!l) return;
       if (f === 'pack') { edit(x => { const p = PACKS[el.value] || PACKS.XX; x.pack = el.value; x.region = p.region || null; x.cur = p.cur; x.rate = p.rate; x.term = p.term; x.ov = {}; }); render(); return; }
       if (f === 'region' || f === 'cur') { edit(x => { x[f] = el.value; }); render(); return; }
-      if (f === 'fixYears' && done) { edit(x => { x.fixYears = el.value === '' ? 0 : Number(el.value); }); render(); return; }
-      edit(x => { x[f] = f === 'name' ? el.value : el.value === '' ? (f === 'rate2' ? '' : f === 'down' ? null : 0) : Number(el.value); });
+      const empty = el.value.trim() === '', v = el.type === 'range' ? Number(el.value) : dec(el.value);
+      if (f !== 'name' && !empty && !isFinite(v)) return;          // half-typed ("-", "4,"): wait for the rest
+      if (f === 'fixYears') { if (done) { edit(x => { x.fixYears = empty ? 0 : Math.max(0, Math.round(v)); }); render(); } return; }
+      edit(x => { x[f] = f === 'name' ? el.value : empty ? (f === 'rate2' ? '' : f === 'down' ? null : 0) : v; });
       if (f === 'down' && done) { render(); return; }
-      if (el.type === 'range') { const o = document.querySelector(`[data-o="${f}"]`); if (o) o.textContent = pct(Number(el.value), 2); }
-      if (f === 'name' && done) render(); else refresh();
+      if (el.type === 'range') { const o = document.querySelector(`[data-o="${f}"]`); if (o) o.textContent = pct(v, 2); el.style.setProperty('--p', fill(v, Number(el.min), Number(el.max))); }
+      if (f === 'name' && done) render(); else if (done) refresh(); else refreshSoon();
     } else if (el.dataset.ov) {
       const k = el.dataset.ov;
-      edit(x => { x.ov = x.ov || {}; if (el.value === '') delete x.ov[k]; else x.ov[k] = k === 'loan' ? el.value : el.value === 'null' ? null : Number(el.value); });
-      if (done || el.tagName === 'SELECT') render(); else refresh();
+      const raw = el.value.trim(), v = raw === '' || k === 'loan' || raw === 'null' ? null : dec(raw);
+      if (raw !== '' && k !== 'loan' && raw !== 'null' && !isFinite(v)) return;
+      edit(x => { x.ov = x.ov || {}; if (raw === '') delete x.ov[k]; else x.ov[k] = k === 'loan' ? raw : raw === 'null' ? null : v; });
+      if (done || el.tagName === 'SELECT') render(); else refreshSoon();
     } else if (el.dataset.inbox !== undefined && done) { setInbox(el.value.trim()); render(); }
     else if (el.dataset.import !== undefined && done && el.files[0]) { el.files[0].text().then(tx => { importBackup(tx); render(); toast(t('data.imported')); }).catch(() => toast(t('data.importFail'))); }
   };
   document.addEventListener('input', ev => onField(ev, false));
   document.addEventListener('change', ev => onField(ev, true));
   document.addEventListener('toggle', ev => { const d = ev.target; if (d.dataset && d.dataset.open) { S.ui.open[d.dataset.open] = d.open; saveUi(); } }, true);
-  let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.ui.tab === 'seuil') refresh(); else if (S.ui.tab === 'compare') render(); }, 150); });
+  let rz = null, lastW = vw(); window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (vw() === lastW) return; lastW = vw(); if (S.ui.tab === 'seuil' || S.ui.tab === 'compare') { if (document.activeElement && document.activeElement.matches('input,select')) refresh(); else render(); } }, 150); });
+  const main = $('#main');
+  main.addEventListener('pointerdown', scrub); main.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' || ev.target.closest('svg.chart[data-g]')) scrub(ev); });
   $('#sheet').addEventListener('click', ev => { if (ev.target === $('#sheet')) closeSheet(); });
-  render(); refreshSession();
+  render(true); refreshSession();
 }

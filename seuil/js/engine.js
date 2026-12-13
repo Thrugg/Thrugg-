@@ -143,7 +143,7 @@ export function monteCarlo(loc, n = 400, seed = 7) {
   }
   bes.sort((a, b) => a - b);
   const q = p => bes[Math.min(n - 1, Math.floor(p * n))];
-  return { n, stay, pAhead: ahead.reduce((a, b) => a + b, 0) / n, p10: q(0.1), p50: q(0.5), p90: q(0.9), never: bes.filter(v => v > HORIZON).length / n };
+  return { n, stay, pAhead: ahead.reduce((a, b) => a + b, 0) / n, p10: q(0.1), p50: q(0.5), p90: q(0.9), never: bes.filter(v => v > HORIZON).length / n, bes };
 }
 
 /* Bridge rows in display order, zero rows dropped. Their sum is the advantage of buying at that year. */
