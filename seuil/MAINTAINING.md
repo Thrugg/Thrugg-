@@ -10,8 +10,8 @@ Rent or buy: for any place, how many years you must stay before buying wins, as 
 | `js/engine.js` | The model. `simulate` runs one scenario month by month for 60 years (`HORIZON`); `analyse` adds the threshold, its range and the bridge. Pure functions, no screen. |
 | `js/levers.js` | What would change the answer: the price, rate and rent at which both sides are level at the planned stay (bisection on the model), the best deposit among the usual shares, the renewal risk, and checks on the guesses. Returns numbers and a patch; the words are in i18n. Pure functions. |
 | `js/dec.js` | Reading a typed number: comma or point as the decimal mark, spaces between thousands ignored. |
-| `js/charts.js` | The drawings: the crossing curves (gap tinted by the side ahead, the doorway, a reading line for the finger), the simulated thresholds by year, and the comparison lines. |
-| `js/ui.js` | Every screen (Threshold, Compare, Rules, Settings). |
+| `js/charts.js` | The drawings: `arch` (the verdict as a doorway: the track runs up the left post, over the top and down the right post, rent-coloured until the threshold, buy-coloured after; a white door at the threshold and a brass dot at the planned stay), the crossing curves (gap tinted by the side ahead, a reading line for the finger), the simulated thresholds by year, and the comparison lines. |
+| `js/ui.js` | Every screen: Verdict, Figures, Compare, Rules, Settings. |
 | `js/store.js` | Saved state, the three example places, backup export and import. |
 | `js/i18n.js` | English and French. |
 | `test/seuil.test.mjs`, `test/levers.test.mjs` | `node --test seuil/test/*.mjs` — 24 checks on invented figures, including that every one-tap change does what its sentence claims. |
@@ -33,9 +33,17 @@ Swiss loans are modelled the Swiss way: repaid down to 65 % of the price over 15
 - **Ask Claude for a place** (task `place_prices` in `../ask.js`, answered in the person's own Claude app): price and rent per m², the period they describe, a confidence word and sources, saved with the place (`research`); "Use these figures" switches the place to per-m² entry.
 - **History** (`js/history.js`): Eurostat `prc_hpi_a` (all dwellings, 2015 = 100) read in the browser once a month and cached (`seuil.hpi`); average yearly growth from the latest year back ten years, shown next to the price-growth guess. Switzerland is not in Eurostat; the Claude answer's 10-year growth is shown there. Not exercised from the build machine (Eurostat is blocked there): if the site refuses the browser's request, the line simply does not appear.
 
+## Look (v3, Dec 2026)
+
+Deep green and brass on a cool grey page: Newsreader (serif, headings and large figures), Inter Tight (text), IBM Plex Mono (chart ticks), all in `fonts/` with their licences. Colours are tokens at the top of `app.css` (`--buy` green, `--rent` coral, `--brass`, `--hero-1/2` for the dark cards, `--s0`…`--s3` for places on Compare), each redefined for dark mode. A row of place cards sits on top of Verdict and Figures; the tab bar floats at the bottom on a phone and at the top from 1020 px.
+
+- **Verdict**: the dark card with the arch and the threshold year counting up, the side ahead, the lead at the stay, three figures and two buttons (the first lever, every move); then the year-by-year chart, What would change it, and The detail. From 1020 px the dark card stays in view on the left.
+- **Figures**: every input in four cards (the home, the money, the guesses, costs counted), with a dark live bar that keeps the answer in view while typing (sticky; a right-hand column from 1020 px). Adding a place lands here. The live bar and the place row are only redrawn when their content changes, so a tap that ends typing still lands.
+- **Compare**: one dark card per place with a small arch; the first to cross wears a brass tag; tapping a card opens its verdict.
+
 ## The threshold screen (redesign, Dec 2026)
 
-Read top to bottom: the answer (the threshold year in large type, a timeline with the planned stay, three figures: the lead at the stay, the share of the 400 futures in which buying is ahead, the price in years of rent; then the two paths, which a finger can slide along to read any year), **What would change it**, **Your figures**, then **The detail** (the futures drawn year by year, the bridge, which guess matters most as a tornado, the cash side). On a screen 1020 px or wider, Your figures sit in a right-hand column that stays in view.
+(The order below is the v2 one; v3 moved Your figures to their own tab.) Read top to bottom: the answer (the threshold year in large type, a timeline with the planned stay, three figures: the lead at the stay, the share of the 400 futures in which buying is ahead, the price in years of rent; then the two paths, which a finger can slide along to read any year), **What would change it**, **Your figures**, then **The detail** (the futures drawn year by year, the bridge, which guess matters most as a tornado, the cash side). On a screen 1020 px or wider, Your figures sit in a right-hand column that stays in view.
 
 **Levers** (`levers(loc, analyse(loc))`), each with one tap and an undo in the toast:
 

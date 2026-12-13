@@ -1,6 +1,6 @@
 /* Seuil — English and French. {name} is replaced; [one|many] picks a form from n. */
 const EN = {
-  'tab.seuil': 'Threshold', 'tab.compare': 'Compare', 'tab.rules': 'Rules', 'tab.settings': 'Settings',
+  'tab.seuil': 'Verdict', 'tab.compare': 'Compare', 'tab.rules': 'Rules', 'tab.settings': 'Settings',
   'common.cancel': 'Cancel', 'never': 'never', 'u.years': 'years',
   'shell.update': 'A new version is ready.', 'shell.reload': 'Reload', 'shell.saveFail': 'This device refused to save. Free some storage, or export a backup from Settings.',
   'pack.DE': 'Germany', 'pack.CH': 'Switzerland', 'pack.DK': 'Denmark', 'pack.PL': 'Poland', 'pack.FR': 'France', 'pack.XX': 'Other country',
@@ -100,9 +100,23 @@ const EN = {
   'tor.h': 'Which guess matters most', 'tor.sub': 'The threshold year when one guess moves and the others stay. Longer bars matter more.', 'tor.base': 'yours: {y}', 'tor.lo': '−{d} pt', 'tor.hi': '+{d} pt', 'tor.never': 'never',
   'form.tune': 'Your figures', 'form.tuneSub': 'Everything below feeds the answer above, live.',
   'cmp.race': 'Who crosses first', 'cmp.raceSub': 'The threshold year of each place, with its planned stay.', 'cmp.first': '*{n}* crosses first, after year {y}.', 'cmp.firstNone': 'Renting wins everywhere you picked, for all {n} years.', 'cmp.stayMark': 'stay {n}',
+  /* visual rework (Dec 2026) */
+  'tab.figures': 'Figures', 'u.yShort': 'y',
+  'arch.you': 'you · {n} y', 'arch.until': 'until buying wins', 'arch.never': 'renting stays ahead',
+  'chip.buyStay': 'Buy if you stay {n}+ years', 'chip.buyNow': 'Buying wins from year one', 'chip.rent': 'Rent wins for {n}+ years', 'arch.youKey': 'your stay · {n} y', 'arch.doorKey': 'threshold · year {n}',
+  'h.buy': 'At your {n} years, buying leaves you *{v}* ahead.', 'h.rent': 'At your {n} years, renting leaves you *{v}* ahead.',
+  'kpi.cash': 'Cash to buy', 'kpi.cashSub': 'then {v} a month',
+  'cta.all': 'Every move', 'fig.go': 'Enter the figures',
+  'pl.empty': 'no figures yet', 'pl.rent': 'Rent wins', 'pl.buy': 'Buy · year {n}', 'pl.add': 'Add a place',
+  'chart.k': 'Year by year', 'chart.h': 'Your two futures', 'chart.legBuy': 'Buy, sell that year', 'chart.legRent': 'Rent and invest', 'chart.legBand': 'Threshold range',
+  'lv.k': 'Moves', 'br.k': 'The bridge', 'tor.k': 'Sensitivity', 'mc.k': '{n} simulated futures', 'mc.legIn': 'buying wins within your {n} years', 'mc.legOut': 'later, or never', 'cash.k': 'Cash', 'dd.k': 'Under the hood',
+  'live.buy': 'At your {n} years buying is *{v}* ahead', 'live.rent': 'At your {n} years renting is *{v}* ahead', 'fig.see': 'Verdict',
+  'fig.k': 'Inputs', 'fig.h1': 'Your figures', 'fig.sub': 'Every number feeds the verdict live: change one and watch the year move.',
+  'cmp.k': 'Side by side', 'cmp.atStay': 'at {n} y:', 'cmp.firstTag': 'First across', 'cmp.chartK': 'Lead of buying', 'cmp.chartH': 'As a share of the price', 'cmp.tableK': 'Every figure',
+  'rules.k': 'Rule packs', 'method.k': 'Method', 'limits.k': 'Honesty', 'set.k': 'Seuil',
 };
 const FR = {
-  'tab.seuil': 'Seuil', 'tab.compare': 'Comparer', 'tab.rules': 'Règles', 'tab.settings': 'Réglages',
+  'tab.seuil': 'Verdict', 'tab.compare': 'Comparer', 'tab.rules': 'Règles', 'tab.settings': 'Réglages',
   'common.cancel': 'Annuler', 'never': 'jamais', 'u.years': 'ans',
   'shell.update': 'Une nouvelle version est prête.', 'shell.reload': 'Recharger', 'shell.saveFail': 'Cet appareil a refusé d’enregistrer. Libérez de l’espace, ou exportez une sauvegarde depuis les Réglages.',
   'pack.DE': 'Allemagne', 'pack.CH': 'Suisse', 'pack.DK': 'Danemark', 'pack.PL': 'Pologne', 'pack.FR': 'France', 'pack.XX': 'Autre pays',
@@ -202,6 +216,20 @@ const FR = {
   'tor.h': 'Quelle hypothèse compte le plus', 'tor.sub': 'L’année du seuil quand une hypothèse bouge et que les autres restent. Plus la barre est longue, plus elle compte.', 'tor.base': 'la vôtre : {y}', 'tor.lo': '−{d} pt', 'tor.hi': '+{d} pt', 'tor.never': 'jamais',
   'form.tune': 'Vos chiffres', 'form.tuneSub': 'Tout ce qui suit alimente la réponse ci-dessus, en direct.',
   'cmp.race': 'Qui franchit le seuil en premier', 'cmp.raceSub': 'L’année du seuil de chaque lieu, avec sa durée prévue.', 'cmp.first': '*{n}* franchit le seuil en premier, après l’année {y}.', 'cmp.firstNone': 'La location gagne partout où vous avez choisi, pendant {n} ans.', 'cmp.stayMark': 'durée {n}',
+  /* refonte visuelle (déc. 2026) */
+  'tab.figures': 'Chiffres', 'u.yShort': 'a',
+  'arch.you': 'vous · {n} a', 'arch.until': 'avant que l’achat gagne', 'arch.never': 'la location reste devant',
+  'chip.buyStay': 'Achetez si vous restez {n} ans et plus', 'chip.buyNow': 'L’achat gagne dès la première année', 'chip.rent': 'Louer reste devant {n} ans et plus', 'arch.youKey': 'votre durée · {n} a', 'arch.doorKey': 'seuil · année {n}',
+  'h.buy': 'À vos {n} ans, l’achat vous laisse *{v}* devant.', 'h.rent': 'À vos {n} ans, la location vous laisse *{v}* devant.',
+  'kpi.cash': 'Apport et frais', 'kpi.cashSub': 'puis {v} par mois',
+  'cta.all': 'Tous les leviers', 'fig.go': 'Saisir les chiffres',
+  'pl.empty': 'pas encore de chiffres', 'pl.rent': 'Location', 'pl.buy': 'Achat · an {n}', 'pl.add': 'Ajouter un lieu',
+  'chart.k': 'Année après année', 'chart.h': 'Vos deux avenirs', 'chart.legBuy': 'Acheter, vendre cette année-là', 'chart.legRent': 'Louer et investir', 'chart.legBand': 'Fourchette du seuil',
+  'lv.k': 'Leviers', 'br.k': 'Le pont', 'tor.k': 'Sensibilité', 'mc.k': '{n} avenirs simulés', 'mc.legIn': 'l’achat gagne dans vos {n} ans', 'mc.legOut': 'plus tard, ou jamais', 'cash.k': 'Trésorerie', 'dd.k': 'Sous le capot',
+  'live.buy': 'À vos {n} ans, l’achat a *{v}* d’avance', 'live.rent': 'À vos {n} ans, la location a *{v}* d’avance', 'fig.see': 'Verdict',
+  'fig.k': 'Saisie', 'fig.h1': 'Vos chiffres', 'fig.sub': 'Chaque chiffre alimente le verdict en direct : changez-en un et regardez l’année bouger.',
+  'cmp.k': 'Côte à côte', 'cmp.atStay': 'à {n} a :', 'cmp.firstTag': 'Premier au seuil', 'cmp.chartK': 'Avance de l’achat', 'cmp.chartH': 'En part du prix', 'cmp.tableK': 'Tous les chiffres',
+  'rules.k': 'Règles par pays', 'method.k': 'Méthode', 'limits.k': 'Honnêteté', 'set.k': 'Seuil',
 };
 const DICT = { en: EN, fr: FR };
 let cur = 'en';

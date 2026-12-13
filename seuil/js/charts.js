@@ -21,7 +21,8 @@ export function crossing(rows, o) {
   const step = o.span <= 14 ? 2 : o.span <= 24 ? 4 : 5;
   /* the last tick carries the unit, anchored at its end so the two never collide */
   const lastT = Math.floor(o.span / step) * step;
-  for (let i = 0; i <= o.span; i += step) s += i === lastT && i > 0 ? `<text class="tick" text-anchor="end" x="${(x(i) + 6).toFixed(1)}" y="${H - 8}">${i} ${esc(o.L.year)}</text>` : `<text class="tick" text-anchor="${i === 0 ? 'start' : 'middle'}" x="${x(i).toFixed(1)}" y="${H - 8}">${i}</text>`;
+  const lastW = (String(lastT).length + 1 + String(o.L.year).length) * 6.4;
+  for (let i = 0; i <= o.span; i += step) if (i === lastT || i === 0 || x(i) < x(lastT) + 6 - lastW - 12) s += i === lastT && i > 0 ? `<text class="tick" text-anchor="end" x="${(x(i) + 6).toFixed(1)}" y="${H - 8}">${i} ${esc(o.L.year)}</text>` : `<text class="tick" text-anchor="${i === 0 ? 'start' : 'middle'}" x="${x(i).toFixed(1)}" y="${H - 8}">${i}</text>`;
   /* the stay */
   if (o.stay <= o.span) s += `<line class="stay" x1="${x(o.stay).toFixed(1)}" x2="${x(o.stay).toFixed(1)}" y1="${m.t}" y2="${m.t + ih}"/><text class="tick stayT" text-anchor="middle" x="${Math.min(W - 40, Math.max(34, x(o.stay))).toFixed(1)}" y="${m.t - 16}">${esc(o.L.stay)}</text>`;
   /* the gap between the two paths, tinted by whichever side is ahead, split exactly where they cross */
@@ -95,4 +96,35 @@ export function compareLines(series, o) {
     s += `<text class="lab c${i}" x="${m.l + iw + 6}" y="${(e.y + 4).toFixed(1)}">${esc(se.name.length > 11 ? se.name.slice(0, 10) + '…' : se.name)}</text>`;
   });
   return s + '</svg>';
+}
+
+/* The doorway: the answer drawn as an arch. The track runs up the left post, over the arch and down the right post,
+   0 to `span` years. It is terracotta while renting is ahead and emerald once buying is; a brass mark is the planned
+   stay, a white one the threshold. o: { w, span, be, until, stay, mini, L: { you, end } } */
+export function arch(o) {
+  const s = o.w / 280, f = v => (v * s).toFixed(1);
+  const x0 = 38, x1 = 242, xc = 140, r = 102, yc = 132, yb = 238, V = yb - yc, A = Math.PI * r, T = 2 * V + A;
+  const pt = q => {
+    const d = Math.max(0, Math.min(1, q)) * T;
+    if (d <= V) return [x0, yb - d, 1, 0];
+    if (d <= V + A) { const th = (d - V) / r; return [xc - r * Math.cos(th), yc - r * Math.sin(th), Math.cos(th), Math.sin(th)]; }
+    return [x1, yc + (d - V - A), -1, 0];
+  };
+  const path = `M${f(x0)} ${f(yb)}V${f(yc)}A${f(r)} ${f(r)} 0 0 1 ${f(x1)} ${f(yc)}V${f(yb)}`;
+  const H = Math.round((o.mini ? 252 : 268) * s), sw = o.mini ? 22 : 15;
+  const seg = (a, b, cls) => b > a ? `<path class="seg ${cls}" pathLength="1000" d="${path}" stroke-width="${f(sw)}" stroke-dasharray="${((b - a) * 1000).toFixed(1)} 2000" stroke-dashoffset="${(-a * 1000).toFixed(1)}"/>` : '';
+  const fb = o.be === null ? 1 : Math.min(1, o.be / o.span), fu = o.until ? Math.min(1, o.until / o.span) : 1;
+  let g = `<svg class="arch${o.mini ? ' mini' : ''}" viewBox="0 0 ${o.w} ${H}" width="${o.w}" height="${H}" aria-hidden="true">`;
+  g += `<path class="trk" d="${path}" stroke-width="${f(sw)}"/>`;
+  /* a tick every five years, on the inside of the track */
+  if (!o.mini) for (let y = 5; y < o.span; y += 5) { const [x, yy, nx, ny] = pt(y / o.span); g += `<line class="tk" x1="${f(x + nx * 14)}" y1="${f(yy + ny * 14)}" x2="${f(x + nx * 19)}" y2="${f(yy + ny * 19)}"/>`; }
+  g += seg(0, fb, 'rent') + seg(fb, fu, 'buy') + seg(fu, 1, 'rent');
+  g += `<line class="sill" x1="${f(x0 - 26)}" x2="${f(x1 + 26)}" y1="${f(yb + 12)}" y2="${f(yb + 12)}" stroke-width="${f(o.mini ? 6 : 4)}"/>`;
+  if (o.be !== null && o.be <= o.span) { const [x, y] = pt(fb); g += `<circle class="door" cx="${f(x)}" cy="${f(y)}" r="${f(o.mini ? 9 : 6.5)}"/>`; }
+  const [sx, sy] = pt(Math.min(1, o.stay / o.span));
+  g += `<circle class="you" cx="${f(sx)}" cy="${f(sy)}" r="${f(o.mini ? 13 : 9.5)}"/>`;
+  if (!o.mini) {
+    if (o.L.end) g += `<text class="foot" x="${f(x0)}" y="${f(yb + 30)}" text-anchor="middle">0</text><text class="foot" x="${f(x1)}" y="${f(yb + 30)}" text-anchor="middle">${esc(o.L.end)}</text>`;
+  }
+  return g + '</svg>';
 }
