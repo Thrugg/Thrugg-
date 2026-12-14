@@ -10,11 +10,12 @@
 | `data/market.json` | Fuel and electricity prices, loan rates, leasing factors, DAT residual values, and a short changelog. |
 | `js/engine.js` | All the arithmetic, pure functions: value by year **and mileage**, price check, value curve, running costs, Kfz-Steuer, what falls due, financing, the four scores, coverage, fit, road trips, the test-drive checklist, matching typed names to the list, turning Claude's research into a record. |
 | `js/store.js` | One localStorage key `ecurie.v1`, synced by `cloud.js` (app key `ecurie`): profile, the car on the Analyse tab, garage, my car, researched cars, live-ad checks, the Funds Ladder target. Read-only links to Safety Net Score, Grand Tour, Seuil and The Funds Ladder. |
-| `js/ui.js` | Analyse (search and report), Garage (compare), My car, Profile. |
+| `js/moves.js` | The moves: concrete changes that make a car a better deal, each worked out on the person's own figures and applied with one tap (below). Pure functions. |
+| `js/ui.js` | Analyse (welcome, search, report with moves), Garage (cards, compare sheet), My car (value, mileage, when to sell), Profile. A tapped move keeps the previous query and profile in `ui.undo`; the toast's Undo puts them back. |
 | `js/adread.js` | Reading an ad screenshot on the phone: Tesseract text recognition (`vendor/tesseract`, Apache 2.0, German model, about 4 MB, loaded only when an ad is read and then cached), then `parseAd` picks name, year, power, mileage, price, fuel, gearbox and equipment out of the text (mobile.de, AutoScout24, German or English). Nothing is sent anywhere. “Read it with Claude instead” remains for what the phone could not read. |
 | `js/art.js` | The side-profile illustrations by body archetype, from Prüfstand. |
-| `js/charts.js` | Value curve, score rings, bars. |
-| `test/ecurie.test.mjs` | `node --test ecurie/test/*.mjs` — checks on invented finances. |
+| `js/charts.js` | Rev-counter gauge (`gauge`: 240°, red zone under 35), fair-price bar (`priceBar`), monthly-cost donut (`donut`), value curve, rings, bars. Plain SVG, no library. |
+| `test/ecurie.test.mjs`, `test/moves.test.mjs` | `node --test ecurie/test/*.mjs` (23 tests) — checks on invented finances, including that each move really changes the verdict it claims to. |
 | `../ask.js` | The Claude tasks `car_lookup` (research one exact car), `car_market` (live ads), `car_ad_read` (read an ad screenshot): Écurie writes the question, the person pastes it into their own Claude app and pastes the answer back. |
 | `data/requests.md` | The weekly list: cars a scheduled task researches every Wednesday and adds to `cars.json`. |
 
@@ -38,6 +39,29 @@ A car that is not in the checked list is analysed straight away from an **estima
 - **Reliability**: the record's TÜV/ADAC 1–5 × 20, minus mileage above 100,000 km and age above 8 years, plus parts supply and options (warranty, service history, air suspension).
 
 Calibration checks on real cars are in the tests (GT3 > Golf GTI on pleasure, MX-5 > 320d, a €200k car weighs more on the same income…). Change a constant, then run the tests.
+
+## Moves (`js/moves.js`)
+
+`moves(car, q, prof, meta, fin, now, cars)` re-runs the engine on changed inputs and keeps only changes that help; each move carries its figures (`n`), a tone and either a `patch` (to the query or profile), a `use` (another car) or a `goto` (a card). Sorted by `rank`.
+
+| Move | When it shows | Basis |
+|------|---------------|-------|
+| `offer` | Asking price above the fair range, or above the aim by more than €300 | Fair price from DAT residual values by age and mileage (`market.json`); open at `open`, settle near `aim`, walk away above `walk`. |
+| `cheap` | Asking price well under fair | Too cheap usually means history to check: jumps to the checklist. |
+| `loan_term`, `loan_downPct`, `loan_balloonPct` | The car stretches the budget | Tries 60, 72, 84 months, more down payment (up to 60 %) and a final payment up to 50 % (German Schlussrate practice 30–50 %), keeps the covered option with no final-payment gap and the lowest monthly cost. |
+| `older` | Still stretched | Same model up to 8 years older, mileage +14,000 km a year (`KM_PER_YEAR_TYPICAL`), price left to the fair estimate. |
+| `maxPrice`, `outOfReach` | Neither fix works | Highest price that would be covered (bisection), or a plain statement that it is out of reach. |
+| `cash` / `loan` | Paying cash saves over €500 of interest and the safety net holds; or cash would break it | Net holds when savings after paying stay at or above Safety Net's “Good” level, else 3 months of essentials. |
+| `balloon` | Final payment larger than the car's value then | Lowers the final payment until it no longer exceeds the value. |
+| `sweet`, `hold`, `step` | Buying before the value curve flattens; keeping 2 years longer saves over max(€60, 8 %) a month; a mileage step falls inside the holding time | The value curve (`curve`). |
+| `better` | A car of the same class or body, with enough seats, scores 5+ higher for at most 3 % more a month and no worse verdict | Searched over the checked list. |
+| `warranty` | Reliability score under 55 | TÜV and ADAC records in `cars.json`. |
+
+With no finances, only price moves show, with a card to connect Safety Net Score or type the figures in Profile.
+
+## Look
+
+Carbon hero (`--h1`, `--h2`, a weave texture), signal orange `--sig` (#ff5b14), a rev-counter gauge for the Écurie score, a German number plate for year and mileage, a floating glass tab bar (at the top on screens 1020 px and wider). Fonts in `fonts/`, all SIL OFL: Saira (display), Inter Tight (text), Martian Mono (labels and plate). Icons `icon-180/192/512.png`: carbon with an orange tach arc. Checked at 360 and 390 px, light and dark, and 1280 px.
 
 ## Data refresh (scheduled task “Écurie half-yearly market refresh”)
 

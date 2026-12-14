@@ -42,3 +42,46 @@ export function stack(parts) {
 }
 /* a 1–10 bar */
 export const tenBar = (label, v, need) => `<div class="tbar${need ? ' need' : ''}"><span class="n">${esc(label)}${need ? ' <i>you need this</i>' : ''}</span><span class="t"><span style="width:${Math.max(0, Math.min(10, v)) * 10}%"></span></span><b>${v == null ? '–' : Math.round(v * 10) / 10}</b></div>`;
+
+/* ---------- v2 (Dec 2026): the tachometer, the price bar, the cost donut ---------- */
+const f1 = v => (Math.round(v * 10) / 10).toString();
+const polar = (cx, cy, r, deg) => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)];
+const arcPath = (cx, cy, r, a0, a1) => { const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1); return `M${f1(x0)} ${f1(y0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${f1(x1)} ${f1(y1)}`; };
+/* a rev counter for a score out of 100: 240 degrees, ticks every 2 points, the low zone in red, a needle that sweeps
+   up from zero when the card appears (CSS), the number under the hub */
+export function gauge(score, o = {}) {
+  const S0 = -120, S1 = 120, cx = 120, cy = 116, R = 98, v = score == null ? 0 : Math.max(0, Math.min(100, score)), ang = S0 + (S1 - S0) * v / 100;
+  const mini = !!o.mini;
+  let t = '';
+  for (let i = 0; i <= 100; i += mini ? 10 : 2) {
+    const a = S0 + (S1 - S0) * i / 100, major = i % 10 === 0, [x0, y0] = polar(cx, cy, R - (major ? 16 : 9), a), [x1, y1] = polar(cx, cy, R - 2, a);
+    t += `<line class="gt${major ? ' mj' : ''}${i < 35 ? ' red' : ''}${i <= v && score != null ? ' on' : ''}" x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}"/>`;
+    if (major && !mini) { const [lx, ly] = polar(cx, cy, R - 30, a); t += `<text class="gl" x="${f1(lx)}" y="${f1(ly + 4)}" text-anchor="middle">${i / 10}</text>`; }
+  }
+  const [nx, ny] = polar(cx, cy, R - 20, 0);
+  return `<svg class="gauge t-${tone(score)}${mini ? ' mini' : ''}" viewBox="0 0 240 ${mini ? 196 : 214}" role="img" aria-label="${esc(o.label || 'Score')}: ${score == null ? 'not scored' : score + ' out of 100'}" style="--a:${f1(ang)}deg">
+<path class="g-track" d="${arcPath(cx, cy, R + 8, S0, S1)}"/>${score != null ? `<path class="g-lit" pathLength="100" stroke-dasharray="${f1(v)} 100" d="${arcPath(cx, cy, R + 8, S0, S1)}"/>` : ''}
+${t}<g class="needle"${score == null ? ' hidden' : ''}><line x1="${cx}" y1="${cy + 16}" x2="${f1(nx)}" y2="${f1(ny)}"/></g><circle class="hub" cx="${cx}" cy="${cy}" r="${mini ? 10 : 9}"/>
+<text class="gv" x="${cx}" y="${mini ? 182 : 186}" text-anchor="middle">${score == null ? '–' : score}</text>${!mini && o.unit ? `<text class="gu" x="${cx}" y="207" text-anchor="middle">${esc(o.unit)}</text>` : ''}</svg>`;
+}
+
+/* where the asking price sits against the fair range, with the offer to open at */
+export function priceBar(p, eur) {
+  const W = 360, H = 86, L = 14, Rr = 14, vals = [p.lo, p.hi, p.fair, p.asking, p.open].filter(v => v > 0);
+  const lo = Math.min(...vals) * 0.95, hi = Math.max(...vals) * 1.04, x = v => L + (W - L - Rr) * (v - lo) / (hi - lo);
+  const cl = v => Math.max(52, Math.min(W - 52, v));
+  const tone2 = p.verdict ? { low: 'good', good: 'good', fair: 'ok', high: 'warn', over: 'bad' }[p.verdict] : 'ok';
+  let s = `<rect class="pb-rail" x="${L}" y="38" width="${W - L - Rr}" height="6" rx="3"/><rect class="pb-band" x="${f1(x(p.lo))}" y="34" width="${f1(x(p.hi) - x(p.lo))}" height="14" rx="7"/>`;
+  s += `<line class="pb-fair" x1="${f1(x(p.fair))}" x2="${f1(x(p.fair))}" y1="28" y2="54"/><text class="pb-l" x="${f1(cl(x(p.fair)))}" y="20" text-anchor="middle">Fair ${eur(p.fair)}</text>`;
+  if (p.asking) s += `<g class="pb-ask t-${tone2}"><path d="M${f1(x(p.asking))} 52l-7 11h14z"/><text x="${f1(cl(x(p.asking)))}" y="80" text-anchor="middle">Asking ${eur(p.asking)}</text></g>`;
+  if (p.asking && p.open && p.verdict !== 'low') s += `<circle class="pb-open" cx="${f1(x(p.open))}" cy="41" r="4.5"/>`;
+  return `<svg class="pbar" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fair range ${eur(p.lo)} to ${eur(p.hi)}${p.asking ? ', asking ' + eur(p.asking) : ''}">${s}</svg>`;
+}
+
+/* the monthly cash as a ring, the total in the middle */
+export function donut(parts, total, label) {
+  const tot = parts.reduce((a, p) => a + Math.max(0, p[1]), 0) || 1;
+  let off = 0;
+  const segs = parts.map((p, i) => { const v = Math.max(0, p[1]) / tot * 100, gap = v > 2 ? 0.8 : 0; const s = `<circle class="c${i}" cx="70" cy="70" r="54" pathLength="100" stroke-dasharray="${f1(Math.max(0, v - gap))} ${f1(100 - v + gap)}" stroke-dashoffset="${f1(-off)}" transform="rotate(-90 70 70)"/>`; off += v; return s; }).join('');
+  return `<svg class="donut" viewBox="0 0 140 140" role="img" aria-label="${esc(label || '')}"><circle class="dn-bg" cx="70" cy="70" r="54"/>${segs}<text class="dn-v" x="70" y="72" text-anchor="middle">${esc(total)}</text><text class="dn-u" x="70" y="92" text-anchor="middle">a month</text></svg>`;
+}

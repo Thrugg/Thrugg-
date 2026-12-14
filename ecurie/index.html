@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Écurie</title>
 <meta name="description" content="Any car, its year and mileage: what it is worth, what it costs you, whether your finances carry it, and four scores out of 100.">
-<meta name="theme-color" content="#edf0f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b1016" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eceef1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07080b" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,14 +14,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <script src="../cloud.js"></script>
 <script src="../ask.js"></script>
 </head>
 <body>
 <div id="notice" role="status" hidden></div>
-<header id="top"><a class="mark" href="../apps/" aria-label="All apps"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="#0a57a4"/><rect x="3.5" y="3.5" width="33" height="33" rx="7" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M12 29V18a8 8 0 0 1 16 0v11" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/><g fill="#0a57a4"><circle cx="12" cy="20.5" r="0.95"/><circle cx="12.6" cy="25.5" r="0.95"/><circle cx="28" cy="20.5" r="0.95"/><circle cx="27.4" cy="25.5" r="0.95"/><circle cx="14.6" cy="14" r="0.95"/><circle cx="25.4" cy="14" r="0.95"/></g></svg><span>Écurie</span></a><span class="sub">Car analyst · Germany</span></header>
+<header id="top"><a class="brand" href="../apps/" aria-label="Écurie: all apps"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6.5 22.5a10.5 10.5 0 1 1 19 0" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2.4" stroke-linecap="round"/><path d="M6.5 22.5A10.5 10.5 0 0 1 21.6 8.3" fill="none" stroke="#ff6a28" stroke-width="2.4" stroke-linecap="round"/><path d="M16 18 22 11" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="18" r="2.2" fill="#fff"/></svg></span><span class="bname">Écurie</span></a><span class="sub">Car analyst · Germany</span><button class="iconbtn" id="syncBtn" data-act="sync" aria-label="Sync"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5h9.5a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.6 1.6A3.3 3.3 0 0 0 7.5 18.5z"/></svg></button></header>
 <main id="main" class="wrap"></main>
 <nav id="tabs" aria-label="Sections"></nav>
 <dialog id="sheet" aria-modal="true"></dialog>
