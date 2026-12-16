@@ -186,11 +186,12 @@ export function signals(c) {
   // 9. a level-up within 5 %
   const b = bosses(c.best, 1)[0];
   if (b && b.rel <= 0.05) push('boss', 'good', { id: b.id, target: b.target, level: b.level, tier: b.tier }, { act: 'event', id: b.id }, 28);
-  // 10. areas with no test in 12 weeks
-  if (c.best && Object.keys(c.best).length) {
-    const last = {}; for (const x of Object.values(c.best)) { const dm = EVENTS[x.pr.event]?.domain; if (dm && (!last[dm] || x.pr.date > last[dm])) last[dm] = x.pr.date; }
-    const due = DOMAINS.filter(dm => !last[dm] || dayNum(c.td) - dayNum(last[dm]) > 84);
-    if (due.length) push('testsDue', 'info', { n: due.length, list: due }, { act: 'tab', tab: 'arena' }, 65);
+  // 10. re-tests: the quarterly battery, then records past their re-test date (6 months for speed, power and
+  //     explosive events, 12 months for the rest)
+  if (c.battery && c.battery.due && (c.best && Object.keys(c.best).length)) push('batteryDue', 'info', c.battery.never ? { never: true } : { days: c.battery.days }, { act: 'battery' }, 62);
+  if (c.status) {
+    const due = Object.entries(c.status).filter(([, s]) => s === 'due').map(([id]) => id);
+    if (due.length) push('retestDue', 'info', { n: due.length, list: due }, { act: 'tab', tab: 'arena' }, 66);
   }
   // 11. logging streak
   const st = streak(c.L, c.td);

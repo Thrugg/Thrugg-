@@ -3,7 +3,8 @@ import { sleepBetween } from './links.js';
 import { S, save, set, upsert, remove, logDay, uid, storeImage, getPhoto, delPhoto, exportBackup, importBackup, reset, clearPhotos, replace } from './store.js';
 import { demoState } from './demo.js';
 import * as C from './calc.js';
-import { CATALOGUE, INTENSITIES, EVENTS, TIERS, TIER_P, DOMAINS, SOURCES, DATA_VERSION, HELPLINES } from './data.js';
+import { CATALOGUE, INTENSITIES, EVENTS, TIERS, TIER_P, DOMAINS, SOURCES, DATA_VERSION, HELPLINES, FORM_DAYS, BATTERY, ROBUST } from './data.js';
+import * as B from './battery.js';
 const LEAN_KEY = 'lean';
 import { t, setLang, getLang, nf, df } from './i18n.js';
 import { line, radar, pctBar, stack, ring, bars } from './charts.js';
@@ -11,12 +12,12 @@ import { parseShortcut, readHealthFile, summarise } from './health.js';
 import { analyse, editor, measure } from './photo.js';
 import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration, bfHistory } from './renpho.js';
 import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS, signals } from './coach.js';
-export const VERSION = '2026.12.6';
+export const VERSION = '2026.12.7';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 let tab = 'today', previewMode = null, ob = null, bfRange = 180;
-const ui = { photoUrls: {}, open: {}, rival: null };
+const ui = { photoUrls: {}, open: {}, rival: null, lens: 'trained' };
 
 /* ---------- units ---------- */
 const imp = () => S.profile.units === 'imperial';
@@ -183,7 +184,7 @@ function signalsCard(M, td, R, sl) {
   let eta = null;
   const goal = S.plan.goalKg, pl = M.plan;
   if (goal > 0 && pl && pl.ed && S.plan.mode) eta = C.etaWeeks({ kg: M.kg, goal, tdee: M.tdee.value, sd: M.tdee.sd, kcal: pl.kcal, ed: pl.ed, kPerKg: M.pred.kPerKg });
-  const list = signals({ R, plan: S.plan.mode ? pl : null, mode: S.plan.mode ? M.mode : null, eta, goal, sleep: sl, L: M.L, td, obs: M.obs, pred: M.pred, best: M.ar?.best, noFood: M.noFood }).filter(x => !(M.noFood && /^(ea|tdee)/.test(x.k))).slice(0, 6);
+  const list = signals({ R, plan: S.plan.mode ? pl : null, mode: S.plan.mode ? M.mode : null, eta, goal, sleep: sl, L: M.L, td, obs: M.obs, pred: M.pred, best: M.ar?.best, status: M.ar?.status, battery: M.ar ? B.batteryDue(S.prs, td) : null, noFood: M.noFood }).filter(x => !(M.noFood && /^(ea|tdee)/.test(x.k))).slice(0, 6);
   if (!list.length) return '';
   const kgS = v => `${signed(kgShow(v))} ${kgU()}`, wd = w => df(C.addDays(td, Math.round(w * 7)), { day: 'numeric', month: 'short' }), hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
   const fmt = x => { const v = x.v; switch (x.k) {
@@ -195,13 +196,15 @@ function signalsCard(M, td, R, sl) {
     case 'rhrUp': case 'rhrDown': return { d: nf(Math.abs(v.d)), now: nf(v.now), base: nf(v.base) };
     case 'tdeeHigh': case 'tdeeLow': return { o: nf(v.o), f: nf(v.f) };
     case 'boss': return { ev: t('arena.ev.' + v.id), v: fmtVal(v.id, v.target), to: v.level ? 'FFA ' + v.level : tierName(v.tier)[0] };
-    case 'testsDue': return { n: v.n, list: v.list.map(d => t('arena.dom.' + d).toLowerCase()).join(', ') };
+    case 'retestDue': return { n: v.n, list: v.list.slice(0, 4).map(id => t('arena.ev.' + id)).join(', ') + (v.list.length > 4 ? '…' : '') };
+    case 'batteryDue': return { days: v.days };
     default: return v; } };
   const btn = x => { const a = x.act; if (!a) return '';
     if (a.act === 'usesteps') return `<button class="btn ghost sm" data-act="usesteps" data-v="${a.v}">${t('review.useSteps', { s: nf(a.v) })}</button>`;
     if (a.act === 'event') return `<button class="lnk go" data-act="event" data-id="${a.id}">${t('sig.act.event')}</button>`;
+    if (a.act === 'battery') return `<button class="lnk go" data-act="battery">${t('sig.act.battery')}</button>`;
     return `<button class="lnk go" data-act="tab" data-tab="${a.tab}">${t('sig.act.' + a.tab)}</button>`; };
-  const key = x => x.k === 'testsDue' && x.v.n === 1 ? 'testsDue1' : x.k;
+  const key = x => x.k === 'retestDue' && x.v.n === 1 ? 'retestDue1' : x.k === 'batteryDue' && x.v.never ? 'batteryNever' : x.k;
   const good = list.filter(x => x.tone === 'good').length, warn = list.filter(x => x.tone === 'warn' || x.tone === 'bad').length;
   return `<section class="card sigc rise"><div class="ch"><div><p class="eyebrow">${t('sig.k')}</p><h2>${t('sig.title')}</h2></div><span class="sigsum">${warn ? `<span><i class="warn"></i>${t('sig.nWarn', { n: warn })}</span>` : ''}${good ? `<span><i class="good"></i>${t('sig.nGood', { n: good })}</span>` : ''}</span></div><ul class="sig">${list.map(x => `<li class="${x.tone}"><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24">${SIG_IC[x.tone]}</svg></span><div><p>${rich(t('sig.' + key(x), fmt(x)))}</p>${btn(x)}</div></li>`).join('')}</ul></section>`;
 }
@@ -233,7 +236,8 @@ function todayStrip(M, td) {
   }
   if (M.tdee && !M.noFood) tiles.push(`<div class="st"><span>${t('today.maintenance')}</span><b><em data-count="${rnd(M.tdee.value, 10)}">${nf(rnd(M.tdee.value, 10))}</em><i> kcal</i></b><small>± ${nf(rnd(M.tdee.sd, 10))} · ${t('common.conf.' + C.confidence(M.tdee.sd)).toLowerCase()}</small></div>`);
   if (M.bf != null && !S.safety.ed) tiles.push(`<div class="st"><span>${t('strip.bf')}</span><b><em>${nf(M.bf, 1)}</em><i> %</i></b><small>${t('strip.lean', { v: nf(kgShow(M.ffm), 1), u: kgU() })}</small></div>`);
-  if (M.ar && M.ar.peak != null) tiles.push(`<div class="st go2" data-act="tab" data-tab="arena"><span>${t('today.peak')}</span><b><em data-count="${Math.floor(M.ar.peak)}">${sc(M.ar.peak)}</em></b><small>${tierBadge(C.scoreTier(M.ar.peak))}</small></div>`);
+  const tp = M.ar ? M.ar.fm.trained.peak ?? M.ar.peak : null;
+  if (tp != null) tiles.push(`<div class="st go2" data-act="tab" data-tab="arena"><span>${t('today.peak')}</span><b><em data-count="${Math.floor(tp)}">${sc(tp)}</em></b><small>${tierBadge(C.scoreTier(tp))}</small></div>`);
   return tiles.length ? `<div class="strip rise">${tiles.join('')}</div>` : '';
 }
 function trendCard(M, td) {
@@ -424,67 +428,171 @@ function poseSvg(kind) {
 }
 
 /* ---------- ARENA ---------- */
-const EVENT_GROUPS = { strength: ['bench', 'squat', 'deadlift', 'ohp', 'grip'], explosive: ['vjump', 'sljump', 'wb6', 'mbthrow'], speed: ['sprint60', 'sprint100', 'sprint200', 'sprint400', 'curve'], power: ['row100', 'row200', 'row250', 'row500', 'row1min', 'bike1000', 'ski500'], aerobic: ['vo2', 'run5k', 'run10k', 'run21k', 'run42k'], upper: ['pullups', 'pushups'] };
+const EVENT_GROUPS = { strength: ['bench', 'squat', 'deadlift', 'ohp', 'grip', 'trapbar', 'imtp'], explosive: ['vjump', 'sljump', 'rsi', 'wb6', 'mbthrow'], speed: ['sprint10', 'sprint30', 'fly10', 'sprint60', 'sprint100', 'sprint200', 'sprint400', 'curve', 'cod505'], power: ['row100', 'row200', 'row250', 'row500', 'row1min', 'bike1000', 'ski500', 'row2k', 'yoyo'], aerobic: ['vo2', 'run5k', 'run10k', 'run21k', 'run42k'], upper: ['pullups', 'pushups'] };
+const ROBUST_IDS = ['nordic', 'hop', 'ankle', 'hip'];
 /* Wattbike: ranked as a 1,000 m-equivalent time internally, always shown as the watts held for that time. */
 const bikeW = sec => Math.round(0.35 / (sec / 1000) ** 3);
 /* Curve peak speed: stored in km/h, shown in mph for imperial units. */
 const spdU = () => imp() ? 'mph' : 'km/h', spdShow = kmh => imp() ? kmh / 1.609344 : kmh, spdRead = v => v == null || v === '' ? null : (imp() ? +String(v).replace(',', '.') * 1.609344 : +String(v).replace(',', '.'));
 const curveExtra = kmh => t('arena.curveEq', { ms: nf(kmh / 3.6, 2), s: nf(30 / (kmh / 3.6), 2) });
-const fmtVal = (id, v) => { const k = EVENTS[id].kind; return id === 'curve' ? `${nf(spdShow(v), 1)} ${spdU()}` : k === 'grip' ? `${nf(kgShow(v), 1)} ${kgU()}` : id === 'wb6' ? `${nf(v)} W` : id === 'mbthrow' ? `${nf(v, 2)} m` : k === 'ljump' ? `${nf(cmShow(v), cmU() === 'cm' ? 0 : 1)} ${cmU()}` : id === 'bike1000' ? `${nf(bikeW(v))} W` : k === 'lift' ? `${nf(kgShow(v), 1)} ${kgU()}` : k === 'rowtime' ? `${nf(v)} m` : k === 'vo2' ? `${nf(v, 1)}` : k === 'jump' ? `${nf(cmShow(v), 1)} ${cmU()}` : k === 'reps' ? `${nf(v)} ${t('arena.repsU')}` : fmtTime(v); };
+const fmtVal = (id, v) => {
+  if (v == null || !isFinite(v)) return '–';
+  const k = EVENTS[id].kind;
+  if (id === 'curve') return `${nf(spdShow(v), 1)} ${spdU()}`;
+  if (id === 'wb6') return `${nf(v)} W`;
+  if (id === 'mbthrow') return `${nf(v, 2)} m`;
+  if (id === 'yoyo') return `${nf(v)} m`;
+  if (id === 'imtp' || id === 'nordic') return `${nf(v)} N`;
+  if (id === 'rsi') return nf(v, 2);
+  if (id === 'hop') return `${nf(v)} %`;
+  if (id === 'ankle') return `${nf(cmShow(v), 1)} ${cmU()}`;
+  if (id === 'hip') return `${nf(v)}°`;
+  if (id === 'trapbar' || k === 'lift' || k === 'grip') return `${nf(kgShow(v), 1)} ${kgU()}`;
+  if (id === 'bike1000') return `${nf(bikeW(v))} W`;
+  if (k === 'ljump' || k === 'jump') return `${nf(cmShow(v), cmU() === 'cm' && k === 'ljump' ? 0 : 1)} ${cmU()}`;
+  if (k === 'rowtime') return `${nf(v)} m`;
+  if (k === 'vo2') return `${nf(v, 1)}`;
+  if (k === 'reps') return `${nf(v)} ${t('arena.repsU')}`;
+  if (k === 'fly' || id === 'sprint10' || id === 'sprint30' || id === 'cod505') return `${nf(v, 2)} s`;
+  return fmtTime(v);
+};
+/* A change in the event's own units, sign = better (+) or worse (−). */
+const fmtGain = (id, d) => {
+  const k = EVENTS[id].kind, s = d > 0 ? '+' : d < 0 ? '−' : '±', a = Math.abs(d);
+  if (C.lowerBetter(id)) return `${s}${a >= 60 ? fmtTime(a) : nf(a, a < 1 ? 2 : 1) + ' s'}`;
+  if (id === 'trapbar' || k === 'lift' || k === 'grip') return `${s}${nf(kgShow(a), 1)} ${kgU()}`;
+  if (k === 'jump' || k === 'ljump' || id === 'ankle') return `${s}${nf(cmShow(a), 1)} ${cmU()}`;
+  if (k === 'reps') return `${s}${nf(a, a < 1 ? 1 : 0)} ${t('arena.repsU')}`;
+  if (id === 'curve') return `${s}${nf(spdShow(a), 1)} ${spdU()}`;
+  if (id === 'rsi') return `${s}${nf(a, 2)}`;
+  if (id === 'mbthrow') return `${s}${nf(a, 2)} m`;
+  if (k === 'vo2') return `${s}${nf(a, 1)}`;
+  return `${s}${nf(a)} ${{ wb6: 'W', imtp: 'N', nordic: 'N', yoyo: 'm', row1min: 'm', hop: '%', hip: '°' }[id] || ''}`.trim();
+};
+/* one side of a bilateral screen, in its raw unit (the hop summary is a %, its sides are distances) */
+const sideVal = (id, v) => id === 'hop' ? `${nf(cmShow(v), cmU() === 'cm' ? 0 : 1)} ${cmU()}` : fmtVal(id, v);
+const fmtNoise = (id, x) => fmtGain(id, x).replace(/^[+−±]/, '±');
+/* Verdict chip for a change: real gain, inside the noise, real drop. */
+const verdictChip = (id, ch) => ch ? `<span class="vchip v-${ch.verdict}" title="${esc(t('arena.noiseT', { n: fmtNoise(id, ch.bar) }))}">${t('arena.vd.' + ch.verdict, { d: fmtGain(id, ch.d), n: fmtNoise(id, ch.bar) })}</span>` : '';
+const confBadge = cf => cf && (cf.recorded || cf.c < 1) ? `<span class="cbadge c-${cf.level}" title="${esc(cf.f.map(x => t('arena.cf.' + x.k)).join(' · ') || t('arena.cf.clean'))}">${t('arena.conf.' + cf.level)}</span>` : '';
+const statusChip = s => s ? `<span class="schip s-${s}">${t('arena.st.' + s)}</span>` : '';
+const popLabel = pops => (pops || []).map(p => t('arena.pop.' + p)).join(' · ');
+
 /* Tracked events (no adult reference data): best result, progress against the previous best, never a tier. */
 function trackRow(id, M) {
   const b = C.trackBest(S.prs, id), name = t('arena.ev.' + id);
   if (!b) return `<div class="ev empty" data-act="event" data-id="${id}"><span>${name}</span><small>${t('arena.trackNone')}</small></div>`;
-  const extra = id === 'wb6' ? `${nf(b.value / (+b.pr.bw || M.who.kg), 1)} W/kg` : id === 'curve' ? curveExtra(b.value) : t('arena.ballN', { kg: nf(+b.pr.ball || 0) });
-  const up = b.prev != null && b.value > b.prev ? ` · ${t('arena.trackUp', { d: id === 'wb6' ? `+${nf(b.value - b.prev)} W` : id === 'curve' ? `+${nf(spdShow(b.value - b.prev), 1)} ${spdU()}` : `+${nf(b.value - b.prev, 2)} m` })}` : '';
-  return `<div class="ev" data-act="event" data-id="${id}"><div class="evh"><span>${name}</span><span class="chip">${t('arena.tracked')}</span></div><div class="evv"><b>${fmtVal(id, b.value)}</b><small>${df(b.pr.date)}</small></div><div class="evp">${extra}${up}</div><small class="muted">${t('arena.trackWhy')}</small></div>`;
+  const bw = +b.pr.bw || M.who.kg;
+  const extra = id === 'wb6' ? `${nf(b.value / bw, 1)} W/kg` : id === 'curve' ? curveExtra(b.value) : id === 'mbthrow' ? t('arena.ballN', { kg: nf(+b.pr.ball || 0) })
+    : id === 'yoyo' ? t('arena.yoyoVo2', { v: nf(b.value * 0.0084 + 36.4, 1) }) : id === 'imtp' ? `${nf(b.value / bw, 1)} N/kg` : id === 'rsi' ? t('arena.rsiAt', { h: nf(+b.pr.drop || 30) }) : id === 'cod505' && b.pr.l > 0 && b.pr.r > 0 ? t('arena.codSides', { l: nf(+b.pr.l, 2), r: nf(+b.pr.r, 2), g: nf(Math.abs(b.pr.l - b.pr.r), 2) }) : id === 'trapbar' ? t('arena.trapE1', { w: nf(kgShow(+b.pr.weight), 1), r: b.pr.reps || 1, u: kgU() }) : '';
+  const ch = b.prevPr ? C.changeOf(id, b.prevPr, b.pr, M.who) : null;
+  const cf = C.prConf(b.pr), stale = daysSince(b.last.date) > FORM_DAYS;
+  return `<div class="ev" data-act="event" data-id="${id}"><div class="evh"><span>${name}</span><span class="chip">${t('arena.tracked')}</span></div><div class="evv"><b>${fmtVal(id, b.value)}</b><small>${df(b.pr.date)}</small>${confBadge(cf)}${stale ? statusChip('history') : ''}</div><div class="evp">${extra}${ch ? ' ' + verdictChip(id, ch) : ''}</div></div>`;
+}
+function rankedRow(id, M, A, cnt) {
+  const sex = S.profile.sex, b = A.best[id], r = b.r, counted = !!cnt[id];
+  const lvlTxt = r.nextLevel && r.nextLevel.kmh != null ? (r.tier >= 7 || Math.abs(r.nextLevel.kmh - r.next) > 0.05 ? t('arena.next', { gap: `+${nf(Math.max(0.1, spdShow(r.nextLevel.kmh - r.value)), 1)} ${spdU()}`, tier: 'FFA ' + r.nextLevel.name }) + '. ' : '') : r.nextLevel && (r.tier >= 7 || Math.abs(r.nextLevel.time - r.next) > 0.005) ? t('arena.next', { gap: `−${(r.value - r.nextLevel.time).toFixed(2)} s`, tier: 'FFA ' + r.nextLevel.name }) + '. ' : '';
+  const nextTxt = lvlTxt + (r.tier < 7 ? t('arena.next', { gap: gapTxt(id, r), tier: tierName(r.tier + 1)[0] }) : t('arena.top'));
+  const ev = EVENTS[id];
+  const desc = r.wbEq ? t('arena.wb6Rank', { wkg: nf(r.value / (+b.pr.bw || M.who.kg), 1), t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) })
+    : ev.kind === 'fly' ? t('arena.flyRank', { ms: nf(r.ms, 2), t: nf(r.eq60, 2), l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow') })
+    : r.eq60 != null ? t('arena.curveRank', { t: nf(r.eq60, 2), l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow'), ms: nf(r.value / 3.6, 2) })
+    : r.open != null ? t(r.factor < 0.9995 ? 'arena.ffaAge' : 'arena.ffa', { l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow'), o: fmtTime(r.open), k: nf(r.factor, 4), pts: nf(r.points) })
+    : ev.kind === 'row2k' ? t('arena.row2kRank', { p: topPct(r.p) })
+    : ev.low ? t('arena.vsLow', { p: topPct(r.p), sex: t('sexPl.' + sex) }) : ev.pop === 'gen' ? t('arena.vsAge', { p: topPct(r.p), sex: t('sexPl.' + sex) }) : `${t('arena.vsPart', { p: topPct(r.p) })}. ${t('arena.vsAll', { p: topPct(r.pop.mid), lo: topPct(r.pop.hi), hi: topPct(r.pop.lo), sex: t('sexPl.' + sex) })}`;
+  const sayersTxt = id === 'vjump' && C.sayers(r.value, M.who.kg) > 0 ? `<div class="evp">${t('arena.sayers', { w: nf(rnd(C.sayers(r.value, M.who.kg), 10)), wkg: nf(C.sayers(r.value, M.who.kg) / M.who.kg, 1), se: nf(C.SAYERS_SEE) })}</div>` : '';
+  const fam = !counted ? (() => { if (ev.domain === 'aerobic') return `<div class="famnote">${t('arena.famAero')}</div>`; const twin = Object.keys(A.best).find(x => x !== id && cnt[x] && EVENTS[x].domain === ev.domain && EVENTS[x].fam === ev.fam); return twin ? `<div class="famnote">${t('arena.famSkip', { ev: t('arena.ev.' + twin) })}</div>` : `<div class="famnote">${t('arena.famTop3')}</div>`; })() : '';
+  const formTxt = b.form && b.form.pr !== b.pr ? `<div class="evp">${t('arena.formNow', { v: fmtVal(id, b.form.r.value), d: df(b.form.pr.date) })} ${tierBadge(b.form.r.tier)}</div>` : '';
+  return `<div class="ev${counted ? '' : ' nc'}" data-act="event" data-id="${id}"><div class="evh"><span>${t('arena.ev.' + id)}</span>${tierBadge(r.tier)}</div><div class="evv"><b>${fmtVal(id, r.value)}</b><small>${df(b.pr.date)}</small>${statusChip(b.status)}${confBadge(b.conf)}</div><div class="evp">${desc}</div>${sayersTxt}${formTxt}${fam}${heat(progress(r))}<small class="muted">${nextTxt}</small></div>`;
+}
+/* Overall score block: form (last 180 days) as the number, lifetime best under it. Against all adults there is no
+   tier: the ladder is defined among people who do the events. */
+function overallBlock(label, form, life, text, lens) {
+  const v = form ?? life, isForm = form != null;
+  if (v == null) return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">–</div><small>${text}</small></div>`;
+  const sub = isForm ? `<p class="ovsub"><span class="schip s-form">${t('arena.formK')}</span> ${life != null ? t('arena.bestEver', { v: sc(life) }) : ''}</p>` : `<p class="ovsub"><span class="schip s-due">${t('arena.noForm')}</span> ${t('arena.bestEverOnly')}</p>`;
+  if (lens === 'gen') return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${sub}<p class="flav">${t('arena.genTop', { p: topPct(v / 100) })}</p><small>${text}</small></div>`;
+  const ti = C.scoreTier(v), nxt = ti < 7 ? TIER_P[ti] * 100 : null, lo = ti ? TIER_P[ti - 1] * 100 : 0;
+  return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${tierBadge(ti)}${sub}${heat(nxt ? (v - lo) / (nxt - lo) : 1)}<small class="nxt">${nxt ? (g => t(g === 1 ? 'arena.toNext1' : 'arena.toNext', { gap: nf(g), tier: tierName(ti + 1)[0] }))(Math.max(1, nxt - Math.floor(v + 1e-9))) : t('arena.top')}</small><small>${text}</small></div>`;
+}
+function batteryCard(M) {
+  const due = B.batteryDue(S.prs), cmp = B.batteryCompare(S.prs, M.who);
+  let h = `<p class="muted xs">${t('arena.batLead')}</p>`;
+  h += due.never ? `<p><b>${t('arena.batNever')}</b></p>` : `<p><b>${due.due ? t('arena.batDue', { d: df(due.last) }) : t('arena.batNext', { d: df(due.next), n: due.left })}</b></p>`;
+  if (cmp) {
+    const rows = cmp.rows.map(r => `<tr data-act="event" data-id="${r.id}"><td>${t('arena.ev.' + r.id)}</td><td class="num muted">${r.v0 != null ? fmtVal(r.id, r.v0) : '–'}</td><td class="num"><b>${fmtVal(r.id, r.v)}</b></td><td>${r.ch ? `<span class="vchip v-${r.ch.verdict}" title="${esc(t('arena.noiseT', { n: fmtNoise(r.id, r.ch.bar) }))}">${fmtGain(r.id, r.ch.d)}</span>` : `<span class="vchip v-first">${t('arena.vd.first')}</span>`}</td></tr>`).join('');
+    h += `<p class="xs muted">${t(cmp.prev ? 'arena.batVsPrev' : 'arena.batVsBest', { d: df(cmp.cur.date), p: cmp.prev ? df(cmp.prev.date) : '' })}${cmp.cur.cond ? ' · ' + condLine(cmp.cur.cond) : ''}</p><table class="tbl bat"><thead><tr><th>${t('arena.batTest')}</th><th>${t('arena.batBefore')}</th><th>${t('arena.batNow')}</th><th>${t('arena.batChange')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    if (cmp.rows.some(r => r.ch)) h += `<p class="xs legend flow"><span><i class="vk v-real"></i>${t('arena.vk.real')}</span><span><i class="vk v-noise"></i>${t('arena.vk.noise')}</span><span><i class="vk v-drop"></i>${t('arena.vk.drop')}</span></p><p class="tip">${t('arena.batSum', { r: cmp.real, d: cmp.drop, n: cmp.rows.filter(r => r.ch).length })}</p>`;
+    if (B.batteries(S.prs).length >= 2) h += batteryTrendTable(M);
+  }
+  h += `<button class="btn ${due.due ? 'pri' : 'ghost'} sm" data-act="battery">${t('arena.batStart')}</button>`;
+  h += how(t('arena.batHow'), `<ol class="steps">${t('arena.batSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="xs muted">${t('arena.batWhy')}</p>`, 'battery');
+  return card(t('arena.batTitle'), h, 'batc');
+}
+function batteryTrendTable() {
+  const L = B.batteries(S.prs).slice(0, 4).reverse(), ids = BATTERY.filter(id => L.some(b => b.prs[id]));
+  return how(t('arena.batTrend'), `<div class="tscroll"><table class="tbl"><thead><tr><th></th>${L.map(b => `<th class="num">${df(b.date, { month: 'short', year: '2-digit' })}</th>`).join('')}</tr></thead><tbody>${ids.map(id => `<tr><td>${t('arena.ev.' + id)}</td>${L.map(b => `<td class="num">${b.prs[id] ? fmtVal(id, C.prValue(b.prs[id]).value) : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, 'battrend');
+}
+const condLine = c => [c.surface ? t('arena.sf.' + c.surface) : null, c.timing ? t('arena.t.' + c.timing) : null, c.att ? t('arena.attN', { n: c.att >= 3 ? '3+' : c.att }) : null, c.rested === false ? t('arena.cf.tired') : c.rested ? t('arena.restedY') : null, c.fasted ? t('arena.fastedY') : null].filter(Boolean).join(' · ');
+function robustCard(M) {
+  const R = B.robustLatest(S.prs);
+  const row = id => {
+    const x = R[id]; if (!x) return `<button class="uchip" data-act="event" data-id="${id}">${t('arena.ev.' + id)}</button>`;
+    const s = x.sides, p = x.pr;
+    const sideTxt = id === 'hip' ? t('arena.hipSides', { il: nf(s.ir[0]), ir: nf(s.ir[1]), el: nf(s.er[0]), er: nf(s.er[1]) })   : t('arena.sides', { l: sideVal(id, s.l), r: sideVal(id, s.r) });
+    const main = id === 'hop' ? t('arena.lsi', { v: nf(s.lsi) }) : id === 'hip' ? t('arena.gapDeg', { v: nf(s.gap) }) : t('arena.gapMain', { g: sideVal(id, s.gap), p: nf(s.pct) });
+    const flag = s.flag ? `<span class="schip s-due">${t('arena.rflag.' + id)}</span>` : `<span class="schip s-form">${t('arena.rok')}</span>`;
+    return `<div class="ev" data-act="event" data-id="${id}"><div class="evh"><span>${t('arena.ev.' + id)}</span>${flag}</div><div class="evv"><b>${main}</b><small>${df(p.date)}</small></div><div class="evp">${sideTxt}${s.low ? ' · ' + t('arena.nordicLow') : ''}</div></div>`;
+  };
+  const done = ROBUST_IDS.filter(id => R[id]), open = ROBUST_IDS.filter(id => !R[id]);
+  return card(`<span class="dh">${t('arena.robTitle')}</span><span class="chip">${t('arena.tracked')}</span>`, `<p class="muted xs">${t('arena.robLead')}</p>` + done.map(row).join('') + (open.length ? `<div class="untested"><small>${t(done.length ? 'arena.untested' : 'arena.untestedAll')}</small><div class="uchips">${open.map(row).join('')}</div></div>` : ''), 'domc robc' + (done.length ? '' : ' bare'));
+}
+function leanCard(M) {
+  const L = B.dexaLean(S.scans);
+  if (!L) return card(t('arena.leanMassT'), `<p class="muted">${t('arena.leanNone')}</p><button class="btn ghost sm" data-act="scan">${t('arena.leanAdd')}</button>`, 'leanc');
+  const rows = B.perLean(S.prs, M.who, L);
+  const body = rows.length ? `<table class="tbl"><thead><tr><th></th><th class="num">${t('arena.perLean')}</th><th class="num">${t('arena.perBw')}</th></tr></thead><tbody>${rows.map(r => `<tr data-act="event" data-id="${r.id}"><td>${t('arena.lm.' + r.id)}${r.gap > 120 ? ` <span class="schip s-history" title="${esc(t('arena.leanGapT'))}">${t('arena.leanGap', { n: Math.round(r.gap / 30.44) })}</span>` : ''}</td><td class="num"><b>${r.unit === '×' ? '×' + nf(r.v, 2) : nf(r.v, 1) + ' ' + r.unit}</b></td><td class="num muted">${r.unit === '×' ? '×' + nf(r.vBw, 2) : nf(r.vBw, 1) + ' ' + r.unit}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('arena.leanNoPerf')}</p>`;
+  return card(t('arena.leanMassT'), `<p class="muted xs">${t('arena.leanLead', { kg: `${nf(kgShow(L.lean), 1)} ${kgU()}`, d: df(L.date) })}${L.ago > 180 ? ' ' + t('arena.leanOld') : ''}</p>${body}<p class="xs muted">${t('arena.leanNote')}</p>`, 'leanc');
 }
 function screenArena(M) {
-  const A = M.ar, sex = S.profile.sex;
+  const A = M.ar, sex = S.profile.sex, lens = ui.lens || 'trained';
   let h = `<header class="hdr"><h1>${t('arena.title')}</h1><p class="muted">${t('arena.lead')}</p></header>`;
   if (!sex) return h + card('', `<p class="muted">${t('ob.you')}</p>`);
-  const domVals = DOMAINS.map(d => ({ label: t('arena.domS.' + d), name: t('arena.dom.' + d), v: A.dom[d] ?? null, d }));
-  const overall = (label, v, text) => {
-    if (v == null) return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">–</div><small>${text}</small></div>`;
-    const ti = C.scoreTier(v), nxt = ti < 7 ? TIER_P[ti] * 100 : null, lo = ti ? TIER_P[ti - 1] * 100 : 0;
-    return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${tierBadge(ti)}<p class="flav">${esc(tierName(ti)[1])}</p>${heat(nxt ? (v - lo) / (nxt - lo) : 1)}<small class="nxt">${nxt ? (g => t(g === 1 ? 'arena.toNext1' : 'arena.toNext', { gap: nf(g), tier: tierName(ti + 1)[0] }))(Math.max(1, nxt - Math.floor(v + 1e-9))) : t('arena.top')}</small><small>${text}</small></div>`;
-  };
-  let top = `<div class="g2">${overall(t('arena.peak'), A.peak, t('arena.peakShort'))}${overall(t('arena.balance'), A.balance, t('arena.balanceShort'))}</div>`;
+  const F = A.fm[lens], Lt = A.lt[lens];
+  const domVals = DOMAINS.map(d => ({ label: t('arena.domS.' + d), name: t('arena.dom.' + d), v: F.dom[d] ?? null, life: Lt.dom[d] ?? null, d }));
+  let top = `<div class="seg sm lens" role="group" aria-label="${esc(t('arena.lensL'))}"><button data-act="lens" data-v="trained" class="${lens === 'trained' ? 'on' : ''}" aria-pressed="${lens === 'trained'}">${t('arena.lensT')}</button><button data-act="lens" data-v="gen" class="${lens === 'gen' ? 'on' : ''}" aria-pressed="${lens === 'gen'}">${t('arena.lensG')}</button></div>`;
+  top += `<div class="g2">${overallBlock(t('arena.peak'), F.peak, Lt.peak, t('arena.peakShort'), lens)}${overallBlock(t('arena.balance'), F.balance, Lt.balance, t('arena.balanceShort'), lens)}</div>`;
   const rivals = S.rivals || [], rv = rivals.find(x => x.id === ui.rival) || null;
-  top += radar(domVals.map(x => ({ ...x, v2: rv ? rv.dom[x.d] ?? null : undefined })), 300, t('arena.radarAlt', { s: domVals.map(x => `${x.name} ${x.v == null ? '–' : sc(x.v)}`).join(', ') }));
-  if (rv) top += `<p class="legend"><i class="me"></i>${esc(S.profile.name || t('duel.you'))}<i class="them"></i>${esc(rv.name)}</p>`;
+  /* Duel codes carry best-ever scores against trained people: compare like with like. */
+  top += radar(domVals.map(x => rv ? { ...x, v: A.lt.trained.dom[x.d] ?? null, v2: rv.dom[x.d] ?? null } : { ...x, v2: x.life, alt: x.life }), 300, t('arena.radarAlt', { s: domVals.map(x => `${x.name} ${x.v == null ? '–' : sc(x.v)}`).join(', ') }));
+  top += rv ? `<p class="legend"><i class="me"></i>${esc(S.profile.name || t('duel.you'))}<i class="them"></i>${esc(rv.name)}</p>` : `<p class="legend"><i class="me"></i>${t('arena.lgForm')}<i class="them"></i>${t('arena.lgLife')}</p>`;
+  top += `<p class="xs muted lensnote">${t(lens === 'gen' ? 'arena.lensNoteG' : 'arena.lensNoteT')}</p>`;
   if (A.lean != null) top += `<div class="kv"><span>${t('arena.leanTitle')}</span><b>${nf(A.lean)}</b><small>${t('arena.leanText')}</small></div>`;
-  if (A.balance != null) {
-    const present = domVals.filter(x => x.v != null); const weak = present.reduce((a, b) => a.v < b.v ? a : b);
-    const nextP = TIER_P.find(b => b * 100 > weak.v); const vals = present.map(x => x === weak ? Math.max(x.v, (nextP || 0.999) * 100) : x.v);
-    const nb = C.geomean(vals);
-    const up = C.scoreTier(nb) > C.scoreTier(A.balance);
-    top += `<p class="tip">${t(up ? 'arena.limiterUp' : 'arena.limiter', { d: weak.name, a: sc(A.balance), b: sc(nb), tier: tierName(C.scoreTier(nb))[0] })}</p>`;
+  const bal = F.balance ?? Lt.balance, D = F.balance != null ? F.dom : Lt.dom;
+  if (bal != null) {
+    const present = domVals.map(x => ({ ...x, v: D[x.d] ?? null })).filter(x => x.v != null), weak = present.reduce((a, b) => a.v < b.v ? a : b);
+    const nextP = TIER_P.find(b => b * 100 > weak.v), vals = present.map(x => x === weak ? Math.max(x.v, (nextP || 0.999) * 100) : x.v), nb = C.geomean(vals);
+    top += lens === 'gen' ? `<p class="tip">${t('arena.limiterG', { d: weak.name, a: sc(bal), b: sc(nb) })}</p>` : `<p class="tip">${t(C.scoreTier(nb) > C.scoreTier(bal) ? 'arena.limiterUp' : 'arena.limiter', { d: weak.name, a: sc(bal), b: sc(nb), tier: tierName(C.scoreTier(nb))[0] })}</p>`;
   } else top += `<p class="muted">${t('arena.needMore')}</p>`;
-  top += how(t('arena.howScores'), `<p>${t('arena.peakText')} ${t('arena.balanceText')} ${t('arena.gapText')}</p><p>${t('arena.overallNote')}</p>`, 'scores');
+  top += how(t('arena.howScores'), `<p>${t('arena.peakText')} ${t('arena.balanceText')} ${t('arena.gapText')}</p><p>${t('arena.famText')}</p><p>${t('arena.formText')}</p><p>${t('arena.lensText')}</p><p>${t('arena.confText')}</p><p>${t('arena.overallNote')}</p>`, 'scores');
   h += card('', top, 'hero arh');
+  h += batteryCard(M);
   { // closest level-ups
     const bs = bosses(A.best, 3);
     if (bs.length) h += card(t('arena.bosses'), `<p class="muted xs">${t('arena.bossesLead')}</p>` + bs.map(b => `<div class="ev boss" data-act="event" data-id="${b.id}"><div class="evh"><span>${t('arena.ev.' + b.id)}</span>${b.level ? `<span class="lvl">FFA ${b.level}</span>` : tierBadge(b.tier)}</div><div class="evv"><b>${fmtVal(b.id, b.target)}</b><small>${t('arena.bossGap', { now: fmtVal(b.id, b.value), p: nf(Math.max(0.1, b.rel * 100), 1) })}</small></div></div>`).join(''));
   }
   h += duelCard(M);
-  { // test day: the order of a full test session, and which areas have a result from the last 12 weeks
-    const last = {}; for (const [id, b] of Object.entries(A.best)) { const d = EVENTS[id].domain; if (!last[d] || b.pr.date > last[d]) last[d] = b.pr.date; }
-    const due = DOMAINS.filter(d => !last[d] || daysSince(last[d]) > 84);
-    h += card(t('arena.testDay'), `<p><b>${t('arena.testCover', { n: DOMAINS.length - due.length })}</b> ${due.length ? t('arena.testMissing', { list: due.map(d => t('arena.dom.' + d)).join(', ') }) : t('arena.testAll')}</p>${how(t('arena.testOrder'), `<p class="xs">${t('arena.testLead')}</p><ol class="steps">${t('arena.testSteps').map(x => `<li>${esc(x)}</li>`).join('')}</ol>`, 'testday')}`);
-  }
   for (const [dom, ids] of Object.entries(EVENT_GROUPS)) {
     const has = id => EVENTS[id].kind === 'track' ? !!C.trackBest(S.prs, id) : !!A.best[id];
     const done = ids.filter(has), open = ids.filter(id => !has(id));
     const openRow = open.length ? `<div class="untested"><small>${t(done.length ? 'arena.untested' : 'arena.untestedAll')}</small><div class="uchips">${open.map(id => `<button class="uchip" data-act="event" data-id="${id}">${t('arena.ev.' + id)}</button>`).join('')}</div></div>` : '';
-    h += card(`<span class="dh">${t('arena.dom.' + dom)}</span>` + (A.dom[dom] != null ? `<span class="dsw"><span class="dscore">${sc(A.dom[dom])}</span> ${tierBadge(C.scoreTier(A.dom[dom]))}</span>` : ''), done.map(id => {
-      if (EVENTS[id].kind === 'track') return trackRow(id, M);
-      const b = A.best[id];
-      const r = b.r, lvlTxt = r.nextLevel && r.nextLevel.kmh != null ? (r.tier >= 7 || Math.abs(r.nextLevel.kmh - r.next) > 0.05 ? t('arena.next', { gap: `+${nf(Math.max(0.1, spdShow(r.nextLevel.kmh - r.value)), 1)} ${spdU()}`, tier: 'FFA ' + r.nextLevel.name }) + '. ' : '') : r.nextLevel && (r.tier >= 7 || Math.abs(r.nextLevel.time - r.next) > 0.005) ? t('arena.next', { gap: `−${(r.value - r.nextLevel.time).toFixed(2)} s`, tier: 'FFA ' + r.nextLevel.name }) + '. ' : '', stale = daysSince(b.pr.date) > 365 ? ` <span class="chip">${t('arena.retest')}</span>` : '';
-      const nextTxt = lvlTxt + (r.tier < 7 ? t('arena.next', { gap: gapTxt(id, r), tier: tierName(r.tier + 1)[0] }) : t('arena.top'));
-      return `<div class="ev" data-act="event" data-id="${id}"><div class="evh"><span>${t('arena.ev.' + id)}</span>${tierBadge(r.tier)}</div><div class="evv"><b>${fmtVal(id, r.value)}</b><small>${df(b.pr.date)}${stale}</small></div><div class="evp">${r.wbEq ? t('arena.wb6Rank', { wkg: nf(r.value / (+b.pr.bw || M.who.kg), 1), t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) }) : r.eq60 != null ? t('arena.curveRank', { t: nf(r.eq60, 2), l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow'), ms: nf(r.value / 3.6, 2) }) : r.open != null ? t(r.factor < 0.9995 ? 'arena.ffaAge' : 'arena.ffa', { l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow'), o: fmtTime(r.open), k: nf(r.factor, 4), pts: nf(r.points) }) : EVENTS[id].low ? t('arena.vsLow', { p: topPct(r.p), sex: t('sexPl.' + sex) }) : EVENTS[id].q[sex] >= 1 ? t('arena.vsAge', { p: topPct(r.p), sex: t('sexPl.' + sex) }) : `${t('arena.vsPart', { p: topPct(r.p) })}. ${t('arena.vsAll', { p: topPct(r.pop.mid), lo: topPct(r.pop.hi), hi: topPct(r.pop.lo), sex: t('sexPl.' + sex) })}`}</div>${id === 'vjump' && C.sayers(r.value, M.who.kg) > 0 ? `<div class="evp">${t('arena.sayers', { w: nf(rnd(C.sayers(r.value, M.who.kg), 10)), wkg: nf(C.sayers(r.value, M.who.kg) / M.who.kg, 1), se: nf(C.SAYERS_SEE) })}</div>` : ''}${heat(progress(r))}<small class="muted">${nextTxt}</small></div>`;
-    }).join('') + openRow + (dom === 'strength' && (A.gl || A.benchGl) ? `<div class="kv"><span>${t('arena.glTitle')}</span><b>${A.gl ? t('arena.glTotal', { tot: `${nf(kgShow(A.gl.total), 1)} ${kgU()}`, bw: `${nf(kgShow(A.gl.bw), 1)} ${kgU()}`, pts: nf(A.gl.points, 1) }) : t('arena.glBench', { pts: nf(A.benchGl, 1) })}</b><small>${t('arena.glText', { c: t('arena.ageClass.' + C.ageClass(M.age)) })}${A.gl && A.benchGl ? ' ' + t('arena.glBench', { pts: nf(A.benchGl, 1) }) + '.' : ''}</small></div>` : '') + `<button class="btn ghost sm" data-act="pradd" data-dom="${dom}">${t('arena.add')}</button>`, 'domc' + (done.length ? '' : ' bare'));
+    const fv = F.dom[dom], lv = Lt.dom[dom], v = fv ?? lv, pops = A.pops[dom];
+    const head = `<span class="dh">${t('arena.dom.' + dom)}</span>` + (v != null ? `<span class="dsw"><span class="dscore">${sc(v)}</span> ${lens === 'trained' ? tierBadge(C.scoreTier(v)) : ''}</span>` : '');
+    const meta = v != null ? `<p class="dmeta">${fv != null ? `<span class="schip s-form">${t('arena.formK')}</span> ${t('arena.bestEver', { v: sc(lv) })}` : `<span class="schip s-due">${t('arena.noForm')}</span> ${t('arena.bestEverOnly')}`}${pops ? ` · <span class="popl">${t('arena.vs')} ${popLabel(pops)}</span>` : ''}${Lt.fams[dom] > 1 ? ` · ${t('arena.famN', { n: Math.min(3, Lt.fams[dom]), of: Lt.fams[dom] })}` : ''}</p>${pops?.includes('athletes') && lens === 'trained' ? `<p class="xs tip">${t('arena.eliteNote')}</p>` : ''}` : '';
+    h += card(head, meta + done.map(id => EVENTS[id].kind === 'track' ? trackRow(id, M) : rankedRow(id, M, A, (fv != null ? F : Lt).counted)).join('') + openRow + (dom === 'strength' && (A.gl || A.benchGl) ? `<div class="kv"><span>${t('arena.glTitle')}</span><b>${A.gl ? t('arena.glTotal', { tot: `${nf(kgShow(A.gl.total), 1)} ${kgU()}`, bw: `${nf(kgShow(A.gl.bw), 1)} ${kgU()}`, pts: nf(A.gl.points, 1) }) : t('arena.glBench', { pts: nf(A.benchGl, 1) })}</b><small>${t('arena.glText', { c: t('arena.ageClass.' + C.ageClass(M.age)) })}${A.gl && A.benchGl ? ' ' + t('arena.glBench', { pts: nf(A.benchGl, 1) }) + '.' : ''}</small></div>` : '') + `<button class="btn ghost sm" data-act="pradd" data-dom="${dom}">${t('arena.add')}</button>`, 'domc' + (done.length ? '' : ' bare'));
   }
+  h += robustCard(M);
+  h += leanCard(M);
   h += card(t('arena.ladder'), `<div class="tierrow">${TIERS.map((_, i) => tierBadge(i)).join('')}</div>${how(t('arena.ladderOpen'), `<ol class="ladder">${TIERS.map((_, i) => `<li>${tierBadge(i)}<span>${esc(tierName(i)[1])}</span><small>${t('tier.band')[i]}</small></li>`).reverse().join('')}</ol><p class="muted xs">${t('arena.ladderNote')}</p>`, 'ladder')}${field(t('arena.variant'), selIn('profile.variant', S.profile.variant, [['classic', t('set.variant.classic')], ['f', t('set.variant.f')]]))}`);
   h += card(t('arena.calc'), `<div class="g2">${field(`${t('arena.weightKg')} (${kgU()})`, `<input type="text" inputmode="decimal" id="c1w" value="100">`)}${field(t('arena.reps'), `<input type="number" inputmode="numeric" id="c1r" value="5">`)}</div><p id="c1o" class="kpi sm"></p>`);
   return h;
@@ -501,7 +609,7 @@ function gapTxt(id, r) {
   if (id === 'bike1000') return `+${nf(Math.max(1, bikeW(r.next) - bikeW(r.value)))} W`;
   if (k === 'curve') return `+${nf(Math.max(0.1, spdShow(r.next - r.value)), 1)} ${spdU()}`;
   if (k === 'wbpeak') return `+${nf(Math.max(1, Math.ceil(r.next - r.value)))} W`;
-  const d = r.value - r.next; return d >= 60 ? `−${fmtTime(d)}` : `−${d.toFixed(2)} s`;
+  const d = r.value - r.next; return d >= 60 ? `−${fmtTime(d)}` : `−${nf(d, d >= 10 ? 1 : 2)} s`;
 }
 function progress(r) { if (r.tier >= 7) return 1; const lo = r.tier ? C.invcdf(TIER_P[r.tier - 1]) : C.invcdf(0.005), hi = C.invcdf(TIER_P[r.tier]); return C.clamp((C.invcdf(r.p) - lo) / (hi - lo), 0, 1); }
 
@@ -640,83 +748,172 @@ function scanSheet(id) {
     d.querySelector('[data-del]')?.addEventListener('click', e => { e.preventDefault(); if (confirm(t('common.confirmDel'))) { remove('scans', id); d.close(); render(); } });
   });
 }
+/* Conditions: recorded once per record (or once per battery). They set the record's confidence. */
+const TIMED = new Set(['sprint60', 'sprint100', 'sprint200', 'sprint400', 'fly10', 'sprint10', 'sprint30', 'cod505']);
+function condFields(id, open) {
+  const ev = id ? EVENTS[id] : null, timed = !id || TIMED.has(id), opt = (v, l) => `<option value="${v}">${l}</option>`;
+  const sel = (name, opts) => `<select name="${name}">${opt('', '—')}${opts}</select>`;
+  let h = `<div class="g3">${field(t('arena.att'), sel('att', [1, 2, 3].map(n => opt(n, n === 3 ? '3+' : n)).join('')))}${field(t('arena.rested'), sel('rested', opt('1', t('common.yes')) + opt('0', t('common.no'))))}${field(t('arena.fasted'), sel('fasted', opt('1', t('common.yes')) + opt('0', t('common.no'))))}</div>`;
+  if (timed) h += `<div class="g2">${field(t('arena.surface'), sel('surface', ['track', 'indoor', 'turf', 'grass', 'road'].map(x => opt(x, t('arena.sf.' + x))).join('')))}${!id || ['fly10', 'sprint10', 'sprint30', 'cod505'].includes(id) ? field(t('arena.timing'), `<select name="timing">${['electronic', 'app', 'hand'].map(x => opt(x, t('arena.t.' + x))).join('')}</select>`) : ''}</div>`;
+  return `<details class="how cond"${open ? ' open' : ''}><summary>${t('arena.condT')}</summary><div><p class="xs muted">${t('arena.condLead')}</p>${h}</div></details>`;
+}
+const readCond = f => { const o = {}, a = fv(f, 'att'), r = fv(f, 'rested'), fa = fv(f, 'fasted'), su = fv(f, 'surface'); if (a) o.att = +a; if (r) o.rested = r === '1'; if (fa) o.fasted = fa === '1'; if (su) o.surface = su; return o; };
+const decN = v => v == null || v === '' ? null : +String(v).replace(',', '.');
+function prBody(id) {
+  const k = EVENTS[id].kind, bwF = () => field(`${t('arena.bwThen')} (${kgU()})`, `<input type="text" inputmode="decimal" name="bw" value="${r1(kgShow(model().kg))}">`);
+  const sides = (unit, ph) => `<div class="g2">${field(`${t('arena.left')} (${unit})`, `<input type="text" inputmode="decimal" name="l" placeholder="${ph}" required>`)}${field(`${t('arena.right')} (${unit})`, `<input type="text" inputmode="decimal" name="r" placeholder="${ph}" required>`)}</div>`;
+  const howP = `<p class="xs muted">${t('arena.how.' + id)}</p>`;
+  if (k === 'lift' || id === 'trapbar') return `<div class="g3">${field(`${t('arena.weightKg')} (${kgU()})`, `<input type="text" inputmode="decimal" name="weight" required>`)}${field(t('arena.reps'), `<input type="number" name="reps" value="1" min="1" max="20">`)}${field(t('arena.rir'), `<input type="number" name="rir" value="0" min="0" max="5">`)}</div>${bwF()}${id === 'trapbar' ? howP : ''}`;
+  if (k === 'sprint') return `${field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="12.34" required>`)}<div class="g2">${field(t('arena.timing'), `<select name="timing">${['electronic', 'hand', 'gps'].map(x => `<option value="${x}">${t('arena.t.' + x)}</option>`).join('')}</select>`)}${field(t('arena.wind'), `<input type="text" inputmode="decimal" name="wind">`)}</div>`;
+  if (id === 'fly10') return `<div class="g2">${field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="1.05" required>`)}${field(t('arena.wind'), `<input type="text" inputmode="decimal" name="wind">`)}</div>${howP}`;
+  if (id === 'sprint10' || id === 'sprint30') return `<div class="g2">${field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="${id === 'sprint10' ? '1.85' : '4.30'}" required>`)}${field(t('arena.wind'), `<input type="text" inputmode="decimal" name="wind">`)}</div>${howP}`;
+  if (id === 'cod505') return `${sides('s', '2.45')}${howP}`;
+  if (k === 'row' || k === 'row2k') return `${field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="${id === 'row500' ? '1:32.0' : id === 'row2k' ? '7:05.0' : '17.5'}" required>`)}${id === 'row2k' ? howP : ''}`;
+  if (k === 'rowtime') return field(t('arena.meters'), `<input type="number" name="meters" required>`);
+  if (k === 'erg' && id === 'bike1000') return `<div class="g2">${field(t('arena.avgW'), `<input type="number" inputmode="numeric" name="watts" min="60" max="2600" placeholder="420" required>`)}${field(t('arena.dur'), `<input type="text" inputmode="decimal" name="dur" placeholder="1:40" required>`)}</div><p class="xs muted" id="wbOut">${t('arena.wbHow')}</p>`;
+  if (k === 'erg') return field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="1:45.0" required>`);
+  if (k === 'race') return field(t('arena.timeLong'), `<input type="text" inputmode="decimal" name="time" placeholder="${{ run5k: '22:30', run10k: '47:00', run21k: '1:45:00', run42k: '3:45:00' }[id] || '47:00'}" required>`);
+  if (k === 'grip') return `${field(`${t('arena.gripKg')} (${kgU()})`, `<input type="text" inputmode="decimal" name="kg" required>`)}<p class="xs muted">${t('arena.how.grip')}</p>`;
+  if (k === 'jump') return `${field(`${t('arena.cm')} (${cmU()})`, `<input type="text" inputmode="decimal" name="cm" required>`)}${field(t('arena.jumpMethod'), `<select name="method">${['mat', 'plate', 'app', 'reach'].map(x => `<option value="${x}">${t('arena.jm.' + x)}</option>`).join('')}</select>`)}<p class="xs muted">${t('arena.jumpHow')}</p>`;
+  if (k === 'ljump') return `${field(`${t('arena.dist')} (${cmU()})`, `<input type="text" inputmode="decimal" name="cm" required>`)}<p class="xs muted">${t('arena.how.sljump')}</p>`;
+  if (id === 'wb6') return `<div class="g2">${field(t('arena.peakW'), `<input type="number" inputmode="numeric" name="watts" min="100" max="2700" required>`)}${bwF()}</div><p class="xs muted">${t('arena.how.wb6')}</p>`;
+  if (id === 'curve') return `${field(`${t('arena.peakSpd')} (${spdU()})`, `<input type="text" inputmode="decimal" name="kmh" placeholder="${imp() ? '19.5' : '31.5'}" required>`)}<p class="xs muted">${t('arena.how.curve')}</p>`;
+  if (id === 'mbthrow') return `<div class="g2">${field(t('arena.distM'), `<input type="text" inputmode="decimal" name="meters" placeholder="4.80" required>`)}${field(t('arena.ball'), `<select name="ball">${[2, 3, 4, 5].map(x => `<option value="${x}"${x === (model().who.sex === 'm' ? 4 : 3) ? ' selected' : ''}>${x} kg</option>`).join('')}</select>`)}</div><p class="xs muted">${t('arena.how.mbthrow')}</p>`;
+  if (k === 'reps') return `<div class="g2">${field(t('arena.repsMax'), `<input type="number" inputmode="numeric" name="reps" min="1" required>`)}${bwF()}</div><p class="xs muted">${t('arena.repsHow.' + id)}</p>`;
+  if (id === 'yoyo') return `${field(t('arena.yoyoM'), `<input type="number" inputmode="numeric" name="meters" placeholder="1640" required>`)}${howP}`;
+  if (id === 'imtp') return `<div class="g2">${field(t('arena.imtpN'), `<input type="number" inputmode="numeric" name="n" placeholder="3200" required>`)}${bwF()}</div>${howP}`;
+  if (id === 'rsi') return `<div class="g3">${field(`${t('arena.rsiCm')} (cm)`, `<input type="text" inputmode="decimal" name="cm" placeholder="32" required>`)}${field(t('arena.rsiGct'), `<input type="number" inputmode="numeric" name="gct" placeholder="210" required>`)}${field(t('arena.rsiDrop'), `<input type="number" inputmode="numeric" name="drop" value="30">`)}</div>${howP}`;
+  if (id === 'nordic') return `${sides('N', '320')}${howP}`;
+  if (id === 'hop') return `${sides(cmU(), '180')}${howP}`;
+  if (id === 'ankle') return `${sides(cmU(), '11.5')}${howP}`;
+  if (id === 'hip') return `<p class="xs"><b>${t('arena.hipIr')}</b></p><div class="g2">${field(`${t('arena.left')} (°)`, `<input type="number" inputmode="numeric" name="irl" required>`)}${field(`${t('arena.right')} (°)`, `<input type="number" inputmode="numeric" name="irr" required>`)}</div><p class="xs"><b>${t('arena.hipEr')}</b></p><div class="g2">${field(`${t('arena.left')} (°)`, `<input type="number" inputmode="numeric" name="erl" required>`)}${field(`${t('arena.right')} (°)`, `<input type="number" inputmode="numeric" name="err" required>`)}</div>${howP}`;
+  return `${field(t('arena.method'), `<select name="method">${['lab', 'cycle', 'watch', 'cooper', 'beep'].map(x => `<option value="${x}">${t('arena.vm.' + x)}</option>`).join('')}</select>`)}<div class="g2">${field(t('arena.value'), `<input type="text" inputmode="decimal" name="value">`)}${field(t('arena.cooperM'), `<input type="number" name="meters">`)}</div><div class="g2">${field(t('arena.beepLevel'), `<input type="number" inputmode="numeric" name="level" min="1" max="21">`)}${field(t('arena.beepShuttle'), `<input type="number" inputmode="numeric" name="shuttle" min="0" max="16">`)}</div><p class="xs muted">${t('arena.vmHow')}</p>`;
+}
+/* Read one event's fields from a form into a record. `p` prefixes the field names (battery rows). */
+function readPr(f, id, p = '') {
+  const k = EVENTS[id].kind, g = n => fv(f, p + n), pr = {};
+  const kgIn = n => kgRead(g(n)), cmIn = n => cmRead(g(n));
+  if (k === 'lift' || id === 'trapbar') Object.assign(pr, { weight: kgIn('weight'), reps: +g('reps') || 1, rir: +g('rir') || 0, bw: g('bw') != null ? kgIn('bw') : kgRead(r1(kgShow(model().kg))) });
+  else if (k === 'sprint') Object.assign(pr, { time: parseTime(g('time')), timing: g('timing'), wind: decN(g('wind')) });
+  else if (id === 'fly10' || id === 'sprint10' || id === 'sprint30') Object.assign(pr, { time: parseTime(g('time')), wind: decN(g('wind')) });
+  else if (id === 'cod505') Object.assign(pr, { l: decN(g('l')), r: decN(g('r')) });
+  else if (id === 'bike1000') Object.assign(pr, { machine: 'wattbike', watts: +g('watts'), dur: parseTime(g('dur')) });
+  else if (k === 'row' || k === 'row2k' || k === 'erg' || k === 'race') pr.time = parseTime(g('time'));
+  else if (k === 'jump') Object.assign(pr, { cm: cmIn('cm'), method: g('method') });
+  else if (k === 'ljump') pr.cm = cmIn('cm');
+  else if (id === 'wb6') Object.assign(pr, { watts: +g('watts'), bw: kgIn('bw') });
+  else if (id === 'curve') pr.kmh = spdRead(g('kmh'));
+  else if (id === 'mbthrow') Object.assign(pr, { meters: decN(g('meters')), ball: +g('ball') });
+  else if (id === 'yoyo') pr.meters = decN(g('meters'));
+  else if (id === 'imtp') Object.assign(pr, { n: decN(g('n')), bw: g('bw') != null ? kgIn('bw') : kgRead(r1(kgShow(model().kg))) });
+  else if (id === 'rsi') Object.assign(pr, { cm: decN(g('cm')), gct: decN(g('gct')), drop: decN(g('drop')) || 30 });
+  else if (id === 'hop' || id === 'ankle') Object.assign(pr, { l: cmIn('l'), r: cmIn('r') });
+  else if (id === 'nordic') Object.assign(pr, { l: decN(g('l')), r: decN(g('r')) });
+  else if (id === 'hip') Object.assign(pr, { irl: decN(g('irl')), irr: decN(g('irr')), erl: decN(g('erl')), err: decN(g('err')) });
+  else if (k === 'reps') Object.assign(pr, { reps: +g('reps'), bw: kgIn('bw') });
+  else if (k === 'rowtime') pr.meters = +g('meters');
+  else if (k === 'grip') pr.kg = kgIn('kg');
+  else Object.assign(pr, { method: g('method'), value: decN(g('value')), meters: decN(g('meters')), level: g('level') == null ? null : +g('level'), shuttle: g('shuttle') == null ? null : +g('shuttle') });
+  return pr;
+}
+/* After saving: did the new result beat the previous best by more than the noise of the two tests? */
+function noiseToast(id, pr, prevBest, who) {
+  if (!prevBest || EVENTS[id].kind === 'robust') return t('common.saved');
+  const ch = C.changeOf(id, prevBest, pr, who); if (!ch) return t('common.saved');
+  return t('arena.toast.' + ch.verdict, { d: fmtGain(id, ch.d), n: fmtNoise(id, ch.bar) });
+}
+const bestPrOf = id => { const xs = S.prs.filter(p => p.event === id && C.prValue(p).value > 0); if (!xs.length) return null; const lb = C.lowerBetter(id); return xs.reduce((a, b) => (lb ? C.prValue(b).value < C.prValue(a).value : C.prValue(b).value > C.prValue(a).value) ? b : a); };
 function prSheet(eventId, dom) {
-  const ids = eventId ? [eventId] : (EVENT_GROUPS[dom] || Object.keys(EVENTS));
+  const ids = eventId ? [eventId] : (EVENT_GROUPS[dom] || (dom === 'robust' ? ROBUST_IDS : Object.keys(EVENTS)));
   const ev0 = ids[0];
-  const body = id => {
-    const k = EVENTS[id].kind;
-    if (k === 'lift') return `<div class="g3">${field(`${t('arena.weightKg')} (${kgU()})`, `<input type="text" inputmode="decimal" name="weight" required>`)}${field(t('arena.reps'), `<input type="number" name="reps" value="1" min="1" max="20">`)}${field(t('arena.rir'), `<input type="number" name="rir" value="0" min="0" max="5">`)}</div>${field(`${t('arena.bwThen')} (${kgU()})`, `<input type="text" inputmode="decimal" name="bw" value="${r1(kgShow(model().kg))}">`)}`;
-    if (k === 'sprint') return `${field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="12.34" required>`)}<div class="g2">${field(t('arena.timing'), `<select name="timing">${['electronic', 'hand', 'gps'].map(x => `<option value="${x}">${t('arena.t.' + x)}</option>`).join('')}</select>`)}${field(t('arena.wind'), `<input type="text" inputmode="decimal" name="wind">`)}</div>`;
-    if (k === 'row') return field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="${id === 'row500' ? '1:32.0' : '17.5'}" required>`);
-    if (k === 'rowtime') return field(t('arena.meters'), `<input type="number" name="meters" required>`);
-    if (k === 'erg' && id === 'bike1000') return `<div class="g2">${field(t('arena.avgW'), `<input type="number" inputmode="numeric" name="watts" min="60" max="2600" placeholder="420" required>`)}${field(t('arena.dur'), `<input type="text" inputmode="decimal" name="dur" placeholder="1:40" required>`)}</div><p class="xs muted" id="wbOut">${t('arena.wbHow')}</p>`;
-    if (k === 'erg') return field(t('arena.time'), `<input type="text" inputmode="decimal" name="time" placeholder="1:45.0" required>`);
-    if (k === 'race') return field(t('arena.timeLong'), `<input type="text" inputmode="decimal" name="time" placeholder="${{ run5k: '22:30', run10k: '47:00', run21k: '1:45:00', run42k: '3:45:00' }[id] || '47:00'}" required>`);
-    if (k === 'grip') return `${field(`${t('arena.gripKg')} (${kgU()})`, `<input type="text" inputmode="decimal" name="kg" required>`)}<p class="xs muted">${t('arena.how.grip')}</p>`;
-    if (k === 'jump') return `${field(`${t('arena.cm')} (${cmU()})`, `<input type="text" inputmode="decimal" name="cm" required>`)}${field(t('arena.jumpMethod'), `<select name="method">${['mat', 'reach'].map(x => `<option value="${x}">${t('arena.jm.' + x)}</option>`).join('')}</select>`)}<p class="xs muted">${t('arena.jumpHow')}</p>`;
-    if (k === 'ljump') return `${field(`${t('arena.dist')} (${cmU()})`, `<input type="text" inputmode="decimal" name="cm" required>`)}<p class="xs muted">${t('arena.how.sljump')}</p>`;
-    if (id === 'wb6') return `<div class="g2">${field(t('arena.peakW'), `<input type="number" inputmode="numeric" name="watts" min="100" max="2700" required>`)}${field(`${t('arena.bwThen')} (${kgU()})`, `<input type="text" inputmode="decimal" name="bw" value="${r1(kgShow(model().kg))}">`)}</div><p class="xs muted">${t('arena.how.wb6')}</p>`;
-    if (id === 'curve') return `${field(`${t('arena.peakSpd')} (${spdU()})`, `<input type="text" inputmode="decimal" name="kmh" placeholder="${imp() ? '19.5' : '31.5'}" required>`)}<p class="xs muted">${t('arena.how.curve')}</p>`;
-    if (id === 'mbthrow') return `<div class="g2">${field(t('arena.distM'), `<input type="text" inputmode="decimal" name="meters" placeholder="4.80" required>`)}${field(t('arena.ball'), `<select name="ball">${[2, 3, 4, 5].map(x => `<option value="${x}"${x === (model().who.sex === 'm' ? 4 : 3) ? ' selected' : ''}>${x} kg</option>`).join('')}</select>`)}</div><p class="xs muted">${t('arena.how.mbthrow')}</p>`;
-    if (k === 'reps') return `<div class="g2">${field(t('arena.repsMax'), `<input type="number" inputmode="numeric" name="reps" min="1" required>`)}${field(`${t('arena.bwThen')} (${kgU()})`, `<input type="text" inputmode="decimal" name="bw" value="${r1(kgShow(model().kg))}">`)}</div><p class="xs muted">${t('arena.repsHow.' + id)}</p>`;
-    return `${field(t('arena.method'), `<select name="method">${['lab', 'cycle', 'watch', 'cooper', 'beep'].map(x => `<option value="${x}">${t('arena.vm.' + x)}</option>`).join('')}</select>`)}<div class="g2">${field(t('arena.value'), `<input type="text" inputmode="decimal" name="value">`)}${field(t('arena.cooperM'), `<input type="number" name="meters">`)}</div><div class="g2">${field(t('arena.beepLevel'), `<input type="number" inputmode="numeric" name="level" min="1" max="21">`)}${field(t('arena.beepShuttle'), `<input type="number" inputmode="numeric" name="shuttle" min="0" max="16">`)}</div><p class="xs muted">${t('arena.vmHow')}</p>`;
-  };
-  sheet(`<h2>${t('arena.add')}</h2>${field(t('arena.event'), `<select name="event">${ids.map(id => `<option value="${id}">${t('arena.ev.' + id)}</option>`).join('')}</select>`)}<div id="prbody">${body(ev0)}</div>${field(t('common.date'), `<input type="date" name="date" value="${C.today()}">`)}<div class="row"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
+  sheet(`<h2>${t('arena.add')}</h2>${field(t('arena.event'), `<select name="event">${ids.map(id => `<option value="${id}">${t('arena.ev.' + id)}</option>`).join('')}</select>`)}<div id="prbody">${prBody(ev0)}</div><div id="prcond">${EVENTS[ev0].kind === 'robust' ? '' : condFields(ev0)}</div>${field(t('common.date'), `<input type="date" name="date" value="${C.today()}">`)}<div class="row"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
     const f = d.querySelector('form');
     const wire = () => {
-      const pb = $('#prbody', d), out = $('#wbOut', d);
+      const out = $('#wbOut', d);
       if (out) { const upd = () => { const w = +fv(f, 'watts'), du = parseTime(fv(f, 'dur')), q = C.wattbikeEquiv(w, du); out.textContent = q ? t(q.ratio < 0.75 || q.ratio > 1.33 ? 'arena.wbFar' : 'arena.wbEq', { t: fmtTime(q.time), w: nf(Math.round(q.watts1k)), wkg: nf(q.watts1k / model().kg, 1) }) : t('arena.wbHow'); }; f.elements.watts.oninput = upd; f.elements.dur.oninput = upd; }
     };
     wire();
-    f.elements.event.onchange = () => { $('#prbody', d).innerHTML = body(f.elements.event.value); wire(); };
+    f.elements.event.onchange = () => { const id = f.elements.event.value; $('#prbody', d).innerHTML = prBody(id); $('#prcond', d).innerHTML = EVENTS[id].kind === 'robust' ? '' : condFields(id); wire(); };
     d.querySelector('[data-save]').onclick = e => {
-      e.preventDefault(); const id = fv(f, 'event'), k = EVENTS[id].kind, pr = { id: uid(), event: id, date: fv(f, 'date') || C.today() };
-      if (k === 'lift') Object.assign(pr, { weight: kgRead(fv(f, 'weight')), reps: +fv(f, 'reps') || 1, rir: +fv(f, 'rir') || 0, bw: kgRead(fv(f, 'bw')) });
-      else if (k === 'sprint') Object.assign(pr, { time: parseTime(fv(f, 'time')), timing: fv(f, 'timing'), wind: fv(f, 'wind') == null ? null : +fv(f, 'wind') });
-      else if (id === 'bike1000') Object.assign(pr, { machine: 'wattbike', watts: +fv(f, 'watts'), dur: parseTime(fv(f, 'dur')) });
-      else if (k === 'row' || k === 'erg' || k === 'race') pr.time = parseTime(fv(f, 'time'));
-      else if (k === 'jump') Object.assign(pr, { cm: cmRead(fv(f, 'cm')), method: fv(f, 'method') });
-      else if (k === 'ljump') pr.cm = cmRead(fv(f, 'cm'));
-      else if (id === 'wb6') Object.assign(pr, { watts: +fv(f, 'watts'), bw: kgRead(fv(f, 'bw')) });
-      else if (id === 'curve') pr.kmh = spdRead(fv(f, 'kmh'));
-      else if (id === 'mbthrow') Object.assign(pr, { meters: +String(fv(f, 'meters') ?? '').replace(',', '.'), ball: +fv(f, 'ball') });
-      else if (k === 'reps') Object.assign(pr, { reps: +fv(f, 'reps'), bw: kgRead(fv(f, 'bw')) });
-      else if (k === 'rowtime') pr.meters = +fv(f, 'meters');
-      else if (k === 'grip') pr.kg = kgRead(fv(f, 'kg'));
-      else Object.assign(pr, { method: fv(f, 'method'), value: fv(f, 'value') == null ? null : +fv(f, 'value'), meters: fv(f, 'meters') == null ? null : +fv(f, 'meters'), level: fv(f, 'level') == null ? null : +fv(f, 'level'), shuttle: fv(f, 'shuttle') == null ? null : +fv(f, 'shuttle') });
+      e.preventDefault(); const id = fv(f, 'event'), pr = { id: uid(), event: id, date: fv(f, 'date') || C.today(), ...readPr(f, id), ...readCond(f) };
+      const tm = fv(f, 'timing'); if (tm && !pr.timing) pr.timing = tm;
       const r = C.prValue(pr); if (!(r.value > 0)) { toast(t('arena.badEntry')); return; }
       if (!C.plausible(pr, model().who.sex)) { toast(t('arena.implausible')); return; }
-      const who = model().who, before = model().ar?.best[id]?.r.tier ?? -1, now = C.evaluatePR(pr, who);
+      const who = model().who, before = model().ar?.best[id]?.r.tier ?? -1, now = C.evaluatePR(pr, who), prev = bestPrOf(id);
       upsert('prs', pr); d.close(); render();
-      if (now.rankable && now.tier > before) levelUp(id, now, before); else toast(t('common.saved'));
+      if (now.rankable && now.tier > before) levelUp(id, now, before); else toast(noiseToast(id, pr, prev, who));
     };
   });
 }
-function trackSheet(id) {
-  const M = model(), who = M.who, src = SOURCES[EVENTS[id].src], b = C.trackBest(S.prs, id);
+/* The quarterly battery: every test of the session in one form, conditions entered once. */
+function batterySheet() {
+  const row = (id, extra = '') => `<fieldset class="batrow"><legend>${t('arena.ev.' + id)}${extra}</legend>${prBody(id).replace(/name="(\w+)"/g, `name="${id}_$1"`).replace(/ required/g, '').replace(/<p class="xs muted"[^>]*>.*?<\/p>/g, '')}</fieldset>`;
+  const strength = `<fieldset class="batrow"><legend>${t('arena.batStrength')}</legend><div class="seg sm" role="radiogroup">${['trapbar', 'imtp'].map((x, i) => `<label><input type="radio" name="bstr" value="${x}"${i === 0 ? ' checked' : ''}><span>${t('arena.ev.' + x)}</span></label>`).join('')}</div><div id="bstrbody">${prBody('trapbar').replace(/name="(\w+)"/g, 'name="trapbar_$1"').replace(/ required/g, '').replace(/<p class="xs muted"[^>]*>.*?<\/p>/g, '')}</div></fieldset>`;
+  const body = BATTERY.filter(id => id !== 'trapbar' && id !== 'imtp').map(id => id === 'pullups' ? strength + row(id) : row(id)).join('');
+  sheet(`<h2>${t('arena.batTitle')}</h2><p class="muted xs">${t('arena.batSheetLead')}</p>${field(t('common.date'), `<input type="date" name="date" value="${C.today()}">`)}${condFields(null, true)}${body}<div class="row"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('arena.batSave')}</button></div>`, d => {
+    const f = d.querySelector('form');
+    d.querySelectorAll('input[name=bstr]').forEach(x => x.onchange = () => { const id = f.elements.bstr.value; $('#bstrbody', d).innerHTML = prBody(id).replace(/name="(\w+)"/g, `name="${id}_$1"`).replace(/ required/g, '').replace(/<p class="xs muted"[^>]*>.*?<\/p>/g, ''); });
+    d.querySelector('[data-save]').onclick = e => {
+      e.preventDefault();
+      const date = fv(f, 'date') || C.today(), cond = readCond(f), timing = fv(f, 'timing'), bat = uid(), who = model().who, out = [], bad = [];
+      if (timing) cond.timing = timing;
+      const ids = BATTERY.filter(id => (id !== 'trapbar' && id !== 'imtp') || id === f.elements.bstr.value);
+      for (const id of ids) {
+        const pr = { id: uid(), event: id, date, bat, cond, ...readPr(f, id, id + '_'), ...cond };
+        if (!(C.prValue(pr).value > 0)) continue; // left empty
+        if (!C.plausible(pr, who.sex)) { bad.push(t('arena.ev.' + id)); continue; }
+        out.push(pr);
+      }
+      if (bad.length) { toast(t('arena.batBad', { list: bad.join(', ') })); return; }
+      if (!out.length) { toast(t('arena.badEntry')); return; }
+      for (const pr of out) upsert('prs', pr);
+      d.close(); render(); toast(t('arena.batSaved', { n: out.length }));
+    };
+  });
+}
+function historyList(id, who, best) {
   const prs = S.prs.filter(p => p.event === id).sort((a, b) => a.date < b.date ? 1 : -1);
-  sheet(`<h2>${t('arena.ev.' + id)}</h2><p><span class="chip">${t('arena.tracked')}</span></p><p class="muted">${t('arena.trackWhy')}</p>
-    <h3>${t('arena.protocol')}</h3><p>${t('arena.how.' + id)}</p>
-    <h3>${t('arena.history')}</h3>${prs.length ? `<ul class="hist">${prs.map(p => { const v = C.prValue(p).value; return `<li><span>${df(p.date)}</span><b>${fmtVal(id, v)}</b>${b && p.id === b.pr.id ? `<span class="chip ok">${t('arena.best')}</span>` : ''}<small>${id === 'wb6' ? `${nf(v / (+p.bw || who.kg), 1)} W/kg` : id === 'curve' ? `${nf(v / 3.6, 2)} m/s` : t('arena.ballN', { kg: nf(+p.ball || 0) })}</small><button class="lnk danger x" data-delpr="${p.id}" aria-label="${t('common.del')}">×</button></li>`; }).join('')}</ul>` : `<p class="muted">${t('arena.none')}</p>`}
-    <h3>${t('arena.improveTrack')}</h3><ul>${t('arena.tips.' + id).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-    <p class="xs muted">${t('common.source')}: ${src.url ? `<a href="${src.url}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)}. ${esc(src.pop?.[getLang()] || '')}</p>
+  if (!prs.length) return `<p class="muted">${t('arena.none')}</p>`;
+  const asc = [...prs].reverse(), prevOf = p => { const i = asc.indexOf(p); return i > 0 ? asc[i - 1] : null; };
+  return `<ul class="hist">${prs.map(p => {
+    const r = EVENTS[id].kind === 'track' || EVENTS[id].kind === 'robust' ? { value: C.prValue(p).value } : C.evaluatePR(p, who), pv = prevOf(p), ch = pv ? C.changeOf(id, pv, p, who) : null, cf = C.prConf(p);
+    const extra = EVENTS[id].kind === 'robust' ? robustTxt(id, p) : id === 'wb6' ? `${nf(r.value / (+p.bw || who.kg), 1)} W/kg${r.wbEq ? ' · ' + t('arena.wb6Eq', { t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) }) : ''}` : id === 'curve' ? `${nf(r.value / 3.6, 2)} m/s${r.eq60 ? ' · ' + t('arena.curveEq60', { t: nf(r.eq60, 2) }) : ''}` : id === 'mbthrow' ? t('arena.ballN', { kg: nf(+p.ball || 0) }) : id === 'rsi' ? t('arena.rsiAt', { h: nf(+p.drop || 30) }) : r.note ? `${p.machine === 'wattbike' ? `${t('arena.wbDid', { w: nf(p.watts), t: fmtTime(p.dur) })} · ` : ''}${t('arena.note.' + r.note, { t: fmtTime(r.value), w: fmtVal(id, r.value) })}` : r.est ? t('arena.note.est') : '';
+    return `<li><span>${df(p.date)}${p.bat ? ` <span class="schip s-bat">${t('arena.batK')}</span>` : ''}</span><b>${r.value ? fmtVal(id, r.value) : '–'}</b>${r.rankable ? tierBadge(r.tier) : ''}${r.level ? `<span class="lvl">FFA ${r.level}</span>` : ''}${best && p.id === best.id ? `<span class="chip ok">${t('arena.best')}</span>` : ''}${confBadge(cf)}${ch ? verdictChip(id, ch) : ''}${extra ? `<small>${extra}</small>` : ''}<button class="lnk danger x" data-delpr="${p.id}" aria-label="${t('common.del')}">×</button></li>`;
+  }).join('')}</ul>`;
+}
+const robustTxt = (id, p) => { const s = C.robustSides(p, ROBUST); if (!s) return ''; return id === 'hip' ? t('arena.hipSides', { il: nf(s.ir[0]), ir: nf(s.ir[1]), el: nf(s.er[0]), er: nf(s.er[1]) }) : t('arena.sides', { l: sideVal(id, s.l), r: sideVal(id, s.r) }) + (id === 'hop' ? ' · ' + t('arena.lsi', { v: nf(s.lsi) }) : ' · ' + t('arena.gapPct', { g: sideVal(id, s.gap), p: nf(s.pct) })); };
+const noiseBox = (id, who) => {
+  const best = bestPrOf(id); if (!best) return '';
+  const v = C.prValue(best).value, te = C.noiseOf(best, v), swc = C.swcOf(id, who);
+  return `<p class="xs noise">${t('arena.noiseBox', { te: fmtNoise(id, te), bar: fmtNoise(id, Math.max(swc || 0, 1.28 * Math.SQRT2 * te)) })}${swc ? ' ' + t('arena.swcBox', { s: fmtNoise(id, swc) }) : ''}</p>`;
+};
+const srcLine = (src, ev) => `<p class="xs muted">${t('common.source')}: ${src.url ? `<a href="${src.url}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)}${ev?.kind === 'sprint' ? `, <a href="${SOURCES.wma.url}" target="_blank" rel="noopener">${esc(SOURCES.wma.name)}</a>` : ''}. ${esc(src.pop?.[getLang()] || '')} ${confChip(src.conf)}</p>`;
+function trackSheet(id) {
+  const M = model(), who = M.who, ev = EVENTS[id], src = SOURCES[ev.src], robust = ev.kind === 'robust';
+  const tipsKey = t('arena.tips.' + id), tips = Array.isArray(tipsKey) ? tipsKey : [];
+  sheet(`<h2>${t('arena.ev.' + id)}</h2><p><span class="chip">${t('arena.tracked')}</span></p><p class="muted">${t(robust ? 'arena.robWhy' : 'arena.trackWhy')}</p>
+    <h3>${t('arena.protocol')}</h3><p>${t('arena.how.' + id)}</p>${robust ? '' : noiseBox(id, who)}
+    <h3>${t('arena.history')}</h3>${historyList(id, who, robust ? null : C.trackBest(S.prs, id)?.pr)}
+    ${tips.length ? `<h3>${t('arena.improveTrack')}</h3><ul>${tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+    ${srcLine(src)}
     <div class="row"><button class="btn ghost" data-close>${t('common.close')}</button><button class="btn pri" data-addpr>${t('arena.add')}</button></div>`, d => {
     d.querySelectorAll('[data-delpr]').forEach(x => x.onclick = e => { e.preventDefault(); if (confirm(t('common.confirmDel'))) { remove('prs', x.dataset.delpr); d.close(); render(); } });
     d.querySelector('[data-addpr]').onclick = e => { e.preventDefault(); d.close(); prSheet(id); };
   });
 }
 function eventSheet(id) {
-  if (EVENTS[id].kind === 'track') return trackSheet(id);
+  if (EVENTS[id].kind === 'track' || EVENTS[id].kind === 'robust') return trackSheet(id);
   const M = model(), who = M.who, an = C.anchorsFor(id, { sex: who.sex, bw: who.kg, age: who.age }), ev = EVENTS[id], src = SOURCES[ev.src];
-  const rows = TIERS.map((_, i) => { const v = i === 0 ? null : an.dec(C.valueAtP(TIER_P[i - 1], an.A)); return `<tr><td>${tierBadge(i)}</td><td>${v == null ? '–' : (id === 'bike1000' ? `≥ ${fmtVal(id, v)}<br><small class="muted">${t('arena.wbFor', { t: fmtTime(v) })}</small>` : (an.lowerBetter ? '≤ ' : '≥ ') + fmtVal(id, v))}</td><td class="muted">${t(ev.kind === 'sprint' || ev.kind === 'curve' ? 'tier.ffa' : 'tier.band')[i]}</td></tr>`; }).reverse().join('');
-  const prs = S.prs.filter(p => p.event === id).sort((a, b) => a.date < b.date ? 1 : -1);
-  const tipKey = { wbpeak: 'wb6', curve: 'curve', lift: 'lift', sprint: 'sprint', vo2: 'vo2', race: 'vo2', jump: 'jump', ljump: 'ljump', reps: 'reps', erg: 'erg', grip: 'grip' }[ev.kind] || 'row', tipK = id === 'bike1000' ? 'wattbike' : tipKey;
-  sheet(`<h2>${t('arena.ev.' + id)}</h2><h3>${t('arena.standards')}</h3><p class="muted xs">${ev.kind === 'lift' || ev.kind === 'reps' ? `${t('arena.bwThen')}: ${nf(kgShow(who.kg), 1)} ${kgU()}, ` : ''}${t('sex.' + who.sex)}${['vo2', 'sprint', 'curve', 'jump', 'ljump', 'race'].includes(ev.kind) ? `, ${t('arena.ageN', { a: who.age })}` : ''}${ev.kind === 'sprint' && an.factor < 0.9995 ? `. ${t('arena.ffaStd', { k: nf(an.factor, 4) })}` : ''}</p>${id === 'bike1000' ? `<p class="xs muted">${t('arena.wbStd')}</p>` : ''}${ev.low ? `<p class="xs muted">${t('arena.lowStd')}</p>` : ''}${ev.kind === 'ljump' ? `<p class="xs muted">${t('arena.how.sljump')}</p>` : ''}${ev.kind === 'curve' ? `<p class="xs muted">${t('arena.curveStd', { r: nf(C.CURVE.ratio * 100) })}</p>` : ''}${ev.kind === 'wbpeak' ? `<p class="xs muted">${t('arena.wb6Std')}</p><p class="xs muted">${t('arena.how.wb6')}</p>` : ''}<table class="tbl std">${rows}</table>
-    <h3>${t('arena.history')}</h3>${prs.length ? `<ul class="hist">${prs.map(p => { const r = C.evaluatePR(p, who); return `<li><span>${df(p.date)}</span><b>${r.value ? fmtVal(id, r.value) : '–'}</b>${r.rankable ? tierBadge(r.tier) : ''}${r.level ? `<span class="lvl">FFA ${r.level}</span>` : ''}${r.eq60 ? `<small>${t('arena.curveEq60', { t: nf(r.eq60, 2) })}</small>` : ''}${r.wbEq ? `<small>${nf(r.value / (+p.bw || who.kg), 1)} W/kg · ${t('arena.wb6Eq', { t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) })}</small>` : ''}${r.note ? `<small>${p.machine === 'wattbike' ? `${t('arena.wbDid', { w: nf(p.watts), t: fmtTime(p.dur) })} · ` : ''}${t('arena.note.' + r.note, { t: fmtTime(r.value), w: fmtVal(id, r.value) })}</small>` : r.est ? `<small>${t('arena.note.est')}</small>` : ''}<button class="lnk danger x" data-delpr="${p.id}" aria-label="${t('common.del')}">×</button></li>`; }).join('')}</ul>` : `<p class="muted">${t('arena.none')}</p>`}
+  const rows = TIERS.map((_, i) => { const v = i === 0 ? null : an.dec(C.valueAtP(TIER_P[i - 1], an.A)); return `<tr><td>${tierBadge(i)}</td><td>${v == null ? '–' : (id === 'bike1000' ? `≥ ${fmtVal(id, v)}<br><small class="muted">${t('arena.wbFor', { t: fmtTime(v) })}</small>` : (an.lowerBetter ? '≤ ' : '≥ ') + fmtVal(id, v))}</td><td class="muted">${t(['sprint', 'curve', 'fly'].includes(ev.kind) ? 'tier.ffa' : 'tier.band')[i]}</td></tr>`; }).reverse().join('');
+  const tipKey = { wbpeak: 'wb6', curve: 'curve', fly: 'sprint', lift: 'lift', sprint: 'sprint', vo2: 'vo2', race: 'vo2', jump: 'jump', ljump: 'ljump', reps: 'reps', erg: 'erg', grip: 'grip', row2k: 'row' }[ev.kind] || 'row', tipK = id === 'bike1000' ? 'wattbike' : tipKey;
+  const b = M.ar.best[id], famTxt = t('arena.famOf.' + ev.fam), popTxt = t('arena.pop.' + ev.pop);
+  sheet(`<h2>${t('arena.ev.' + id)}</h2><p class="xs"><span class="chip">${t('arena.vs')} ${popTxt}</span><span class="chip">${t('arena.famK', { f: famTxt })}</span>${b ? statusChip(b.status) : ''}</p><h3>${t('arena.standards')}</h3><p class="muted xs">${ev.kind === 'lift' || ev.kind === 'reps' ? `${t('arena.bwThen')}: ${nf(kgShow(who.kg), 1)} ${kgU()}, ` : ''}${t('sex.' + who.sex)}${['vo2', 'sprint', 'curve', 'fly', 'jump', 'ljump', 'race'].includes(ev.kind) ? `, ${t('arena.ageN', { a: who.age })}` : ''}${ev.kind === 'sprint' && an.factor < 0.9995 ? `. ${t('arena.ffaStd', { k: nf(an.factor, 4) })}` : ''}</p>${id === 'bike1000' ? `<p class="xs muted">${t('arena.wbStd')}</p>` : ''}${ev.low ? `<p class="xs muted">${t('arena.lowStd')}</p>` : ''}${ev.kind === 'ljump' ? `<p class="xs muted">${t('arena.how.sljump')}</p>` : ''}${ev.kind === 'curve' ? `<p class="xs muted">${t('arena.curveStd', { r: nf(C.CURVE.ratio * 100) })}</p>` : ''}${ev.kind === 'fly' ? `<p class="xs muted">${t('arena.how.fly10')}</p>` : ''}${ev.kind === 'row2k' ? `<p class="xs muted">${t('arena.how.row2k')}</p>` : ''}${ev.kind === 'wbpeak' ? `<p class="xs muted">${t('arena.wb6Std')}</p><p class="xs muted">${t('arena.how.wb6')}</p>` : ''}<table class="tbl std">${rows}</table>
+    ${noiseBox(id, who)}
+    <h3>${t('arena.history')}</h3>${historyList(id, who, b?.pr)}
     <h3>${t('arena.improve')}</h3><ul>${t('arena.tips.' + tipK).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-    <p class="xs muted">${t('common.source')}: ${src.url ? `<a href="${src.url}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)}${ev.kind === 'sprint' ? `, <a href="${SOURCES.wma.url}" target="_blank" rel="noopener">${esc(SOURCES.wma.name)}</a>` : ''}. ${esc(src.pop?.[getLang()] || '')} ${confChip(src.conf)}${ev.src === 'c2m' ? ' · ' + t('arena.note.modelled') : ''}${an.clampedBw ? ' · ' + t('arena.note.clampedBw') : ''}</p>
+    ${srcLine(src, ev).replace('</p>', `${ev.src === 'c2m' ? ' · ' + t('arena.note.modelled') : ''}${an.clampedBw ? ' · ' + t('arena.note.clampedBw') : ''}</p>`)}
     <div class="row"><button class="btn ghost" data-close>${t('common.close')}</button><button class="btn pri" data-addpr>${t('arena.add')}</button></div>`, d => {
-    d.querySelectorAll('[data-delpr]').forEach(b => b.onclick = e => { e.preventDefault(); if (confirm(t('common.confirmDel'))) { remove('prs', b.dataset.delpr); d.close(); render(); } });
+    d.querySelectorAll('[data-delpr]').forEach(x => x.onclick = e => { e.preventDefault(); if (confirm(t('common.confirmDel'))) { remove('prs', x.dataset.delpr); d.close(); render(); } });
     d.querySelector('[data-addpr]').onclick = e => { e.preventDefault(); d.close(); prSheet(id); };
   });
 }
@@ -870,6 +1067,7 @@ function onClick(e) {
     logedit: () => logSheet(el.dataset.d), tape: () => tapeSheet(el.dataset.id), scan: () => scanSheet(el.dataset.id),
     photonew: () => photoNewSheet(), photo: () => photoSheet(el.dataset.id),
     pradd: () => prSheet(null, el.dataset.dom), event: () => eventSheet(el.dataset.id),
+    lens: () => { ui.lens = el.dataset.v; render(); }, battery: () => batterySheet(),
     paste: () => pasteShortcut(),
     sex: () => { S.profile.sex = el.dataset.s; save(); render(); },
     obnext: () => obMove(1), obback: () => obMove(-1),

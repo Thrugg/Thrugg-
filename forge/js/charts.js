@@ -56,7 +56,7 @@ export function radar(vals, W = 300, label = '') {
   vals.forEach((_, i) => { const [x, y] = pt(i, 1); g += `<line class="spoke" x1="${c}" y1="${c}" x2="${x}" y2="${y}"/>`; });
   if (vals.some(v => v.v2 != null)) g += `<polygon class="shape2" points="${vals.map((v, i) => pt(i, Math.max(0.02, (v.v2 || 0) / 100)).join(',')).join(' ')}"/>`;
   g += `<polygon class="shape" points="${vals.map((v, i) => pt(i, Math.max(0.02, (v.v || 0) / 100)).join(',')).join(' ')}"/>`;
-  vals.forEach((v, i) => { const [x, y] = pt(i, Math.max(0.02, (v.v || 0) / 100)); g += `<circle class="dot" cx="${x}" cy="${y}" r="3.5"/>`; const [lx, ly] = pt(i, 1.3); g += `<text class="rl" x="${lx}" y="${ly - 6}" text-anchor="middle" dominant-baseline="middle">${esc(v.label)}</text><text class="rv" x="${lx}" y="${ly + 13}" text-anchor="middle">${v.v == null ? '–' : Math.floor(v.v + 1e-9)}</text>`; });
+  vals.forEach((v, i) => { const [x, y] = pt(i, Math.max(0.02, (v.v || 0) / 100)); g += `<circle class="dot" cx="${x}" cy="${y}" r="3.5"/>`; const [lx, ly] = pt(i, 1.3); g += `<text class="rl" x="${lx}" y="${ly - 6}" text-anchor="middle" dominant-baseline="middle">${esc(v.label)}</text><text class="rv${v.v == null && v.alt != null ? ' alt' : ''}" x="${lx}" y="${ly + 13}" text-anchor="middle">${v.v == null ? (v.alt == null ? '–' : Math.floor(v.alt + 1e-9)) : Math.floor(v.v + 1e-9)}</text>`; });
   return g + '</svg>';
 }
 

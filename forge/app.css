@@ -270,3 +270,27 @@ dialog#sheet[open]{animation:up .35s cubic-bezier(.2,.9,.2,1)}@keyframes up{from
   .arh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start}.arh>*{grid-column:1}.arh>.radar{grid-column:2;grid-row:1/span 6;max-width:420px;margin:0 auto}.arh>.legend{grid-column:2}
   body.onb main{display:block}
 }
+/* 2026.12.16: form, confidence, noise verdicts, battery, robustness */
+.schip,.cbadge,.vchip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;line-height:1;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--muted);white-space:nowrap;vertical-align:middle}
+.schip.s-form{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}.schip.s-due{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}.schip.s-bat{color:var(--steel)}
+.cbadge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.cbadge.c-high{color:var(--ok)}.cbadge.c-medium{color:var(--warn)}.cbadge.c-low{color:var(--bad)}
+.vchip{white-space:normal;text-align:left}.vchip.v-real{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}.vchip.v-drop{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}.vchip.v-noise,.vchip.v-noiseDown,.vchip.v-same{color:var(--muted)}.vchip.v-first{color:var(--steel)}
+.evv{flex-wrap:wrap;row-gap:6px}.evv .schip,.evv .cbadge{margin-left:2px}
+.ev.nc .evv b{opacity:.55}.famnote{font-size:12.5px;color:var(--warn);margin:4px 0 2px}
+.ovsub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin:6px 0 2px}
+.dmeta{font-size:12.5px;color:var(--muted);margin:-4px 0 8px;line-height:1.7}.popl{color:var(--ink)}
+.lensnote{margin:4px 0 8px}.seg.lens{margin-top:0}
+.tbl.bat td:nth-child(n+2){white-space:nowrap}.tbl.bat td:last-child{white-space:normal}.tbl .num{text-align:right;font-variant-numeric:tabular-nums}.tbl.bat .vchip{font-size:11px}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.tscroll .tbl{min-width:340px}
+.noise{background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:9px 12px;color:var(--ink)}
+fieldset.batrow{border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;margin:10px 0}fieldset.batrow legend{font-weight:700;font-size:14px;padding:0 6px}
+details.cond{margin:6px 0 8px}
+.hist li .vchip,.hist li .cbadge{font-size:11px}
+.legend.flow i.vk{width:10px;height:10px;border-radius:50%;border:1px solid var(--line2)}.legend.flow i.vk.v-real{background:var(--ok)}.legend.flow i.vk.v-noise{background:var(--sunk)}.legend.flow i.vk.v-drop{background:var(--bad)}
+.tbl.bat .vchip{white-space:nowrap}
+/* History rows: the delete cross sits in the top-right corner, not on its own line. */
+.hist li{position:relative;padding-right:30px}.hist li>.x{position:absolute;right:0;top:4px;min-width:28px;min-height:28px}
+/* The hero card is always dark: its selected segment needs dark text in the light theme too. */
+.card.hero .seg button.on,.card.hero .seg label input:checked+span{color:#120d0a}
+/* Radar: a domain with no result in the form window shows its best ever, dimmed. */
+.radar .rv.alt{opacity:.55;font-style:italic}

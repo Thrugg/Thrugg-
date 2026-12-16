@@ -2,7 +2,7 @@
    Every number here comes from a source listed in SOURCES. Values marked `modelled` or `est`
    are derived by Forge from those sources; the method is described in MAINTAINING-forge.md. */
 
-export const DATA_VERSION = '2026.11.1';
+export const DATA_VERSION = '2026.12.16';
 
 export const SOURCES = {
   sl: { name: 'Strength Level standards (1RM, by bodyweight)', url: 'https://strengthlevel.com/strength-standards', pop: { en: 'Lifters who log lifts on Strength Level (self-selected gym-goers)', fr: 'Pratiquants qui enregistrent leurs charges sur Strength Level (public de salle)' }, date: '03/2026', conf: 'medium' },
@@ -31,7 +31,21 @@ export const SOURCES = {
   leger: { name: 'Léger et al. 1988, J Sports Sci 6:93 (20 m shuttle run: VO₂max = 31.025 + 3.238 × speed − 3.248 × age + 0.1536 × age × speed, age held at 18 for adults, r = 0.90 in 77 adults)', url: 'https://pubmed.ncbi.nlm.nih.gov/3184250/', date: '1988', conf: 'medium' },
   cooper: { name: 'Cooper 1968, JAMA 203:201 (12-minute run: VO₂max = (metres − 504.9) ÷ 44.73)', url: 'https://www.topendsports.com/testing/tests/cooper.htm', date: '1968', conf: 'medium' },
   vdot: { name: 'Race time → VO₂max equivalent (Daniels & Gilbert VDOT), ranked on FRIEND 2022', url: 'https://pubmed.ncbi.nlm.nih.gov/34809986/', pop: { en: 'Your race time converted to the VO₂max it usually takes, then compared with measured VO₂max of adults your age', fr: 'Ton temps converti en VO₂max habituellement nécessaire, puis comparé aux VO₂max mesurées des adultes de ton âge' }, date: '2022', conf: 'medium' },
-  kouri: { name: 'Kouri et al. 1995, Clin J Sport Med 5:223–228 (FFMI of drug-free vs steroid-using athletes)', date: '1995', conf: 'medium' }
+  kouri: { name: 'Kouri et al. 1995, Clin J Sport Med 5:223–228 (FFMI of drug-free vs steroid-using athletes)', date: '1995', conf: 'medium' },
+  noise: { name: 'Typical error of repeat tests (Hopkins 2000, Sports Med 30:1; smallest worthwhile change 0.2 × between-person SD: Hopkins 2004, Sportscience 8:1). CMJ: Markovic et al. 2004, J Strength Cond Res 18:551. 1RM: Grgic et al. 2020, Sports Med Open 6:31. Yo-Yo IR1: Krustrup et al. 2003, Med Sci Sports Exerc 35:697', url: 'https://www.sportsci.org/jour/04/wghtests.htm', date: '2000–2020', conf: 'medium' },
+  fly: { name: 'Flying 10 m: top speed over 10 m after a run-up, ranked through an equivalent 60 m (same model as the Woodway Curve, without the belt ratio)', url: '', pop: { en: 'Your top speed sets an equivalent electronic 60 m (0.15 s reaction + 1.2 s acceleration + 60 m at that speed), ranked on the French federation grid. Estimate: counts half. Needs timing gates', fr: 'Ta vitesse de pointe donne un 60 m électronique équivalent (0,15 s de réaction + 1,2 s d’accélération + 60 m à cette vitesse), classé sur la grille de la FFA. Estimation : compte moitié. Il faut des cellules' }, date: '2026', conf: 'low' },
+  accel: { name: '10 m and 30 m sprints from a standing start (acceleration)', url: '', pop: { en: 'Published figures exist only for athletes in single sports and depend on the start and timing set-up: tracked against yourself only', fr: 'Les chiffres publiés ne concernent que des sportifs d’une discipline et dépendent du départ et du chronométrage : suivi face à toi-même uniquement' }, date: '', conf: 'medium' },
+  cod: { name: '505 change of direction (Draper & Lancaster 1985)', url: '', pop: { en: 'No adult population norms: tracked against yourself, each turning leg apart', fr: 'Pas de normes adultes en population : suivi face à toi-même, chaque jambe d’appui à part' }, date: '1985', conf: 'medium' },
+  paul: { name: 'Concept2 2024 RowErg 500 m rankings, carried to 2,000 m with Paul’s law (+5 s per 500 m split for each doubling of distance, a rowing coaches’ rule)', url: 'https://log.concept2.com/rankings', pop: { en: 'People who rank RowErg results. Each 500 m percentile becomes a 2,000 m time: 4 × (500 m time + 10 s). Modelled: counts half', fr: 'Utilisateurs classés sur RowErg. Chaque centile du 500 m devient un temps au 2 000 m : 4 × (temps au 500 m + 10 s). Modélisé : compte moitié' }, date: '2024', conf: 'low' },
+  yoyo: { name: 'Yo-Yo intermittent recovery test level 1 (Krustrup et al. 2003; VO₂max estimate = distance × 0.0084 + 36.4, Bangsbo et al. 2008, Sports Med 38:37)', url: 'https://pubmed.ncbi.nlm.nih.gov/12673131/', pop: { en: 'Norms exist for team-sport players only: tracked against yourself. The VO₂max estimate is shown, not ranked', fr: 'Il n’existe de normes que pour des joueurs de sports collectifs : suivi face à toi-même. L’estimation de VO₂max est affichée, pas classée' }, date: '2003–08', conf: 'medium' },
+  trap: { name: 'Trap-bar deadlift (1RM or a 2–10 rep max, converted like the other lifts)', url: '', pop: { en: 'No public standards table with a cited method: tracked against yourself', fr: 'Pas de table de référence publique avec une méthode citée : suivi face à toi-même' }, date: '', conf: 'medium' },
+  imtp: { name: 'Isometric mid-thigh pull, peak force on a force plate', url: '', pop: { en: 'Figures exist for athletes in single sports only: tracked against yourself, also per kg', fr: 'Il n’existe de chiffres que pour des sportifs d’une discipline : suivi face à toi-même, aussi par kg' }, date: '', conf: 'medium' },
+  rsi: { name: 'Drop jump reactive strength index = jump height (m) ÷ ground contact time (s)', url: '', pop: { en: 'Thin adult norms: tracked against yourself, at the same drop height', fr: 'Normes adultes trop maigres : suivi face à toi-même, à la même hauteur de chute' }, date: '', conf: 'medium' },
+  nordic: { name: 'Nordic hamstring eccentric force (Opar et al. 2015, Med Sci Sports Exerc 47:857: under 256 N raised injury risk in elite Australian footballers; Bourne et al. 2015, Am J Sports Med 43:2663: a 15 % gap between legs in rugby union)', url: 'https://pubmed.ncbi.nlm.nih.gov/25137368/', pop: { en: 'Studied in professional athletes: a screen, not a ranking', fr: 'Étudié chez des sportifs professionnels : un dépistage, pas un classement' }, date: '2015', conf: 'medium' },
+  hop: { name: 'Single-leg hop for distance, limb symmetry index (Grindem et al. 2016, Br J Sports Med 50:804: return-to-sport criteria at 90 %)', url: 'https://pubmed.ncbi.nlm.nih.gov/27162233/', pop: { en: 'Weaker side ÷ stronger side × 100; 90 % or more is the usual criterion', fr: 'Côté faible ÷ côté fort × 100 ; 90 % ou plus est le critère habituel' }, date: '2016', conf: 'medium' },
+  ankle: { name: 'Weight-bearing lunge, knee-to-wall distance (reliability: Bennell et al. 1998, Aust J Physiother 44:175)', url: 'https://pubmed.ncbi.nlm.nih.gov/11676731/', pop: { en: 'No validated cut-off: Forge flags a gap of 2 cm or more between sides', fr: 'Pas de seuil validé : Forge signale un écart de 2 cm ou plus entre les côtés' }, date: '1998', conf: 'low' },
+  hip: { name: 'Hip internal and external rotation, seated, goniometer or phone app', url: '', pop: { en: 'No validated cut-off: Forge flags a gap of 10° or more between sides', fr: 'Pas de seuil validé : Forge signale un écart de 10° ou plus entre les côtés' }, date: '', conf: 'low' },
+  wind: { name: 'World Athletics Competition Rules: a sprint with a following wind above 2.0 m/s is wind-assisted (not valid for records)', url: 'https://worldathletics.org/about-iaaf/documents/book-of-rules', date: '2024', conf: 'high' }
 };
 
 /* Strength Level 1RM standards in kg. Columns: Beginner, Novice, Intermediate, Advanced, Elite
@@ -192,45 +206,84 @@ export const TIERS = [
   { id: 'olympian', color: 'prism' }
 ];
 
-/* Events ranked in the Arena. q = share of adults of that sex assumed to practise the event at a level
-   comparable to the source population (Forge estimate, used only for the "all adults" range). */
+/* Events in the Arena.
+   q    share of adults of that sex assumed to practise the event at a level comparable to the source population
+        (Forge estimate): turns a score against trained people into one against all adults.
+   qt   for events whose reference is the general population: share of adults who train that quality (Forge
+        estimate): turns a score against all adults into one against trained people. Both use popPct in calc.js.
+   pop  who the reference data describe: 'gen' (general population), 'trained' (self-selected people who train or
+        rank that event), 'athletes' (licensed club athletes).
+   fam  movement family. A domain counts one event per family (the best), then the best three families, so three
+        variants of one movement (three rows, three sprints, two presses) count once.
+   te   typical error of a repeat test, as a share of the result (test–retest studies, see SOURCES.noise).
+   w    weight below 1 when the reference data are thin. Kind 'track': no adult reference, never ranked. */
 export const EVENTS = {
-  bench: { domain: 'strength', kind: 'lift', src: 'sl', q: { m: 0.12, f: 0.06 } },
-  squat: { domain: 'strength', kind: 'lift', src: 'sl', q: { m: 0.12, f: 0.06 } },
-  deadlift: { domain: 'strength', kind: 'lift', src: 'sl', q: { m: 0.12, f: 0.06 } },
-  ohp: { domain: 'strength', kind: 'lift', src: 'sl', q: { m: 0.10, f: 0.05 } },
-  sprint60: { domain: 'speed', kind: 'sprint', dist: 60, src: 'ffa', noPop: true, q: { m: 0.04, f: 0.03 } },
-  sprint100: { domain: 'speed', kind: 'sprint', dist: 100, src: 'ffa', noPop: true, q: { m: 0.04, f: 0.03 } },
-  sprint200: { domain: 'speed', kind: 'sprint', dist: 200, src: 'ffa', noPop: true, q: { m: 0.04, f: 0.03 } },
-  sprint400: { domain: 'speed', kind: 'sprint', dist: 400, src: 'ffa', noPop: true, q: { m: 0.03, f: 0.02 } },
+  bench: { domain: 'strength', kind: 'lift', src: 'sl', pop: 'trained', fam: 'press', te: 0.03, q: { m: 0.12, f: 0.06 } },
+  squat: { domain: 'strength', kind: 'lift', src: 'sl', pop: 'trained', fam: 'lower', te: 0.03, q: { m: 0.12, f: 0.06 } },
+  deadlift: { domain: 'strength', kind: 'lift', src: 'sl', pop: 'trained', fam: 'lower', te: 0.03, q: { m: 0.12, f: 0.06 } },
+  ohp: { domain: 'strength', kind: 'lift', src: 'sl', pop: 'trained', fam: 'press', te: 0.03, q: { m: 0.10, f: 0.05 } },
+  grip: { domain: 'strength', kind: 'grip', src: 'dodds', pop: 'gen', fam: 'grip', te: 0.05, q: { m: 1, f: 1 }, qt: { m: 0.12, f: 0.06 } },
+  /* tracked: no population ranking that can be cited (see MAINTAINING.md) */
+  trapbar: { domain: 'strength', kind: 'track', field: 'kg', unit: 'kg', src: 'trap', fam: 'lower', te: 0.03 },
+  imtp: { domain: 'strength', kind: 'track', field: 'n', unit: 'N', src: 'imtp', fam: 'lower', te: 0.05 },
+  sprint60: { domain: 'speed', kind: 'sprint', dist: 60, src: 'ffa', pop: 'athletes', fam: 'sprint', te: 0.012, noPop: true, q: { m: 0.04, f: 0.03 } },
+  sprint100: { domain: 'speed', kind: 'sprint', dist: 100, src: 'ffa', pop: 'athletes', fam: 'sprint', te: 0.010, noPop: true, q: { m: 0.04, f: 0.03 } },
+  sprint200: { domain: 'speed', kind: 'sprint', dist: 200, src: 'ffa', pop: 'athletes', fam: 'sprint', te: 0.012, noPop: true, q: { m: 0.04, f: 0.03 } },
+  sprint400: { domain: 'speed', kind: 'sprint', dist: 400, src: 'ffa', pop: 'athletes', fam: 'speedEnd', te: 0.015, noPop: true, q: { m: 0.03, f: 0.02 } },
   /* Woodway Curve peak speed, ranked through an equivalent 60 m: see CURVE and curve60 in calc.js. Counts half (estimate). */
-  curve: { domain: 'speed', kind: 'curve', dist: 60, unit: 'km/h', src: 'curve', noPop: true, q: { m: 0.04, f: 0.03 }, w: 0.5 },
-  row100: { domain: 'power', kind: 'row', dist: 100, src: 'c2', q: { m: 0.05, f: 0.04 } },
-  row200: { domain: 'power', kind: 'row', dist: 200, src: 'c2m', q: { m: 0.05, f: 0.04 } },
-  row250: { domain: 'power', kind: 'row', dist: 250, src: 'c2m', q: { m: 0.05, f: 0.04 } },
-  row500: { domain: 'power', kind: 'row', dist: 500, src: 'c2', q: { m: 0.05, f: 0.04 } },
-  row1min: { domain: 'power', kind: 'rowtime', secs: 60, src: 'c2m', q: { m: 0.05, f: 0.04 } },
-  bike1000: { domain: 'power', kind: 'erg', src: 'wb', q: { m: 0.03, f: 0.02 } },
-  ski500: { domain: 'power', kind: 'erg', src: 'c2x', q: { m: 0.03, f: 0.02 } },
-  vjump: { domain: 'explosive', kind: 'jump', src: 'chms', q: { m: 1, f: 1 } },
-  sljump: { domain: 'explosive', kind: 'ljump', src: 'adultfit', q: { m: 1, f: 1 }, w: 0.5, low: true },
+  curve: { domain: 'speed', kind: 'curve', dist: 60, unit: 'km/h', src: 'curve', pop: 'athletes', fam: 'maxv', te: 0.03, noPop: true, q: { m: 0.04, f: 0.03 }, w: 0.5 },
+  /* Flying 10 m: top speed, ranked through the same equivalent 60 m (fly60 in calc.js). Counts half (estimate). */
+  fly10: { domain: 'speed', kind: 'fly', dist: 60, src: 'fly', pop: 'athletes', fam: 'maxv', te: 0.02, noPop: true, q: { m: 0.04, f: 0.03 }, w: 0.5 },
+  sprint10: { domain: 'speed', kind: 'track', field: 'time', unit: 's', lower: true, src: 'accel', fam: 'accel', te: 0.02 },
+  sprint30: { domain: 'speed', kind: 'track', field: 'time', unit: 's', lower: true, src: 'accel', fam: 'accel', te: 0.015 },
+  cod505: { domain: 'speed', kind: 'track', field: 'time', unit: 's', lower: true, sides: true, src: 'cod', fam: 'cod', te: 0.025 },
+  row100: { domain: 'power', kind: 'row', dist: 100, src: 'c2', pop: 'trained', fam: 'row', te: 0.02, q: { m: 0.05, f: 0.04 } },
+  row200: { domain: 'power', kind: 'row', dist: 200, src: 'c2m', pop: 'trained', fam: 'row', te: 0.02, q: { m: 0.05, f: 0.04 } },
+  row250: { domain: 'power', kind: 'row', dist: 250, src: 'c2m', pop: 'trained', fam: 'row', te: 0.02, q: { m: 0.05, f: 0.04 } },
+  row500: { domain: 'power', kind: 'row', dist: 500, src: 'c2', pop: 'trained', fam: 'row', te: 0.015, q: { m: 0.05, f: 0.04 } },
+  row1min: { domain: 'power', kind: 'rowtime', secs: 60, src: 'c2m', pop: 'trained', fam: 'row', te: 0.02, q: { m: 0.05, f: 0.04 } },
+  bike1000: { domain: 'power', kind: 'erg', src: 'wb', pop: 'trained', fam: 'bike', te: 0.02, q: { m: 0.03, f: 0.02 } },
+  ski500: { domain: 'power', kind: 'erg', src: 'c2x', pop: 'trained', fam: 'ski', te: 0.015, q: { m: 0.03, f: 0.02 } },
+  /* Repeatability under fatigue: a separate family, so it never collapses into the short rows. */
+  row2k: { domain: 'power', kind: 'row2k', dist: 2000, src: 'paul', pop: 'trained', fam: 'repeat', te: 0.01, q: { m: 0.05, f: 0.04 }, w: 0.5 },
+  yoyo: { domain: 'power', kind: 'track', field: 'meters', unit: 'm', src: 'yoyo', fam: 'repeat', te: 0.05 },
+  vjump: { domain: 'explosive', kind: 'jump', src: 'chms', pop: 'gen', fam: 'vertical', te: 0.035, q: { m: 1, f: 1 }, qt: { m: 0.10, f: 0.07 } },
+  sljump: { domain: 'explosive', kind: 'ljump', src: 'adultfit', pop: 'gen', fam: 'horizontal', te: 0.03, q: { m: 1, f: 1 }, qt: { m: 0.10, f: 0.07 }, w: 0.5, low: true },
   /* Wattbike 6-second peak power, ranked through an equivalent BikeErg 1,000 m (see wb6Equiv in calc.js). Counts half (estimate). */
-  wb6: { domain: 'explosive', kind: 'wbpeak', unit: 'W', src: 'wb6', q: { m: 0.03, f: 0.02 }, w: 0.5 },
-  mbthrow: { domain: 'explosive', kind: 'track', unit: 'm', src: 'smb' },
-  pullups: { domain: 'upper', kind: 'reps', src: 'slr', q: { m: 0.10, f: 0.05 } },
-  pushups: { domain: 'upper', kind: 'reps', src: 'slr', q: { m: 0.15, f: 0.10 } },
-  vo2: { domain: 'aerobic', kind: 'vo2', src: 'friend', q: { m: 1, f: 1 } },
+  wb6: { domain: 'explosive', kind: 'wbpeak', unit: 'W', src: 'wb6', pop: 'trained', fam: 'bikePeak', te: 0.03, q: { m: 0.03, f: 0.02 }, w: 0.5 },
+  mbthrow: { domain: 'explosive', kind: 'track', field: 'meters', unit: 'm', src: 'smb', fam: 'throw', te: 0.04 },
+  rsi: { domain: 'explosive', kind: 'track', field: 'rsi', unit: '', src: 'rsi', fam: 'reactive', te: 0.07 },
+  pullups: { domain: 'upper', kind: 'reps', src: 'slr', pop: 'trained', fam: 'pull', te: 0.07, q: { m: 0.10, f: 0.05 } },
+  pushups: { domain: 'upper', kind: 'reps', src: 'slr', pop: 'trained', fam: 'push', te: 0.07, q: { m: 0.15, f: 0.10 } },
+  vo2: { domain: 'aerobic', kind: 'vo2', src: 'friend', pop: 'gen', fam: 'aerobic', te: 0.03, q: { m: 1, f: 1 }, qt: { m: 0.15, f: 0.12 } },
   /* wr: road world records in seconds (men, women), the floor of the sanity check */
-  run5k: { domain: 'aerobic', kind: 'race', dist: 5000, src: 'vdot', q: { m: 1, f: 1 }, wr: { m: 757, f: 845 } },
-  run10k: { domain: 'aerobic', kind: 'race', dist: 10000, src: 'vdot', q: { m: 1, f: 1 }, wr: { m: 1574, f: 1734 } },
-  run21k: { domain: 'aerobic', kind: 'race', dist: 21097.5, src: 'vdot', q: { m: 1, f: 1 }, wr: { m: 3450, f: 3772 } },
-  run42k: { domain: 'aerobic', kind: 'race', dist: 42195, src: 'vdot', q: { m: 1, f: 1 }, wr: { m: 7235, f: 7796 } },
-  grip: { domain: 'strength', kind: 'grip', src: 'dodds', q: { m: 1, f: 1 } }
+  run5k: { domain: 'aerobic', kind: 'race', dist: 5000, src: 'vdot', pop: 'gen', fam: 'aerobic', te: 0.02, q: { m: 1, f: 1 }, qt: { m: 0.15, f: 0.12 }, wr: { m: 757, f: 845 } },
+  run10k: { domain: 'aerobic', kind: 'race', dist: 10000, src: 'vdot', pop: 'gen', fam: 'aerobic', te: 0.02, q: { m: 1, f: 1 }, qt: { m: 0.15, f: 0.12 }, wr: { m: 1574, f: 1734 } },
+  run21k: { domain: 'aerobic', kind: 'race', dist: 21097.5, src: 'vdot', pop: 'gen', fam: 'aerobic', te: 0.025, q: { m: 1, f: 1 }, qt: { m: 0.15, f: 0.12 }, wr: { m: 3450, f: 3772 } },
+  run42k: { domain: 'aerobic', kind: 'race', dist: 42195, src: 'vdot', pop: 'gen', fam: 'aerobic', te: 0.025, q: { m: 1, f: 1 }, qt: { m: 0.15, f: 0.12 }, wr: { m: 7235, f: 7796 } },
+  /* Robustness: injury-related screens, tracked only and never in any score. Each side is stored. */
+  nordic: { domain: 'robust', kind: 'robust', unit: 'N', src: 'nordic', te: 0.07 },
+  hop: { domain: 'robust', kind: 'robust', unit: 'cm', src: 'hop', te: 0.04 },
+  ankle: { domain: 'robust', kind: 'robust', unit: 'cm', src: 'ankle', te: 0.05 },
+  hip: { domain: 'robust', kind: 'robust', unit: '°', src: 'hip', te: 0.06 }
 };
 /* Performance domains on the radar (Leanness is a separate, secondary score). Aerobic events measure one quality,
-   so that domain keeps the best result; the others average the best three. */
+   so that domain keeps the best result; the others average the best event of up to three movement families. */
 export const DOMAINS = ['strength', 'explosive', 'speed', 'power', 'aerobic', 'upper'];
 export const DOMAIN_AGG = { aerobic: 'max' };
+/* Current form: results from the last FORM_DAYS count as form. Speed, power and explosive qualities fade fastest
+   after a break, so their records are flagged for a re-test after 6 months; strength, upper-body endurance and
+   aerobic records after 12 months. Nothing is decayed: lifetime best and form are shown side by side. */
+export const FORM_DAYS = 180;
+export const RETEST_DAYS = { speed: 183, explosive: 183, power: 183, strength: 365, upper: 365, aerobic: 365 };
+/* Standardised quarterly battery: one session, conditions recorded once, trended over time.
+   Order follows the usual sequence (least fatiguing first, the 2 km row last). */
+export const BATTERY = ['vjump', 'sljump', 'sprint10', 'sprint30', 'cod505', 'trapbar', 'imtp', 'pullups', 'row2k'];
+export const BATTERY_DAYS = 91;
+/* Robustness flags (see SOURCES): hop limb symmetry index under 90 %, Nordic force gap of 15 % or more and under
+   256 N (professional footballers), ankle knee-to-wall gap of 2 cm or more and hip rotation gap of 10° or more
+   (Forge rules of thumb: no validated cut-off). */
+export const ROBUST = { hopLsi: 90, nordicGap: 15, nordicLow: 256, ankleGap: 2, hipGap: 10 };
 /* An event may carry a weight below 1 (EVENTS[id].w) when its reference data are thin: it then moves the domain
    score less. Events of kind 'track' have no adult reference data at all: stored and shown, never ranked. */
 

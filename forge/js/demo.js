@@ -31,13 +31,21 @@ export function demoState(td = today(), lang = 'en') {
   const scans = [{ id: 'ds0', date: addDays(td, -24), method: 'dxa', bf: 15.4, weight: 83.4, lean: 67.1, bmc: 3.4, alm: 31.2, vat: 420 }];
   const pr = (id, event, ago, x) => ({ id, event, date: addDays(td, -ago), ...x });
   const prs = [
-    pr('p1', 'bench', 200, { weight: 105, reps: 3, rir: 0, bw: 85.5 }), pr('p2', 'bench', 18, { weight: 110, reps: 3, rir: 1, bw: 83.0 }),
+    pr('p1', 'bench', 200, { weight: 105, reps: 3, rir: 0, bw: 85.5 }), pr('p2', 'bench', 18, { weight: 110, reps: 3, rir: 1, bw: 83.0, att: 3, rested: true }),
     pr('p3', 'squat', 33, { weight: 150, reps: 3, rir: 1, bw: 83.8 }), pr('p4', 'deadlift', 47, { weight: 185, reps: 3, rir: 1, bw: 84.2 }),
-    pr('p5', 'ohp', 61, { weight: 70, reps: 3, rir: 0, bw: 84.6 }), pr('p6', 'sprint100', 75, { time: 11.92, timing: 'electronic', wind: 1.1 }),
+    pr('p5', 'ohp', 61, { weight: 70, reps: 3, rir: 0, bw: 84.6 }), pr('p6', 'sprint100', 75, { time: 11.92, timing: 'electronic', wind: 1.1, surface: 'track', att: 2 }),
     pr('p7', 'sprint60', 404, { time: 7.48, timing: 'electronic', wind: 0 }), pr('p8', 'row500', 39, { time: 91.4 }),
     pr('p9', 'vjump', 54, { cm: 61, method: 'mat' }), pr('p10', 'pullups', 26, { reps: 17, bw: 83.4 }),
-    pr('p11', 'vo2', 12, { method: 'watch', value: 53 }), pr('p12', 'run10k', 96, { time: 2615 }), pr('p13', 'grip', 40, { kg: 57 })
+    pr('p11', 'vo2', 12, { method: 'watch', value: 53 }), pr('p12', 'run10k', 96, { time: 2615 }), pr('p13', 'grip', 40, { kg: 57 }),
+    pr('p14', 'fly10', 30, { time: 0.98, timing: 'electronic', wind: 0.4, surface: 'track', att: 3, rested: true }),
+    /* robustness screens: tracked only */
+    pr('r1', 'hop', 20, { l: 205, r: 188 }), pr('r2', 'nordic', 20, { l: 345, r: 290 }), pr('r3', 'ankle', 20, { l: 12.5, r: 11.0 }), pr('r4', 'hip', 20, { irl: 38, irr: 31, erl: 45, err: 47 })
   ];
+  /* two quarterly batteries, same conditions */
+  const cond = { surface: 'indoor', timing: 'electronic', att: 3, rested: true };
+  const bat = (b, ago, x) => Object.entries(x).forEach(([event, v], i) => prs.push({ id: `${b}${i}`, event, date: addDays(td, -ago), bat: b, cond, ...cond, ...v }));
+  bat('qa', 98, { vjump: { cm: 58, method: 'mat' }, sljump: { cm: 252 }, sprint10: { time: 1.86 }, sprint30: { time: 4.31 }, cod505: { l: 2.46, r: 2.55 }, trapbar: { weight: 190, reps: 3, rir: 0, bw: 85.9 }, pullups: { reps: 15, bw: 85.9 }, row2k: { time: 418 } });
+  bat('qb', 6, { vjump: { cm: 60, method: 'mat' }, sljump: { cm: 258 }, sprint10: { time: 1.82 }, sprint30: { time: 4.19 }, cod505: { l: 2.41, r: 2.47 }, trapbar: { weight: 210, reps: 3, rir: 0, bw: 82.8 }, pullups: { reps: 17, bw: 82.8 }, row2k: { time: 409 } });
   return {
     v: 2, demo: true,
     profile: { lang, units: 'metric', name: '', sex: 'm', dob: addDays(td, -Math.round(31.4 * 365.25)), cm: 183, variant: 'classic', onboarded: true },
