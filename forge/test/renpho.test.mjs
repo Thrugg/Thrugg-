@@ -53,17 +53,75 @@ const series = C.trendSeries(Object.entries(L).filter(([, v]) => v.w > 0).map(([
 assert.equal(series.length, 32); // 30 Renpho days + 1 Health day before + 1 typed day after
 const st = renphoStats(p.rows);
 assert.equal(st.last, '2026-10-30'); assert.ok(st.rWeightFat > 0.95, 'lockstep detected'); assert.ok(Math.abs(st.fatPerKg + st.lostSplit - 1) < 0.02, 'fat + fat-free split sums to 1');
-// DEXA calibration: only Renpho readings within 7 days of the scan count
-import('../js/renpho.js').then(({ dxaCalibration }) => {
+// DEXA calibration: only Renpho readings within 7 days of the scan count (invented numbers throughout)
+import('../js/renpho.js').then(R => {
+  const near = (a, b, e = 1e-9, m = '') => assert.ok(Math.abs(a - b) < e, `${m} ${a} vs ${b}`);
+  /* point-offset fallback: readings with body fat only (no weight, no fat-mass column) */
   const rowsC = { '2026-12-27': { bf: 18.9, ffm: 77.0 }, '2026-12-29': { bf: 18.7, ffm: 77.1 }, '2027-01-20': { bf: 18.0 } };
-  const cal = dxaCalibration(rowsC, [{ method: 'dxa', date: '2026-12-28', bf: 16.8, lean: 74.0, bmc: 3.5 }, { method: 'dxa', date: '2025-03-10', bf: 15.0 }]);
-  assert.ok(Math.abs(cal.offset - (16.8 - 18.8)) < 1e-9); assert.equal(cal.n, 2); assert.ok(Math.abs(cal.ffmGap - (77.05 - 77.5)) < 1e-9);
-  assert.equal(dxaCalibration({ '2025-04-20': { bf: 17.0 } }, [{ method: 'dxa', date: '2025-03-10', bf: 15.0 }]), null, '41 days apart: not used');
-  // the correction ages: ±3.5 points for 90 days, back to an uncalibrated ±6 after a year
-  const scan = [{ method: 'dxa', date: '2026-12-28', bf: 16.8 }], rr = { '2026-12-28': { bf: 18.6 } };
-  assert.equal(dxaCalibration(rr, scan, 7, '2027-02-01').sd, 3.5); assert.equal(dxaCalibration(rr, scan, 7, '2028-01-15').sd, 6);
-  const mid = dxaCalibration(rr, scan, 7, '2027-08-10'); assert.ok(mid.sd > 4.5 && mid.sd < 5.3, 'widening in between: ' + mid.sd); assert.ok(Math.abs(mid.offset + 1.8) < 1e-9, 'the offset itself is kept');
-  console.log('renpho tests passed');
+  const cal = R.dxaCalibration(rowsC, [{ method: 'dxa', date: '2026-12-28', bf: 16.8, lean: 74.0, bmc: 3.5 }, { method: 'dxa', date: '2025-03-10', bf: 15.0 }]);
+  near(cal.offset, 16.8 - 18.8); assert.equal(cal.n, 2); near(cal.ffmGap, 77.05 - 77.5); assert.equal(cal.mode, 'pct'); assert.equal(cal.bias, null);
+  assert.equal(R.dxaCalibration({ '2025-04-20': { bf: 17.0 } }, [{ method: 'dxa', date: '2025-03-10', bf: 15.0 }]), null, '41 days apart: not used');
+
+  /* fat-mass bias: mean scale fat mass near the scan minus DEXA fat mass (scan mass × bf) */
+  const scan = { method: 'dxa', date: '2026-12-10', bf: 14.0, lean: 70.0, bmc: 3.3, weight: 86.9 };
+  const P = R.scanParts(scan); near(P.ffm, 73.3, 1e-9, 'DEXA FFM = lean + BMC'); near(P.mass, 73.3 / 0.86); near(P.fm, P.mass * 0.14);
+  const rows = {
+    '2026-12-07': { w: 86.4, bf: 19.4, fm: 16.76, ffm: 69.6 }, '2026-12-09': { w: 86.6, bf: 19.0, fm: 16.45, ffm: 70.1 },
+    '2026-12-10': { w: 86.5, bf: 19.2 }, // no fat-mass column: weight × bf
+    '2026-12-20': { w: 86.0, bf: 19.0, fm: 16.34, ffm: 69.7 }, '2026-12-22': { w: 85.8, bf: 18.8, fm: 16.13, ffm: 69.7 }
+  };
+  const frozen = JSON.stringify(rows);
+  const c = R.dxaCalibration(rows, [scan], 7, '2026-12-22');
+  assert.equal(c.mode, 'fm'); assert.equal(c.n, 3);
+  const meanFm = (16.76 + 16.45 + 86.5 * 0.192) / 3; near(c.bias, meanFm - P.fm, 1e-9, 'bias');
+  near(c.massOff, P.mass - (86.4 + 86.6 + 86.5) / 3, 1e-9, 'mass offset');
+  assert.equal(R.readingFm({ w: 80, bf: 20 }), 16); assert.equal(R.readingFm({ fm: 15.5, w: 80, bf: 20 }), 15.5); assert.equal(R.readingFm({ bf: 20 }), null);
+
+  /* daily estimate from 7-day medians; at the anchor it reproduces the scan's own fat-free mass */
+  const e = R.compAt(rows, c.anchors, '2026-12-22');
+  const fmMed = (16.34 + 16.13) / 2, wMed = (86.0 + 85.8) / 2, mass = wMed + c.massOff;
+  near(e.fm, fmMed - c.bias, 1e-9, 'corrected fat mass'); near(e.bf, 100 * e.fm / mass, 1e-9, 'bf = corrected fm ÷ weight');
+  near(e.ffm, mass - e.fm, 1e-9, 'FFM = weight − corrected fat mass'); near(e.lean, e.ffm - 3.3, 1e-9, 'lean = FFM − BMC from the scan');
+  assert.equal(e.phase, 'post'); assert.equal(e.n, 2);
+  const flat = { '2026-12-10': { w: 86.5, bf: 19.2, fm: 16.608 } }, cf = R.dxaCalibration(flat, [scan]), at = R.compAt(flat, cf.anchors, '2026-12-10');
+  near(at.ffm, P.ffm, 1e-9, 'anchor reproduces DEXA FFM'); near(at.bf, 14.0, 1e-9, 'anchor reproduces DEXA bf'); near(at.lean, 70.0, 1e-9);
+  /* the FFM fed to the metabolism equations rises with the correction: the scale's own FFM is ~3 kg low here */
+  assert.ok(at.ffm - flat['2026-12-10'].w * (1 - 0.192) > 3);
+  assert.equal(JSON.stringify(rows), frozen, 'raw readings are never modified');
+
+  /* the band: ±1.0 point at a scan, +0.1 point a month; wider before the first scan */
+  near(R.bandSd(0), 1.0); near(R.bandSd(30.44 * 6), 1.6); near(R.bandSd(30.44 * 12), 2.2); near(R.bandSd(0, true), 1.5); near(R.bandSd(-30.44 * 3, true), 1.8);
+  near(c.sd, R.bandSd(12)); near(e.sd, R.bandSd(12)); near(e.hi - e.lo, 2 * e.sd);
+  const old = { ...rows, '2027-06-10': { w: 85, bf: 18.5, fm: 15.73 } }, e6 = R.compAt(old, c.anchors, '2027-06-10');
+  near(e6.sd, R.bandSd(182), 1e-9, 'six months on'); assert.ok(e6.sd > 1.55 && e6.sd < 1.65);
+  near(e6.ffmSd, e6.mass * e6.sd / 100, 1e-9, 'FFM band in kg follows the bf band');
+
+  /* backcast before the anchor: labelled pre, wider band; the series covers every reading */
+  const hist = { '2026-09-01': { w: 88, bf: 21.0, fm: 18.48 }, ...rows };
+  const S = R.compSeries(hist, R.dxaAnchors(hist, [scan]));
+  assert.equal(S.length, 6); assert.equal(S[0].phase, 'pre'); near(S[0].sd, R.bandSd(100, true)); assert.ok(S[0].sd > R.bandSd(100));
+  near(S[0].fm, 18.48 - c.bias, 1e-9, 'backcast uses the same bias');
+
+  /* re-anchoring: a second DEXA reports the drift of the previous calibration, then takes over */
+  const scan2 = { method: 'dxa', date: '2027-03-10', bf: 13.0, lean: 70.5, bmc: 3.3 }, P2 = R.scanParts(scan2);
+  const rows2 = { ...rows, '2027-03-08': { w: 85.0, bf: 18.0, fm: 15.30 }, '2027-03-10': { w: 85.2, bf: 18.2, fm: 15.51 }, '2027-04-10': { w: 84.6, bf: 17.8, fm: 15.06 } };
+  const c2 = R.dxaCalibration(rows2, [scan, scan2]);
+  assert.equal(c2.anchors.length, 2); assert.equal(c2.dxaDate, '2027-03-10');
+  const before = R.compAt(rows2, c2.anchors.slice(0, 1), '2027-03-10');
+  assert.ok(c2.drift && c2.drift.prev === '2026-12-10'); near(c2.drift.est, before.bf); near(c2.drift.d, 13.0 - before.bf); near(c2.drift.dFm, P2.fm - before.fm);
+  assert.equal(c2.drift.within, Math.abs(13.0 - before.bf) <= before.sd);
+  const after = R.compAt(rows2, c2.anchors, '2027-04-10'); near(after.fm, 15.06 - c2.anchors[1].bias, 1e-9, 'new bias after the new scan'); near(after.sd, R.bandSd(31));
+  /* between two scans the bias moves linearly from one to the other */
+  const mid = R.compAt(rows2, c2.anchors, '2026-12-22'), f = 12 / 90;
+  near(mid.fm, (16.34 + 16.13) / 2 - (c2.anchors[0].bias + (c2.anchors[1].bias - c2.anchors[0].bias) * f), 1e-9, 'interpolated bias'); assert.equal(mid.phase, 'between');
+  /* RMR follows the calibrated fat-free mass: with full trust (band ≤ 4 points) the FFM equations hold three quarters
+     of the trained ensemble (Tinsley 25.9, ten Haaf 22.771, Cunningham 22 kcal per kg, a quarter each) */
+  import('../js/calc.js').then(C => {
+    const base = { sex: 'm', kg: 90, cm: 180, age: 32, trained: true, bfSd: 1.0 };
+    const d = C.rmrEnsemble({ ...base, ffm: 78.0 }).value - C.rmrEnsemble({ ...base, ffm: 74.4 }).value;
+    near(d, 0.25 * (25.9 + 22.771 + 22) * 3.6, 1e-6, 'RMR gain'); assert.ok(d > 60 && d < 70);
+    console.log('renpho tests passed');
+  });
 });
 
 import('../js/renpho.js').then(({ bfHistory }) => {
@@ -94,6 +152,11 @@ import('../js/renpho.js').then(({ bfHistory }) => {
     const S2 = bfHistory(L, { offset: 2 });
     assert.ok(Math.abs(S2.pts[5].bf - H.pts[5].bf - 2) < 1e-9);
     assert.equal(S2.pts.find(p => p.d === '2026-07-03').bf, H.pts.find(p => p.d === '2026-07-03').bf);
+    // DEXA-anchored estimates replace scale readings, keep the raw value and carry the band
+    const corr = new Map([['2026-07-10', { bf: 15.0, sd: 1.2, phase: 'post' }]]);
+    const S3 = bfHistory(L, { corr }), q = S3.pts.find(p => p.d === '2026-07-10');
+    assert.equal(q.bf, 15.0); assert.equal(q.raw, L['2026-07-10'].bf); assert.equal(q.sd, 1.2); assert.equal(q.phase, 'post');
+    assert.equal(S3.pts.find(p => p.d === '2026-07-11').bf, H.pts.find(p => p.d === '2026-07-11').bf, 'other days untouched');
   }
   console.log('body-fat history ok');
 });

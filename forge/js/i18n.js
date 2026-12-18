@@ -377,7 +377,7 @@ const EN2 = {
     leanShort: 'lean', measured: 'From photos: waist {w} {u}, neck {n} {u}{h}',
     m: { biaRenpho: 'Renpho scale (median of {n} readings)', biaRenphoCal: 'Renpho scale, corrected by your DEXA ({o} points; median of {n} readings)' },
     rp: { subqLead: 'The fat under the skin: the part that shows in the mirror. A manufacturer estimate; no independent validation exists.',
-      caveat: 'Bioimpedance estimates. In a 12-week validation against DEXA, a foot-to-foot scale repeated itself within 2 % yet did not track the real change in body fat. Read its trend as a weight trend, and judge fat loss by tape, photos and DEXA. Forge uses the weight, and the body-fat figure as a rough estimate: ±6 points, ±3.5 for three months after a DEXA calibration, then widening again over a year.' }
+      caveat: 'Bioimpedance estimates. In a 12-week validation against DEXA, a foot-to-foot scale repeated itself within 2 % yet did not track the real change in body fat. Read its trend as a weight trend, and judge fat loss by tape, photos and DEXA. Forge uses the weight, and the body-fat figure as a rough estimate (±6 points) until a DEXA anchors it: then the scale’s fat mass is corrected by the DEXA and the band starts at ±1 point, widening 0.1 point a month.' }
   },
   hs: {
     title: 'Healthspan', lead: 'Five markers that say more about the next thirty years than your weight does. Each stands alone: Forge never blends them into a “biological age”.',
@@ -552,7 +552,7 @@ const FR2 = {
     leanShort: 'maigre', measured: 'D’après les photos : taille {w} {u}, cou {n} {u}{h}',
     m: { biaRenpho: 'Balance Renpho (médiane de {n} mesures)', biaRenphoCal: 'Balance Renpho, corrigée par ton DEXA ({o} points ; médiane de {n} mesures)' },
     rp: { subqLead: 'La graisse sous la peau : celle qui se voit dans le miroir. Une estimation du fabricant ; aucune validation indépendante n’existe.',
-      caveat: 'Estimations par impédance. Dans une validation de 12 semaines face au DEXA, une balance pieds-pieds se répétait à 2 % près sans suivre pour autant la vraie variation de masse grasse. Lis sa tendance comme une tendance de poids, et juge la perte de gras au mètre ruban, aux photos et au DEXA. Forge utilise le poids, et la masse grasse comme estimation grossière : ±6 points, ±3,5 pendant trois mois après un calage sur DEXA, puis de nouveau plus large sur un an.' }
+      caveat: 'Estimations par impédance. Dans une validation de 12 semaines face au DEXA, une balance pieds-pieds se répétait à 2 % près sans suivre pour autant la vraie variation de masse grasse. Lis sa tendance comme une tendance de poids, et juge la perte de gras au mètre ruban, aux photos et au DEXA. Forge utilise le poids, et la masse grasse comme estimation grossière (±6 points) jusqu’à ce qu’un DEXA l’ancre : la masse grasse de la balance est alors corrigée par le DEXA et la fourchette part de ±1 point, puis s’élargit de 0,1 point par mois.' }
   },
   hs: {
     title: 'Longévité', lead: 'Cinq repères qui en disent plus sur tes trente prochaines années que ton poids. Chacun se lit seul : Forge ne les fond jamais en un « âge biologique ».',
@@ -867,7 +867,99 @@ const FR5 = {
     }
   }
 };
-deep(EN, EN5); deep(FR, FR5);
+
+/* DEXA-anchored body composition and weighted Balance (18 Dec 2026) */
+const EN6 = {
+  new: {
+    title: 'What changed in this version', lead: 'Body composition now hangs on your DEXA, not on the scale’s guess.',
+    items: [
+      ['DEXA-anchored body fat', 'Smart scales overestimate fat in muscular people. Forge now measures the scale’s fat-mass bias against your latest DEXA (readings within 7 days of it), corrects every day after it and backcasts the days before it. Raw readings are never changed.'],
+      ['An honest band', 'Body fat comes as a range: ± 1 point at the scan, widening by 0.1 point a month until the next DEXA. The chart shows raw scale dots, the calibrated trend, the band and your scans apart.'],
+      ['Re-anchoring', 'When you add a new DEXA, Forge tells you how far its estimate had drifted, then anchors on the new scan.'],
+      ['Fat-free mass everywhere', 'Resting metabolism, maintenance, FFMI, protein, energy availability, adaptive maintenance and per-kg-lean results all use the calibrated fat-free mass, labelled with its source and band.'],
+      ['Weighted Balance', 'Strength, speed, explosive power and aerobic count in full; power endurance and upper-body endurance count half. Balance says “provisional” until all six domains are tested.'],
+    ]
+  },
+  strip: { ffm: '{v} ± {sd} {u} fat-free · {s}' },
+  fuel: { rmrFfm: 'Fat-free mass used: {v} ± {sd} {u} ({s})' },
+  phys: {
+    comp: {
+      band: 'Band {lo}–{hi} % (± {sd} points)',
+      how: { dxa: 'DEXA of {d}, carried by the scale: median of {n} readings in the last 7 days (scale alone: {r} %).', dxaCal: 'DEXA-calibrated scale estimate: median of {n} readings in the last 7 days, corrected by your DEXA of {d} (scale alone: {r} %). The band widens by 0.1 point a month until the next scan.' },
+      ffm: 'Fat-free mass', lean: 'lean {v} {u}', pre: 'estimated, pre-anchor', anchorK: 'anchors the scale calibration',
+      src: { dxa: 'DEXA', dxaCal: 'DEXA-calibrated estimate', scale: 'uncalibrated smart scale', est: 'blended estimate: scale, tape and formulas' },
+      srcS: { dxa: 'DEXA', dxaCal: 'DEXA-cal.', scale: 'scale', est: 'estimate' },
+      ffmiSrc: 'From a fat-free mass of {ffm} ({s}).'
+    },
+    m: { biaRenphoCal: 'Renpho scale, DEXA-anchored: fat mass {b} (median of {n} readings; scale alone {r} %)', biaRenphoCalPct: 'Renpho scale, DEXA-anchored: {o} points (median of {n} readings; scale alone {r} %)' },
+    bfh: {
+      lgRaw: 'Scale (raw)', lgCal: 'DEXA-corrected', lgPre: 'Estimated, pre-anchor', lgBand: 'Band', lgDxa: 'DEXA',
+      noteCal: 'Grey dots: the scale’s own readings, stored unchanged. Line: the same readings corrected by your DEXA (7-day medians, then smoothed); dashed before the first scan, where the correction is carried backwards. Shaded: the band, ± 1 point at a scan, widening 0.1 point a month away from it. Large dots: DEXA scans.',
+      calA: 'Scale readings corrected by the DEXA of {d}.', lastCal: 'Last estimate {v} % ± {sd} on {d} (scale alone {r} %)'
+    },
+    rp: { bfRaw: 'Total body fat (scale, raw)', fmRaw: 'Fat mass (scale, raw)', ffmRaw: 'Fat-free mass (scale, raw)', 
+      calFm: 'Anchored on your DEXA of {d}: that week Renpho read {r} % ({rf} of fat), DEXA {x} % ({xf}). Forge corrects every reading’s fat mass by {b}, then divides by your weight.',
+      massLow: 'The DEXA weighed you {m} lighter than the scale; that difference is carried so fat-free mass matches the scan.',
+      massHigh: 'The DEXA weighed you {m} heavier than the scale; that difference is carried so fat-free mass matches the scan.',
+      calBand: 'Uncertainty now ± {sd} points.',
+      driftIn: 'New DEXA of {d}: the calibration from {p} predicted {e} %, the scan measured {x} % ({dd} points, {f} of fat), inside the band of ± {sd}. Re-anchored on the new scan.',
+      driftOut: 'New DEXA of {d}: the calibration from {p} predicted {e} %, the scan measured {x} % ({dd} points, {f} of fat), outside the band of ± {sd}: the scale’s bias had moved. Re-anchored on the new scan.',
+      reanchored: 'Saved. The previous calibration predicted {e} %, the DEXA measured {x} % ({dd} points). Re-anchored.',
+      anchored: 'Saved. Your scale is now anchored on this DEXA ({x} %).'
+    }
+  },
+  arena: {
+    provisional: 'Provisional — {n} of {of} domains tested', balanceShort: 'Every domain counts, power and upper body at half weight; a weak one drags it down.',
+    balanceText: 'Weighted geometric mean of the domains: strength, speed, explosive power and aerobic count fully, power endurance and upper-body endurance count half (machine-bound and overlapping; a narrow slice of strength endurance). It drops hard when one is weak, and stays provisional until all six are tested.',
+    leanLeadCal: 'Lean mass {kg} on {d}: DEXA-calibrated scale estimate, anchored on your DEXA of {a}. Each result is divided by the lean mass estimated on its own date.'
+  }
+};
+const FR6 = {
+  new: {
+    title: 'Ce qui a changé dans cette version', lead: 'La composition corporelle s’appuie désormais sur ton DEXA, pas sur l’estimation de la balance.',
+    items: [
+      ['Masse grasse ancrée sur le DEXA', 'Les balances surestiment la masse grasse des personnes musclées. Forge mesure maintenant l’écart de masse grasse de la balance face à ton dernier DEXA (mesures à 7 jours près), corrige chaque jour suivant et recalcule les jours précédents. Les mesures brutes ne sont jamais modifiées.'],
+      ['Une fourchette honnête', 'La masse grasse s’affiche en fourchette : ± 1 point à l’examen, puis 0,1 point de plus par mois jusqu’au DEXA suivant. Le graphique distingue les points bruts de la balance, la tendance calibrée, la fourchette et tes examens.'],
+      ['Nouvel ancrage', 'Quand tu ajoutes un DEXA, Forge t’indique de combien son estimation avait dérivé, puis s’ancre sur le nouvel examen.'],
+      ['Masse non grasse partout', 'Métabolisme de repos, maintien, FFMI, protéines, disponibilité énergétique, maintien adaptatif et résultats par kg de masse maigre utilisent la masse non grasse calibrée, avec sa source et sa fourchette.'],
+      ['Équilibre pondéré', 'Force, vitesse, explosivité et aérobie comptent pleinement ; puissance-endurance et endurance du haut du corps comptent pour moitié. L’Équilibre reste « provisoire » tant que les six domaines ne sont pas testés.'],
+    ]
+  },
+  strip: { ffm: '{v} ± {sd} {u} non gras · {s}' },
+  fuel: { rmrFfm: 'Masse non grasse utilisée : {v} ± {sd} {u} ({s})' },
+  phys: {
+    comp: {
+      band: 'Fourchette {lo}–{hi} % (± {sd} point)',
+      how: { dxa: 'DEXA du {d}, prolongé par la balance : médiane de {n} mesures sur 7 jours (balance seule : {r} %).', dxaCal: 'Estimation de la balance calibrée sur DEXA : médiane de {n} mesures sur 7 jours, corrigée par ton DEXA du {d} (balance seule : {r} %). La fourchette s’élargit de 0,1 point par mois jusqu’au prochain examen.' },
+      ffm: 'Masse non grasse', lean: 'maigre {v} {u}', pre: 'estimé, avant l’ancrage', anchorK: 'sert d’ancrage à la calibration',
+      src: { dxa: 'DEXA', dxaCal: 'estimation calibrée sur DEXA', scale: 'balance connectée non calibrée', est: 'estimation combinée : balance, mètre ruban et formules' },
+      srcS: { dxa: 'DEXA', dxaCal: 'calibré DEXA', scale: 'balance', est: 'estimation' },
+      ffmiSrc: 'D’après une masse non grasse de {ffm} ({s}).'
+    },
+    m: { biaRenphoCal: 'Balance Renpho ancrée sur le DEXA : masse grasse {b} (médiane de {n} mesures ; balance seule {r} %)', biaRenphoCalPct: 'Balance Renpho ancrée sur le DEXA : {o} points (médiane de {n} mesures ; balance seule {r} %)' },
+    bfh: {
+      lgRaw: 'Balance (brut)', lgCal: 'Corrigé DEXA', lgPre: 'Estimé, avant l’ancrage', lgBand: 'Fourchette', lgDxa: 'DEXA',
+      noteCal: 'Points gris : les mesures de la balance, conservées telles quelles. Ligne : les mêmes mesures corrigées par ton DEXA (médianes sur 7 jours, puis lissées) ; en pointillés avant le premier examen, où la correction est reportée vers le passé. Zone ombrée : la fourchette, ± 1 point à l’examen, élargie de 0,1 point par mois qui s’en éloigne. Gros points : les examens DEXA.',
+      calA: 'Mesures de la balance corrigées par le DEXA du {d}.', lastCal: 'Dernière estimation {v} % ± {sd} le {d} (balance seule {r} %)'
+    },
+    rp: { bfRaw: 'Masse grasse totale (balance, brute)', fmRaw: 'Masse grasse (kg, balance brute)', ffmRaw: 'Masse non grasse (balance, brute)', 
+      calFm: 'Ancrée sur ton DEXA du {d} : cette semaine-là, Renpho indiquait {r} % ({rf} de graisse), le DEXA {x} % ({xf}). Forge corrige la masse grasse de chaque mesure de {b}, puis la divise par ton poids.',
+      massLow: 'Le DEXA t’a pesé {m} de moins que la balance ; cet écart est conservé pour que la masse non grasse corresponde à l’examen.',
+      massHigh: 'Le DEXA t’a pesé {m} de plus que la balance ; cet écart est conservé pour que la masse non grasse corresponde à l’examen.',
+      calBand: 'Incertitude actuelle : ± {sd} point.',
+      driftIn: 'Nouveau DEXA du {d} : la calibration du {p} prévoyait {e} %, l’examen a mesuré {x} % ({dd} points, {f} de graisse), dans la fourchette de ± {sd}. Nouvel ancrage sur cet examen.',
+      driftOut: 'Nouveau DEXA du {d} : la calibration du {p} prévoyait {e} %, l’examen a mesuré {x} % ({dd} points, {f} de graisse), hors de la fourchette de ± {sd} : le biais de la balance avait bougé. Nouvel ancrage sur cet examen.',
+      reanchored: 'Enregistré. La calibration précédente prévoyait {e} %, le DEXA a mesuré {x} % ({dd} points). Nouvel ancrage.',
+      anchored: 'Enregistré. Ta balance est maintenant ancrée sur ce DEXA ({x} %).'
+    }
+  },
+  arena: {
+    provisional: 'Provisoire — {n} domaines testés sur {of}', balanceShort: 'Chaque domaine compte, puissance et haut du corps pour moitié ; un point faible le tire vers le bas.',
+    balanceText: 'Moyenne géométrique pondérée des domaines : force, vitesse, explosivité et aérobie comptent pleinement, puissance-endurance et endurance du haut du corps pour moitié (liées aux machines et redondantes ; une tranche étroite de l’endurance de force). Elle chute dès qu’un domaine est faible, et reste provisoire tant que les six ne sont pas testés.',
+    leanLeadCal: 'Masse maigre {kg} le {d} : estimation de la balance calibrée sur ton DEXA du {a}. Chaque résultat est divisé par la masse maigre estimée à sa propre date.'
+  }
+};
+deep(EN, EN5); deep(FR, FR5); deep(EN, EN6); deep(FR, FR6);
 
 
 const DICT = { en: EN, fr: FR };

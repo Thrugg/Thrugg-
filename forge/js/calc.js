@@ -1,5 +1,5 @@
 /* Forge — calculation engine. Pure functions, no DOM, metric units. Tested in test/calc.test.mjs. */
-import { STRENGTH, SL_P, C2, FRIEND, FRIEND_P, BF_NHANES, BF_P, SPRINT, TIER_P, EVENTS, CATALOGUE, INTENSITIES, OCCUPATION, REPS, ERG, VJ, VJ_P, SLJ, SLJ_P, DOMAINS, DOMAIN_AGG, FORM_DAYS, RETEST_DAYS, FFA, FFA_LEVELS, CURVE, FFA_TIER_START, WMA, WA_POINTS, GL, GRIP, GRIP_AGE, GRIP_P, BEEP_SHUTTLES } from './data.js';
+import { STRENGTH, SL_P, C2, FRIEND, FRIEND_P, BF_NHANES, BF_P, SPRINT, TIER_P, EVENTS, CATALOGUE, INTENSITIES, OCCUPATION, REPS, ERG, VJ, VJ_P, SLJ, SLJ_P, DOMAINS, DOMAIN_AGG, BALANCE_W, FORM_DAYS, RETEST_DAYS, FFA, FFA_LEVELS, CURVE, FFA_TIER_START, WMA, WA_POINTS, GL, GRIP, GRIP_AGE, GRIP_P, BEEP_SHUTTLES } from './data.js';
 
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const sum = a => a.reduce((s, x) => s + (x || 0), 0);
@@ -682,6 +682,14 @@ export function zmeanW(xs) {
   return Math.round(1e4 * 100 * cdf(z)) / 1e4;
 }
 export const geomean = xs => Math.exp(mean(xs.map(v => Math.log(Math.max(1, v)))));
+/* Balance: geometric mean of the domain scores weighted by BALANCE_W (each floored at 1), from three domains up.
+   `provisional` while fewer than all six domains have a result. */
+export function balanceOf(dom) {
+  const xs = DOMAINS.filter(d => dom[d] > 0).map(d => ({ v: dom[d], w: BALANCE_W[d] ?? 1 }));
+  if (xs.length < 3) return null;
+  const W = xs.reduce((a, x) => a + x.w, 0);
+  return Math.exp(xs.reduce((a, x) => a + x.w * Math.log(Math.max(1, x.v)), 0) / W);
+}
 /* ---------- measurement confidence ---------- */
 /* How far a single record can be trusted, from 0.4 to 1, from the conditions it was taken under. Unrecorded
    conditions count as neutral, so old records keep their weight; recorded weaknesses lower it. The figure weights
@@ -785,7 +793,7 @@ function domainsOf(entries) {
     dom[d] = xs.length === 1 ? xs[0].score : zmeanW(xs);
   }
   const vals = DOMAINS.map(d => dom[d]).filter(x => x > 0), sorted = [...vals].sort((a, b) => b - a);
-  return { dom, counted, fams, nDom: vals.length, peak: sorted.length >= 2 ? zmean(sorted.slice(0, 2)) : null, balance: vals.length >= 3 ? geomean(vals) : null };
+  return { dom, counted, fams, nDom: vals.length, peak: sorted.length >= 2 ? zmean(sorted.slice(0, 2)) : null, balance: balanceOf(dom), provisional: vals.length < DOMAINS.length };
 }
 export function arena(prs, who, leanP, td = today()) {
   const best = {}, form = {}, last = {};
@@ -814,6 +822,6 @@ export function arena(prs, who, leanP, td = today()) {
   if (Lf('squat') && Lf('bench') && Lf('deadlift')) { const total = Lf('squat') + Lf('bench') + Lf('deadlift'), bw = mean(['squat', 'bench', 'deadlift'].map(bwOf)); gl = { total, bw, points: glPoints(who.sex, bw, total) }; }
   const benchGl = Lf('bench') ? glPoints(who.sex, bwOf('bench'), Lf('bench'), 'bench') : null;
   /* lifetime scores against trained people stay the headline fields (duels, level-ups, quests read them) */
-  return { best, form, status, pops, lt, fm, dom: lt.trained.dom, peak: lt.trained.peak, balance: lt.trained.balance, nDom: lt.trained.nDom, lean: leanP != null ? 100 * leanP : null, gl, benchGl };
+  return { best, form, status, pops, lt, fm, dom: lt.trained.dom, peak: lt.trained.peak, balance: lt.trained.balance, nDom: lt.trained.nDom, provisional: lt.trained.provisional, lean: leanP != null ? 100 * leanP : null, gl, benchGl };
 }
 export { CURVE };

@@ -8,13 +8,13 @@ const gauss = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); r
 const r1 = v => Math.round(v * 10) / 10;
 
 export function demoState(td = today(), lang = 'en') {
-  const r = rng(20261206), days = 126, logs = {};
+  const r = rng(20261206), days = 126, logs = {}, trends = {};
   const start = addDays(td, -days + 1), applied = addDays(td, -84);
   /* twelve weeks of a 0.5 %/week cut after six weeks at maintenance: about 86.4 kg down to 82.6 kg */
   for (let i = 0; i < days; i++) {
     const d = addDays(start, i), cut = i >= days - 84, k = cut ? (i - (days - 84)) / 84 : 0;
     const trend = 86.4 - 0.15 * (i / 42) - 3.6 * k, wd = new Date(d + 'T12:00:00Z').getUTCDay();
-    const L = {};
+    const L = {}; trends[d] = trend;
     if (r() < 0.86) L.w = r1(trend + gauss(r) * 0.42 + (wd === 1 ? 0.35 : 0));
     if (r() < 0.9) L.kcal = Math.round((cut ? 2390 : 2900) + gauss(r) * 190 + (wd === 6 ? 380 : 0));
     if (L.kcal) { L.p = Math.round(172 + gauss(r) * 14); L.f = Math.round(70 + gauss(r) * 8); L.c = Math.max(80, Math.round((L.kcal - L.p * 4 - L.f * 9) / 4)); }
@@ -29,6 +29,15 @@ export function demoState(td = today(), lang = 'en') {
   logs[td]._s = Object.fromEntries(Object.keys(logs[td]).map(key => [key, 'health']));
   const tapes = [0, 28, 56, 84, 112].map((o, j) => ({ id: 'dt' + j, date: addDays(start, o + 6), neck: 39.5 - j * 0.1, waist: r1(87.5 - j * 1.15), hip: r1(99 - j * 0.6), chest: r1(106 - j * 0.3), arm: r1(38.5 - j * 0.1), thigh: r1(60 - j * 0.3) }));
   const scans = [{ id: 'ds0', date: addDays(td, -24), method: 'dxa', bf: 15.4, weight: 83.4, lean: 67.1, bmc: 3.4, alm: 31.2, vat: 420 }];
+  /* a smart scale for the last ten weeks: it reads body fat about 4.5 points high, as bioimpedance does in muscular
+     people, and swings with water; the DEXA above anchors it. True fat mass: 12.8 kg at 83.4 kg, three quarters of
+     the weight change being fat. */
+  const rows = {};
+  for (const [d, L] of Object.entries(logs)) {
+    if (d < addDays(td, -70) || !(L.w > 0)) continue;
+    const fmTrue = 12.84 + 0.75 * ((trends[d] ?? L.w) - 83.4), bf = Math.round((100 * fmTrue / L.w + 4.5 + gauss(r) * 0.7) * 10) / 10;
+    rows[d] = { t: '07:1' + (d.charCodeAt(9) % 10), w: L.w, bf, fm: r1(L.w * bf / 100), ffm: r1(L.w * (1 - bf / 100)) };
+  }
   const pr = (id, event, ago, x) => ({ id, event, date: addDays(td, -ago), ...x });
   const prs = [
     pr('p1', 'bench', 200, { weight: 105, reps: 3, rir: 0, bw: 85.5 }), pr('p2', 'bench', 18, { weight: 110, reps: 3, rir: 1, bw: 83.0, att: 3, rested: true }),
@@ -52,7 +61,7 @@ export function demoState(td = today(), lang = 'en') {
     safety: { under18: false, preg: false, ed: false, med: false },
     activity: { stepsAvg: 9200, stepsInc: true, flights: 6, strideCm: null, occupation: 'desk', sleepH: 7.5, years: 6, walkSpeed: 1.36,
       workouts: [{ type: 'strength', minutes: 70, perWeek: 4, intensity: 'moderate' }, { type: 'sprint', minutes: 50, perWeek: 2, intensity: 'vigorous' }, { type: 'run', minutes: 40, perWeek: 1, intensity: 'moderate', paceKmh: 11.5 }, { type: 'padel', minutes: 90, perWeek: 1, intensity: 'moderate' }] },
-    body: { source: 'auto' }, renpho: { rows: {}, imported: null, file: null, height: null },
+    body: { source: 'auto' }, renpho: { rows, imported: addDays(td, -1), file: 'renpho-example.csv', height: null },
     plan: { mode: 'cut', ratePct: 0.5, fatPct: 25, meals: 4, customKcal: null, applied, goalKg: 80 },
     logs, tapes, scans, photos: [], prs, vitals: [{ id: 'dv0', date: addDays(td, -40), grip: 57, stance: 10 }], rivals: [],
     health: { last: addDays(td, -1) }, meta: { created: addDays(td, -days + 1), seen: null, syncConsent: false, checkin: null }

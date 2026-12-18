@@ -10,9 +10,9 @@ import { t, setLang, getLang, nf, df } from './i18n.js';
 import { line, radar, pctBar, stack, ring, bars } from './charts.js';
 import { parseShortcut, readHealthFile, summarise } from './health.js';
 import { analyse, editor, measure } from './photo.js';
-import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration, bfHistory } from './renpho.js';
+import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration, bfHistory, compAt, compSeries, ANCHOR } from './renpho.js';
 import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS, signals } from './coach.js';
-export const VERSION = '2026.12.7';
+export const VERSION = '2026.12.8';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,14 +60,16 @@ export function photoCal() {
   }
   return null;
 }
-function bodyFat(kg, age, L) {
+function bodyFat(kg, age, L, comp) {
   const p = S.profile, td = C.today(), items = [], stale = [];
+  const anchorDates = new Set((comp?.cal.anchors || []).map(a => a.date));
   const within = (d, n) => d && C.dayNum(td) - C.dayNum(d) <= n;
   const scans = [...S.scans].filter(s => s.bf).sort((a, b) => a.date < b.date ? 1 : -1);
-  scans.slice(0, 4).forEach((s, i) => (i === 0 && within(s.date, 30) ? items : stale).push({ method: s.method, value: s.bf, sd: C.BF_SD[s.method] || 4.5, date: s.date }));
+  /* a DEXA that anchors the scale is already inside the calibrated estimate: listed, not counted twice */
+  scans.slice(0, 4).forEach((s, i) => anchorDates.has(s.date) && s.method === 'dxa' ? stale.push({ method: s.method, value: s.bf, date: s.date, anchor: true }) : (i === 0 && within(s.date, 30) ? items : stale).push({ method: s.method, value: s.bf, sd: C.BF_SD[s.method] || 4.5, date: s.date }));
   const biaAll = Object.entries(L).filter(([d, v]) => v.bf > 0 && within(d, 30)).sort();
-  if (biaAll.length) { const lastD = biaAll[biaAll.length - 1][0], wk = biaAll.filter(([d]) => C.dayNum(lastD) - C.dayNum(d) < 7); const isR = L[lastD]._s?.bf === 'renpho', cal = isR ? dxaCalibration(S.renpho.rows, S.scans, 7, td) : null;
-    items.push({ method: 'bia', value: median(wk.map(([, v]) => v.bf)) + (cal ? cal.offset : 0), sd: cal ? cal.sd : C.BF_SD.bia, date: lastD, n: wk.length, renpho: isR, cal }); }
+  if (biaAll.length) { const lastD = biaAll[biaAll.length - 1][0], wk = biaAll.filter(([d]) => C.dayNum(lastD) - C.dayNum(d) < 7); const isR = L[lastD]._s?.bf === 'renpho', cal = isR && comp ? comp : null;
+    items.push({ method: 'bia', value: cal ? cal.bf : median(wk.map(([, v]) => v.bf)), sd: cal ? cal.sd : C.BF_SD.bia, date: lastD, n: cal ? cal.n : wk.length, renpho: isR, cal, raw: cal ? cal.raw.bf : null }); }
   const tape = [...S.tapes].sort((a, b) => a.date < b.date ? 1 : -1)[0];
   if (tape && p.cm) {
     const off = navyOffset(), arr = within(tape.date, 30) ? items : stale;
@@ -82,24 +84,44 @@ function bodyFat(kg, age, L) {
   if (!items.length && kg && p.cm && p.sex) { const tr = (S.activity.years || 0) >= 1; items.push({ method: 'deurenberg', value: C.bfDeurenberg(p.sex, C.bmi(kg, p.cm), age), sd: tr ? C.BF_SD.deurenberg_trained : C.BF_SD.deurenberg, date: td, fallback: true }); }
   return { ens: C.bfEnsemble(items), usable, stale };
 }
+/* The DEXA-anchored scale estimate (renpho.js) for the latest scale reading, when the body source is the scale, a DEXA
+   anchors it and the latest reading is under 30 days old. src: 'dxa' within a week of the scan, else 'dxaCal'. */
+function composition(src) {
+  if (src !== 'renpho') return null;
+  const rows = S.renpho.rows, td = C.today(), cal = dxaCalibration(rows, S.scans, ANCHOR.days, td); if (!cal) return null;
+  const last = Object.keys(rows).filter(d => rows[d].bf > 0).sort().pop();
+  if (!last || C.dayNum(td) - C.dayNum(last) > 30) return null;
+  const e = compAt(rows, cal.anchors, last);
+  return e && e.ffm != null ? { ...e, src: e.days <= ANCHOR.days ? 'dxa' : 'dxaCal', cal } : null;
+}
+/* Where a fat-free mass without a DEXA anchor comes from: the method carrying most weight in the ensemble. */
+function ffmSource(bfx) {
+  const top = (bfx.ens?.items || []).reduce((a, b) => !a || (b.weight || 0) > (a.weight || 0) ? b : a, null);
+  return !top ? 'est' : top.method === 'dxa' ? 'dxa' : top.method === 'bia' || top.method === 'bia_pro' ? 'scale' : 'est';
+}
 export function model(modeOverride) {
   const p = S.profile, a = S.activity, age = C.ageAt(p.dob) ?? 30;
   const src = bodySource(S), L = mergeLogs(S.logs, S.renpho, src);
   const series = C.trendSeries(Object.entries(L).filter(([, v]) => v.w > 0).map(([date, v]) => ({ date, w: v.w })));
   const kg = series.length ? series[series.length - 1].trend : null;
-  const bfx = bodyFat(kg, age, L), bf = bfx.usable ? bfx.ens?.value ?? null : null;
-  const ffm = bf != null && kg ? kg * (1 - bf / 100) : null, fmKg = bf != null && kg ? kg * bf / 100 : (kg ? kg * (p.sex === 'm' ? 0.2 : 0.3) : null);
+  const comp = composition(src), bfx = bodyFat(kg, age, L, comp);
+  /* With a DEXA anchor, body fat, fat mass and fat-free mass come straight from the calibrated scale estimate
+     (fat-free mass = mass − corrected fat mass); otherwise from the ensemble of methods applied to the trend weight. */
+  const ensBf = bfx.usable ? bfx.ens?.value ?? null : null, bf = comp ? comp.bf : ensBf, bfSd = comp ? comp.sd : bfx.usable ? bfx.ens?.sd ?? null : null;
+  const ffm = comp ? comp.ffm : bf != null && kg ? kg * (1 - bf / 100) : null, fmKg = comp ? comp.fm : bf != null && kg ? kg * bf / 100 : (kg ? kg * (p.sex === 'm' ? 0.2 : 0.3) : null);
+  const ffmInfo = ffm == null ? null : comp ? { src: comp.src, sd: comp.ffmSd, date: comp.date, phase: comp.phase, lean: comp.lean, leanSrc: comp.src }
+    : { src: ffmSource(bfx), sd: kg * (bfSd || 3) / 100, date: bfx.ens?.items?.[0]?.date || C.today() };
   const ok = !!(p.sex && p.cm && kg && p.dob);
   const blockDeficit = !!(S.safety.under18 || S.safety.preg || S.safety.ed || S.safety.med);
-  const out = { p, a, age, series, kg, bfx, bf, ffm, fmKg, ok, blockDeficit, L, src };
+  const out = { p, a, age, series, kg, bfx, bf, bfSd, ffm, fmKg, ffmInfo, comp, ok, blockDeficit, L, src };
   out.bmiV = kg && p.cm ? C.bmi(kg, p.cm) : null;
   if (ok) {
-    const pred = C.predictTdee({ sex: p.sex, kg, cm: p.cm, age, ffm, bfSd: bfx.usable ? bfx.ens?.sd : null, trainingYears: a.years, stepsAvg: a.stepsAvg, stepsIncludeWorkouts: a.stepsInc, strideCm: a.strideCm, walkSpeed: a.walkSpeed, flightsAvg: a.flights, occupation: a.occupation, sleepH: a.sleepH, workouts: a.workouts });
+    const pred = C.predictTdee({ sex: p.sex, kg, cm: p.cm, age, ffm, bfSd, trainingYears: a.years, stepsAvg: a.stepsAvg, stepsIncludeWorkouts: a.stepsInc, strideCm: a.strideCm, walkSpeed: a.walkSpeed, flightsAvg: a.flights, occupation: a.occupation, sleepH: a.sleepH, workouts: a.workouts });
     const obs = C.adaptiveTdee(L, { fmKg, trained: pred.trained, phaseStart: S.plan.applied });
     const tdee = C.blend(pred.tdee, pred.sd, obs);
     const rec = C.recommendMode({ sex: p.sex, bf, ffmiN: ffm ? C.ffmiNorm(ffm, p.cm) : null, trainingYears: a.years, bmiV: out.bmiV, blockDeficit });
     const mode = modeOverride || S.plan.mode || rec.mode;
-    const plan = C.makePlan({ mode, ratePct: S.plan.ratePct, tdee: tdee.value, kg, cm: p.cm, ffm, fmKg, sex: p.sex, trained: pred.trained, exerciseDay: pred.exercise + pred.epoc, rmr: pred.rmr.value, fatPct: S.plan.fatPct, meals: S.plan.meals, trainingYears: a.years, blockDeficit, customKcal: S.plan.customKcal, slow: rec.slow && mode === 'bulk', bfSd: bfx.usable ? bfx.ens?.sd : null });
+    const plan = C.makePlan({ mode, ratePct: S.plan.ratePct, tdee: tdee.value, kg, cm: p.cm, ffm, fmKg, sex: p.sex, trained: pred.trained, exerciseDay: pred.exercise + pred.epoc, rmr: pred.rmr.value, fatPct: S.plan.fatPct, meals: S.plan.meals, trainingYears: a.years, blockDeficit, customKcal: S.plan.customKcal, slow: rec.slow && mode === 'bulk', bfSd });
     Object.assign(out, { pred, obs, tdee, rec, mode, plan });
   }
   out.leanP = bf != null && !S.safety.ed && !S.safety.under18 && p.sex ? 1 - C.pctFromAnchors(bf, C.bfAnchors(p.sex, age).A) : null;
@@ -235,7 +257,7 @@ function todayStrip(M, td) {
     tiles.push(`<div class="st"><span>${t('strip.trend')}</span><b><em data-count10="${Math.round(kgShow(M.kg) * 10)}">${nf(kgShow(M.kg), 1)}</em><i> ${kgU()}</i></b><small class="${ch == null ? '' : (S.plan.mode === 'bulk' ? ch > 0 : ch < 0) ? 'up' : 'flat'}">${ch != null ? `${signed(kgShow(ch))} ${kgU()} ${t('today.week')}` : t('strip.noWeek')}</small></div>`);
   }
   if (M.tdee && !M.noFood) tiles.push(`<div class="st"><span>${t('today.maintenance')}</span><b><em data-count="${rnd(M.tdee.value, 10)}">${nf(rnd(M.tdee.value, 10))}</em><i> kcal</i></b><small>± ${nf(rnd(M.tdee.sd, 10))} · ${t('common.conf.' + C.confidence(M.tdee.sd)).toLowerCase()}</small></div>`);
-  if (M.bf != null && !S.safety.ed) tiles.push(`<div class="st"><span>${t('strip.bf')}</span><b><em>${nf(M.bf, 1)}</em><i> %</i></b><small>${t('strip.lean', { v: nf(kgShow(M.ffm), 1), u: kgU() })}</small></div>`);
+  if (M.bf != null && !S.safety.ed) tiles.push(`<div class="st"><span>${t('strip.bf')}</span><b><em>${nf(M.bf, 1)}</em><i> %</i></b><small>${t('strip.ffm', { v: nf(kgShow(M.ffm), 1), sd: nf(kgShow(M.ffmInfo.sd), 1), u: kgU(), s: t('phys.comp.srcS.' + M.ffmInfo.src) })}</small></div>`);
   const tp = M.ar ? M.ar.fm.trained.peak ?? M.ar.peak : null;
   if (tp != null) tiles.push(`<div class="st go2" data-act="tab" data-tab="arena"><span>${t('today.peak')}</span><b><em data-count="${Math.floor(tp)}">${sc(tp)}</em></b><small>${tierBadge(C.scoreTier(tp))}</small></div>`);
   return tiles.length ? `<div class="strip rise">${tiles.join('')}</div>` : '';
@@ -291,7 +313,7 @@ function screenFuel(M0) {
   h += card(t('fuel.maint'), `<div class="kpi">${nf(rnd(M.tdee.value, 10))}<small> kcal</small></div><p class="muted">${t('fuel.band68')}: ${kcalBand(M.tdee)}<br>${t('fuel.band95')}: ${nf(rnd(M.tdee.value - 1.96 * M.tdee.sd, 50))}–${nf(rnd(M.tdee.value + 1.96 * M.tdee.sd, 50))}</p><p>${chip(t('fuel.src.' + M.tdee.source))} ${confChip(C.confidence(M.tdee.sd))}</p>`, 'hero');
   const parts = [['rmr', P.rmr.value, 'k1'], ['neat', P.neat, 'k2'], ['steps', P.stepsKcal, 'k3'], ['flights', P.flightsKcal, 'k3'], ['ex', P.exercise, 'k4'], ['epoc', P.epoc, 'k4'], ['tef', P.tef, 'k5']].filter(x => x[1] > 0.5);
   const rmrNames = { mifflin: 'Mifflin-St Jeor', katch: 'Katch-McArdle', cunningham: 'Cunningham', tinsleyFFM: 'Tinsley (FFM)', tinsleyBW: 'Tinsley (weight)', tenHaafFFM: 'ten Haaf (FFM)', tenHaafBW: 'ten Haaf (weight)' };
-  h += card(t('fuel.breakdown'), stack(parts.map(([k, v, cls]) => ({ v, cls, label: t('fuel.c_' + k) }))) + `<dl class="brk">${parts.map(([k, v, cls]) => `<dt><i class="${cls}"></i>${t('fuel.c_' + k)}</dt><dd>${nf(rnd(v, 5))}</dd>` + (k === 'rmr' ? (M.src === 'renpho' ? rpBmr() : '') + `<dd class="sub">${t('fuel.rmrMethod', { m: P.rmr.parts.map(([e, w]) => `${rmrNames[e]} ${Math.round(w * 100)} %`).join(', ') })}</dd>` : k === 'steps' ? `<dd class="sub">${t('fuel.stepsDetail', { steps: nf(P.steps), km: nf(P.km, 1), c: nf(P.kcalPerKgKm, 2), v: nf((a.walkSpeed || 1.25) * 3.6, 1) })}</dd>` : k === 'ex' ? P.items.map(i => `<dd class="sub">${esc(CATALOGUE[i.type]?.[getLang()] || i.type)}: ${nf(i.kcalDay)} kcal${t('common.perDay')} · ${nf(i.session)} ${t('fuel.perSession')} · ${i.method === 'pace' ? 'ACSM' : `${i.met} MET (${i.code})`}${i.watch ? ` · <b class="${i.session > 1.25 * i.watch ? 'warnTxt' : ''}">${t('fuel.watchCmp', { k: nf(i.watch) })}</b>` : ''}</dd>`).join('') + (P.items.some(i => i.watch && i.session > 1.25 * i.watch) ? `<dd class="sub warnTxt">${t('fuel.watchHigh')}</dd>` : '') : '')).join('')}</dl>` + how(t('common.how'), `<p>${t('fuel.howText')}</p><p><a href="${SOURCES.compendium.url}" target="_blank" rel="noopener">${esc(SOURCES.compendium.name)}</a><br><a href="${SOURCES.walk.url}" target="_blank" rel="noopener">${esc(SOURCES.walk.name)}</a></p>`));
+  h += card(t('fuel.breakdown'), stack(parts.map(([k, v, cls]) => ({ v, cls, label: t('fuel.c_' + k) }))) + `<dl class="brk">${parts.map(([k, v, cls]) => `<dt><i class="${cls}"></i>${t('fuel.c_' + k)}</dt><dd>${nf(rnd(v, 5))}</dd>` + (k === 'rmr' ? (M.src === 'renpho' ? rpBmr() : '') + `<dd class="sub">${t('fuel.rmrMethod', { m: P.rmr.parts.map(([e, w]) => `${rmrNames[e]} ${Math.round(w * 100)} %`).join(', ') })}</dd>` + (M.ffm && M.ffmInfo && P.rmr.parts.some(([e]) => /FFM|katch|cunningham/.test(e)) ? `<dd class="sub">${t('fuel.rmrFfm', { v: nf(kgShow(M.ffm), 1), sd: nf(kgShow(M.ffmInfo.sd), 1), u: kgU(), s: t('phys.comp.src.' + M.ffmInfo.src) })}</dd>` : '') : k === 'steps' ? `<dd class="sub">${t('fuel.stepsDetail', { steps: nf(P.steps), km: nf(P.km, 1), c: nf(P.kcalPerKgKm, 2), v: nf((a.walkSpeed || 1.25) * 3.6, 1) })}</dd>` : k === 'ex' ? P.items.map(i => `<dd class="sub">${esc(CATALOGUE[i.type]?.[getLang()] || i.type)}: ${nf(i.kcalDay)} kcal${t('common.perDay')} · ${nf(i.session)} ${t('fuel.perSession')} · ${i.method === 'pace' ? 'ACSM' : `${i.met} MET (${i.code})`}${i.watch ? ` · <b class="${i.session > 1.25 * i.watch ? 'warnTxt' : ''}">${t('fuel.watchCmp', { k: nf(i.watch) })}</b>` : ''}</dd>`).join('') + (P.items.some(i => i.watch && i.session > 1.25 * i.watch) ? `<dd class="sub warnTxt">${t('fuel.watchHigh')}</dd>` : '') : '')).join('')}</dl>` + how(t('common.how'), `<p>${t('fuel.howText')}</p><p><a href="${SOURCES.compendium.url}" target="_blank" rel="noopener">${esc(SOURCES.compendium.name)}</a><br><a href="${SOURCES.walk.url}" target="_blank" rel="noopener">${esc(SOURCES.walk.name)}</a></p>`));
   h += card(t('fuel.activity'), `<div class="g2">${field(t('fuel.stepsAvg'), numIn('activity.stepsAvg', a.stepsAvg, { step: 100 }))}${field(t('ob.occupation'), selIn('activity.occupation', a.occupation, ['desk', 'mixed', 'standing', 'manual'].map(k => [k, t('ob.occ.' + k)])))}${field(t('ob.sleep'), numIn('activity.sleepH', a.sleepH, { step: 0.5 }))}${field(t('ob.years'), numIn('activity.years', a.years, { step: 0.5 }))}</div>${chk('activity.stepsInc', a.stepsInc, t('fuel.stepsInc'))}${how(t('fuel.fine'), `${field(t('fuel.flights'), numIn('activity.flights', a.flights, { step: 1 }))}${field(`${t('fuel.stride')} (cm)`, numIn('activity.strideCm', a.strideCm, { ph: nf(C.strideM(S.profile.sex, S.profile.cm) * 100) }), t('fuel.strideHint'))}${field(`${t('fuel.walkSpeed')} (km/h)`, numIn('activity.walkSpeed', a.walkSpeed ? r1(a.walkSpeed * 3.6) : '', { conv: 'kmh', ph: '4.5', step: 0.1 }), t('fuel.walkSpeedHint'))}`, 'fine')}<h3>${t('fuel.sessions')}</h3>${sessionSummary()}${how(t('fuel.editSessions'), workoutsEditor(), 'sessions')}`);
   // plan
   const modes = ['cut', 'recomp', 'maintain', 'bulk', 'custom'];
@@ -352,14 +374,24 @@ function screenFuel(M0) {
 }
 
 /* ---------- PHYSIQUE ---------- */
+/* Fat-free mass with its source and band, wherever it is shown. */
+function ffmLine(M) {
+  if (!M.ffm || !M.ffmInfo) return '';
+  const I = M.ffmInfo, kg = v => nf(kgShow(v), 1);
+  return `<div class="kv ffm"><span>${t('phys.comp.ffm')}</span><b>${kg(M.ffm)} ± ${kg(I.sd)} ${kgU()}</b><small>${t('phys.comp.src.' + I.src)}${I.lean ? ' · ' + t('phys.comp.lean', { v: kg(I.lean), u: kgU() }) : ''}${I.phase === 'pre' ? ' · ' + t('phys.comp.pre') : ''}</small></div>`;
+}
 function screenPhysique(M) {
   const p = S.profile; let h = `<header class="hdr"><h1>${t('tab.physique')}</h1></header>`;
-  const E = M.bfx.ens;
+  const E = M.bfx.ens, Cp = M.comp;
   if (E && !S.safety.ed) {
     const lo = Math.max(3, E.lo), hi = E.hi;
     const sq = M.src === 'renpho' ? renphoStats(S.renpho.rows)?.latest?.subq : null;
-    h += card(t('phys.bf'), `<div class="kpi">${nf(E.value, 1)}<small> %</small></div><p>${t('phys.bfRange', { lo: nf(lo, 0), hi: nf(hi, 0) })}</p>${sq != null ? `<p class="muted">${t('phys.subqLine', { v: nf(sq, 1) })}</p>` : ''}${confChip(E.sd < 2.5 ? 'high' : E.sd < 4 ? 'medium' : 'low')}
-      <h3>${t('phys.methods')}</h3><ul class="meth">${E.items.map(i => `<li><span>${i.renpho ? t(i.cal ? 'phys.m.biaRenphoCal' : 'phys.m.biaRenpho', { n: i.n, o: (i.cal?.offset > 0 ? '+' : '−') + nf(Math.abs(i.cal?.offset || 0), 1) }) : t('phys.m.' + i.method)}${i.cal ? ' ✓' : ''}</span><b>${nf(i.value, 1)} %</b><small>±${nf(i.sd * 1.96, 1)} · ${df(i.date)} · ${t('phys.weight')} ${Math.round(i.weight * 100)} %</small></li>`).join('')}${M.bfx.stale.map(i => `<li class="stale"><span>${t('phys.m.' + i.method)}</span><b>${nf(i.value, 1)} %</b><small>${df(i.date)} · ${t('phys.stale')}</small></li>`).join('')}</ul>`, 'hero');
+    /* with a DEXA anchor the headline is the calibrated estimate and its band; otherwise the ensemble */
+    const head = Cp ? `<div class="kpi">${nf(Cp.bf, 1)}<small> %</small></div><p>${t('phys.comp.band', { lo: nf(Cp.lo, 1), hi: nf(Cp.hi, 1), sd: nf(Cp.sd, 1) })}</p><p class="muted xs">${t('phys.comp.how.' + Cp.src, { d: df(Cp.cal.dxaDate), n: Cp.n, r: nf(Cp.raw.bf, 1) })}</p>`
+      : `<div class="kpi">${nf(E.value, 1)}<small> %</small></div><p>${t('phys.bfRange', { lo: nf(lo, 0), hi: nf(hi, 0) })}</p>`;
+    const sdH = Cp ? Cp.sd : E.sd;
+    h += card(t('phys.bf'), `${head}${ffmLine(M)}${sq != null ? `<p class="muted">${t('phys.subqLine', { v: nf(sq, 1) })}</p>` : ''}${confChip(sdH < 2.5 ? 'high' : sdH < 4 ? 'medium' : 'low')}
+      <h3>${t('phys.methods')}</h3><ul class="meth">${E.items.map(i => `<li><span>${i.renpho ? (i.cal ? (i.cal.mode === 'fm' ? t('phys.m.biaRenphoCal', { n: i.n, b: signed(-kgShow(i.cal.cal.bias), 1) + ' ' + kgU(), r: nf(i.raw, 1) }) : t('phys.m.biaRenphoCalPct', { n: i.n, o: signed(i.cal.cal.offset, 1), r: nf(i.raw, 1) })) : t('phys.m.biaRenpho', { n: i.n })) : t('phys.m.' + i.method)}${i.cal ? ' ✓' : ''}</span><b>${nf(i.value, 1)} %</b><small>±${nf(i.sd * 1.96, 1)} · ${df(i.date)} · ${t('phys.weight')} ${Math.round(i.weight * 100)} %</small></li>`).join('')}${M.bfx.stale.map(i => `<li class="stale"><span>${t('phys.m.' + i.method)}</span><b>${nf(i.value, 1)} %</b><small>${df(i.date)} · ${t(i.anchor ? 'phys.comp.anchorK' : 'phys.stale')}</small></li>`).join('')}</ul>`, 'hero');
   } else if (!S.safety.ed) h += card(t('phys.bf'), `<p class="muted">${t('phys.bfNone')}</p>`, 'hero');
   if (!S.safety.ed) h += bfHistoryCard(M);
   // comparisons
@@ -369,7 +401,7 @@ function screenPhysique(M) {
       const an = C.bfAnchors(p.sex, M.age), pc = C.pctFromAnchors(M.bf, an.A), leaner = (1 - pc) * 100;
       cmp += `<p><b>${t('phys.vsAdults', { p: leaner > 99 ? '99+' : nf(leaner), sex: t('sexPl.' + p.sex), a: an.band, b: an.band + 4 })}</b></p>${pctBar(1 - pc, { zones: [{ to: 0.25, cls: 'zb' }, { to: 0.5, cls: 'zm' }, { to: 0.75, cls: 'zg' }, { to: 1, cls: 'zp' }], label: nf(M.bf, 1) + ' %' })}<p class="muted xs">${t('phys.vsSrc')}</p>`;
     }
-    if (M.ffm) { const v = C.ffmiNorm(M.ffm, p.cm); cmp += `<div class="kv"><span>${t('phys.ffmi')}</span><b>${t('phys.ffmiText', { v: nf(v, 1) })}</b><small>${p.sex === 'm' ? t('phys.ffmiRef') : t('phys.ffmiRefF')}</small></div>`; }
+    if (M.ffm) { const v = C.ffmiNorm(M.ffm, p.cm), dv = M.ffmInfo.sd / (p.cm / 100) ** 2; cmp += `<div class="kv"><span>${t('phys.ffmi')}</span><b>${t('phys.ffmiText', { v: nf(v, 1) })} ± ${nf(dv, 1)}</b><small>${t('phys.comp.ffmiSrc', { s: t('phys.comp.src.' + M.ffmInfo.src), ffm: nf(kgShow(M.ffm), 1) + ' ' + kgU() })} ${p.sex === 'm' ? t('phys.ffmiRef') : t('phys.ffmiRefF')}</small></div>`; }
     const tape = [...S.tapes].sort((a, b) => a.date < b.date ? 1 : -1)[0];
     if (tape?.waist && p.cm) { const r = C.whtr(tape.waist, p.cm); cmp += `<div class="kv"><span>${t('phys.whtr')}</span><b>${t('phys.whtrText', { v: nf(r, 2), band: t('phys.whtrBand.' + (r < 0.5 ? 'ok' : r < 0.6 ? 'mid' : 'high')) })}</b></div>`; }
     const dxa = [...S.scans].filter(s => s.method === 'dxa' && s.alm).sort((a, b) => a.date < b.date ? 1 : -1)[0];
@@ -507,13 +539,13 @@ function rankedRow(id, M, A, cnt) {
 }
 /* Overall score block: form (last 180 days) as the number, lifetime best under it. Against all adults there is no
    tier: the ladder is defined among people who do the events. */
-function overallBlock(label, form, life, text, lens) {
-  const v = form ?? life, isForm = form != null;
-  if (v == null) return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">–</div><small>${text}</small></div>`;
+function overallBlock(label, form, life, text, lens, prov = '') {
+  const v = form ?? life, isForm = form != null, tail = prov ? `<p class="prov">${prov}</p>` : '';
+  if (v == null) return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">–</div>${tail}<small>${text}</small></div>`;
   const sub = isForm ? `<p class="ovsub"><span class="schip s-form">${t('arena.formK')}</span> ${life != null ? t('arena.bestEver', { v: sc(life) }) : ''}</p>` : `<p class="ovsub"><span class="schip s-due">${t('arena.noForm')}</span> ${t('arena.bestEverOnly')}</p>`;
-  if (lens === 'gen') return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${sub}<p class="flav">${t('arena.genTop', { p: topPct(v / 100) })}</p><small>${text}</small></div>`;
+  if (lens === 'gen') return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${sub}<p class="flav">${t('arena.genTop', { p: topPct(v / 100) })}</p>${tail}<small>${text}</small></div>`;
   const ti = C.scoreTier(v), nxt = ti < 7 ? TIER_P[ti] * 100 : null, lo = ti ? TIER_P[ti - 1] * 100 : 0;
-  return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${tierBadge(ti)}${sub}${heat(nxt ? (v - lo) / (nxt - lo) : 1)}<small class="nxt">${nxt ? (g => t(g === 1 ? 'arena.toNext1' : 'arena.toNext', { gap: nf(g), tier: tierName(ti + 1)[0] }))(Math.max(1, nxt - Math.floor(v + 1e-9))) : t('arena.top')}</small><small>${text}</small></div>`;
+  return `<div class="score"><p class="eyebrow">${label}</p><div class="kpi">${sc(v)}</div>${tierBadge(ti)}${sub}${heat(nxt ? (v - lo) / (nxt - lo) : 1)}<small class="nxt">${nxt ? (g => t(g === 1 ? 'arena.toNext1' : 'arena.toNext', { gap: nf(g), tier: tierName(ti + 1)[0] }))(Math.max(1, nxt - Math.floor(v + 1e-9))) : t('arena.top')}</small>${tail}<small>${text}</small></div>`;
 }
 function batteryCard(M) {
   const due = B.batteryDue(S.prs), cmp = B.batteryCompare(S.prs, M.who);
@@ -547,12 +579,30 @@ function robustCard(M) {
   const done = ROBUST_IDS.filter(id => R[id]), open = ROBUST_IDS.filter(id => !R[id]);
   return card(`<span class="dh">${t('arena.robTitle')}</span><span class="chip">${t('arena.tracked')}</span>`, `<p class="muted xs">${t('arena.robLead')}</p>` + done.map(row).join('') + (open.length ? `<div class="untested"><small>${t(done.length ? 'arena.untested' : 'arena.untestedAll')}</small><div class="uchips">${open.map(row).join('')}</div></div>` : ''), 'domc robc' + (done.length ? '' : ' bare'));
 }
-function leanCard(M) {
+/* Lean mass for the per-kg ratios: the DEXA-calibrated scale estimate when there is one (and the lean mass on each
+   result's own date), else the latest DEXA scan. */
+function leanSource(M) {
+  const rows = S.renpho.rows || {}, cal = M.src === 'renpho' ? dxaCalibration(rows, S.scans) : null;
+  if (cal && cal.anchors.some(a => a.dxa.bmc)) {
+    const days = Object.keys(rows).filter(d => rows[d].bf > 0).sort();
+    const at = d => {
+      const k = days.filter(x => Math.abs(C.dayNum(x) - C.dayNum(d)) <= 14).sort((a, b) => Math.abs(C.dayNum(a) - C.dayNum(d)) - Math.abs(C.dayNum(b) - C.dayNum(d)))[0];
+      const e = k ? compAt(rows, cal.anchors, k) : null;
+      return e?.lean ? { lean: e.lean, date: k, sd: e.ffmSd, phase: e.phase } : null;
+    };
+    const cur = days.length ? at(days[days.length - 1]) : null;
+    if (cur) return { ...cur, ago: C.dayNum(C.today()) - C.dayNum(cur.date), src: M.comp?.src || 'dxaCal', anchor: cal.dxaDate, at };
+  }
   const L = B.dexaLean(S.scans);
+  return L ? { ...L, src: 'dxa' } : null;
+}
+function leanCard(M) {
+  const L = leanSource(M);
   if (!L) return card(t('arena.leanMassT'), `<p class="muted">${t('arena.leanNone')}</p><button class="btn ghost sm" data-act="scan">${t('arena.leanAdd')}</button>`, 'leanc');
   const rows = B.perLean(S.prs, M.who, L);
   const body = rows.length ? `<table class="tbl"><thead><tr><th></th><th class="num">${t('arena.perLean')}</th><th class="num">${t('arena.perBw')}</th></tr></thead><tbody>${rows.map(r => `<tr data-act="event" data-id="${r.id}"><td>${t('arena.lm.' + r.id)}${r.gap > 120 ? ` <span class="schip s-history" title="${esc(t('arena.leanGapT'))}">${t('arena.leanGap', { n: Math.round(r.gap / 30.44) })}</span>` : ''}</td><td class="num"><b>${r.unit === '×' ? '×' + nf(r.v, 2) : nf(r.v, 1) + ' ' + r.unit}</b></td><td class="num muted">${r.unit === '×' ? '×' + nf(r.vBw, 2) : nf(r.vBw, 1) + ' ' + r.unit}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('arena.leanNoPerf')}</p>`;
-  return card(t('arena.leanMassT'), `<p class="muted xs">${t('arena.leanLead', { kg: `${nf(kgShow(L.lean), 1)} ${kgU()}`, d: df(L.date) })}${L.ago > 180 ? ' ' + t('arena.leanOld') : ''}</p>${body}<p class="xs muted">${t('arena.leanNote')}</p>`, 'leanc');
+  const lead = L.at ? t('arena.leanLeadCal', { kg: `${nf(kgShow(L.lean), 1)} ± ${nf(kgShow(L.sd), 1)} ${kgU()}`, d: df(L.date), a: df(L.anchor) }) : t('arena.leanLead', { kg: `${nf(kgShow(L.lean), 1)} ${kgU()}`, d: df(L.date) }) + (L.ago > 180 ? ' ' + t('arena.leanOld') : '');
+  return card(t('arena.leanMassT'), `<p class="muted xs">${lead}</p>${body}<p class="xs muted">${t('arena.leanNote')}</p>`, 'leanc');
 }
 function screenArena(M) {
   const A = M.ar, sex = S.profile.sex, lens = ui.lens || 'trained';
@@ -561,7 +611,7 @@ function screenArena(M) {
   const F = A.fm[lens], Lt = A.lt[lens];
   const domVals = DOMAINS.map(d => ({ label: t('arena.domS.' + d), name: t('arena.dom.' + d), v: F.dom[d] ?? null, life: Lt.dom[d] ?? null, d }));
   let top = `<div class="seg sm lens" role="group" aria-label="${esc(t('arena.lensL'))}"><button data-act="lens" data-v="trained" class="${lens === 'trained' ? 'on' : ''}" aria-pressed="${lens === 'trained'}">${t('arena.lensT')}</button><button data-act="lens" data-v="gen" class="${lens === 'gen' ? 'on' : ''}" aria-pressed="${lens === 'gen'}">${t('arena.lensG')}</button></div>`;
-  top += `<div class="g2">${overallBlock(t('arena.peak'), F.peak, Lt.peak, t('arena.peakShort'), lens)}${overallBlock(t('arena.balance'), F.balance, Lt.balance, t('arena.balanceShort'), lens)}</div>`;
+  top += `<div class="g2">${overallBlock(t('arena.peak'), F.peak, Lt.peak, t('arena.peakShort'), lens)}${overallBlock(t('arena.balance'), F.balance, Lt.balance, t('arena.balanceShort'), lens, (A2 => A2.provisional && A2.balance != null ? t('arena.provisional', { n: A2.nDom, of: DOMAINS.length }) : '')(F.balance != null ? F : Lt))}</div>`;
   const rivals = S.rivals || [], rv = rivals.find(x => x.id === ui.rival) || null;
   /* Duel codes carry best-ever scores against trained people: compare like with like. */
   top += radar(domVals.map(x => rv ? { ...x, v: A.lt.trained.dom[x.d] ?? null, v2: rv.dom[x.d] ?? null } : { ...x, v2: x.life, alt: x.life }), 300, t('arena.radarAlt', { s: domVals.map(x => `${x.name} ${x.v == null ? '–' : sc(x.v)}`).join(', ') }));
@@ -570,8 +620,10 @@ function screenArena(M) {
   if (A.lean != null) top += `<div class="kv"><span>${t('arena.leanTitle')}</span><b>${nf(A.lean)}</b><small>${t('arena.leanText')}</small></div>`;
   const bal = F.balance ?? Lt.balance, D = F.balance != null ? F.dom : Lt.dom;
   if (bal != null) {
-    const present = domVals.map(x => ({ ...x, v: D[x.d] ?? null })).filter(x => x.v != null), weak = present.reduce((a, b) => a.v < b.v ? a : b);
-    const nextP = TIER_P.find(b => b * 100 > weak.v), vals = present.map(x => x === weak ? Math.max(x.v, (nextP || 0.999) * 100) : x.v), nb = C.geomean(vals);
+    /* the limiter: the domain whose next tier lifts the weighted Balance most (a half-weight domain lifts it half as much) */
+    const present = domVals.map(x => ({ ...x, v: D[x.d] ?? null })).filter(x => x.v != null);
+    const lift = x => { const nextP = TIER_P.find(b => b * 100 > x.v); return C.balanceOf({ ...D, [x.d]: Math.max(x.v, (nextP || 0.999) * 100) }); };
+    const weak = present.reduce((a, b) => lift(b) > lift(a) ? b : a), nb = lift(weak);
     top += lens === 'gen' ? `<p class="tip">${t('arena.limiterG', { d: weak.name, a: sc(bal), b: sc(nb) })}</p>` : `<p class="tip">${t(C.scoreTier(nb) > C.scoreTier(bal) ? 'arena.limiterUp' : 'arena.limiter', { d: weak.name, a: sc(bal), b: sc(nb), tier: tierName(C.scoreTier(nb))[0] })}</p>`;
   } else top += `<p class="muted">${t('arena.needMore')}</p>`;
   top += how(t('arena.howScores'), `<p>${t('arena.peakText')} ${t('arena.balanceText')} ${t('arena.gapText')}</p><p>${t('arena.famText')}</p><p>${t('arena.formText')}</p><p>${t('arena.lensText')}</p><p>${t('arena.confText')}</p><p>${t('arena.overallNote')}</p>`, 'scores');
@@ -675,7 +727,9 @@ async function importRenpho(file) {
 function smartScaleCard() {
   const st = renphoStats(S.renpho.rows); if (!st) return '';
   const L = st.latest, P = st.prev, kg = v => `${nf(kgShow(v), 1)} ${kgU()}`, kg2 = v => `${nf(kgShow(v), 2)} ${kgU()}`, pct = v => `${nf(v, 1)} %`;
-  const rows = [['w', 'today.weight', kg2], ['bf', 'phys.rp.bfTotal', pct], ['fm', 'phys.rp.fm', kg], ['ffm', 'phys.rp.ffm', kg], ['sm', 'phys.rp.sm', kg], ['mus', 'phys.rp.mus', kg], ['waterPct', 'phys.rp.water', pct], ['bone', 'phys.rp.bone', kg], ['protPct', 'phys.rp.prot', pct], ['bmr', 'phys.rp.bmr', v => nf(v) + ' kcal'], ['mage', 'phys.rp.mage', v => nf(v)]]
+  const cal = dxaCalibration(S.renpho.rows, S.scans);
+  /* with a DEXA anchor the scale's own body fat, fat mass and fat-free mass are shown raw; the calculations use the calibrated estimate */
+  const rows = [['w', 'today.weight', kg2], ['bf', cal ? 'phys.rp.bfRaw' : 'phys.rp.bfTotal', pct], ['fm', cal ? 'phys.rp.fmRaw' : 'phys.rp.fm', kg], ['ffm', cal ? 'phys.rp.ffmRaw' : 'phys.rp.ffm', kg], ['sm', 'phys.rp.sm', kg], ['mus', 'phys.rp.mus', kg], ['waterPct', 'phys.rp.water', pct], ['bone', 'phys.rp.bone', kg], ['protPct', 'phys.rp.prot', pct], ['bmr', 'phys.rp.bmr', v => nf(v) + ' kcal'], ['mage', 'phys.rp.mage', v => nf(v)]]
     .filter(([k]) => L[k] != null);
   const dec = { w: 2, vis: 0, bmr: 0, mage: 0 };
   const delta = (k, f) => { if (!P || P[k] == null) return '–'; const step = 10 ** -(dec[k] ?? 1), d = Math.round((L[k] - P[k]) / step) * step; if (Math.abs(d) < step / 2) return '0'; return (d > 0 ? '+' : '−') + f(Math.abs(d)); };
@@ -686,17 +740,29 @@ function smartScaleCard() {
     const rs = ks.map(d => S.renpho.rows[d].subq / S.renpho.rows[d].bf), share = rs.length >= 8 && Math.max(...rs) - Math.min(...rs) < 0.03 ? C.mean(rs) : null;
     head = `<p class="eyebrow">${t('phys.rp.subqHead')}</p><div class="kpi">${nf(L.subq, 1)}<small> %</small></div>${P?.subq != null ? `<p class="muted">${delta('subq', pct) === '0' ? t('phys.rp.same') : delta('subq', pct)} ${t('phys.rp.change', { d: df(st.ref, { day: 'numeric', month: 'short' }) })}</p>` : ''}<p class="muted xs">${t('phys.rp.subqLead')}${share ? ' ' + t('phys.rp.subqShare', { k: nf(share * 100) }) : ''}</p>`;
   }
-  const cal = dxaCalibration(S.renpho.rows, S.scans);
-  const calLine = cal ? `<p class="tip">${t('phys.rp.calOn', { d: df(cal.dxaDate), r: nf(cal.renphoBf, 1), x: nf(cal.dxaBf, 1), o: (cal.offset > 0 ? '+' : '−') + nf(Math.abs(cal.offset), 1) })}</p>` : `<p class="muted xs">${t('phys.rp.calOff')}</p>`;
+  const calLine = cal ? `<p class="tip">${calText(cal)}</p>${cal.drift ? `<p class="muted xs">${driftText(cal.drift)}</p>` : ''}` : `<p class="muted xs">${t('phys.rp.calOff')}</p>`;
   let note = '';
   if (st.rWeightFat != null && st.rWeightFat > 0.9) note = `<p class="tip">${t('phys.rp.lockstep', { r: nf(st.rWeightFat, 2), f: nf(st.fatPerKg, 2), l: nf(st.lostSplit, 2) })}</p>`;
   return card(t('phys.rp.title'), `<p class="muted xs">${t('phys.rp.lead', { d: df(st.last), t: esc((L.t || '').slice(0, 5)) })}</p>${head}<table class="tbl"><thead><tr><th></th><th>${t('phys.rp.latest')}</th><th>${P ? t('phys.rp.change', { d: df(st.ref, { day: 'numeric', month: 'short' }) }) : ''}</th></tr></thead><tbody>${rows.map(([k, lbl, f]) => `<tr><td>${t(lbl)}</td><td>${f(L[k])}</td><td>${delta(k, f)}</td></tr>`).join('')}</tbody></table>${calLine}${note}${heightNote()}<p class="muted xs">${t('phys.rp.caveat')}</p>`);
 }
 
+/* How the scale is anchored on the DEXA, in words. */
+function calText(cal) {
+  const kg = v => `${nf(kgShow(v), 1)} ${kgU()}`;
+  const base = cal.mode === 'fm'
+    ? t('phys.rp.calFm', { d: df(cal.dxaDate), r: nf(cal.renphoBf, 1), x: nf(cal.dxaBf, 1), rf: kg(cal.renphoFm), xf: kg(cal.dxaFm), b: (cal.bias > 0 ? '−' : '+') + kg(Math.abs(cal.bias)) })
+    : t('phys.rp.calOn', { d: df(cal.dxaDate), r: nf(cal.renphoBf, 1), x: nf(cal.dxaBf, 1), o: (cal.offset > 0 ? '+' : '−') + nf(Math.abs(cal.offset), 1) });
+  const mass = Math.abs(cal.massOff) >= 0.3 ? ' ' + t(cal.massOff < 0 ? 'phys.rp.massLow' : 'phys.rp.massHigh', { m: kg(Math.abs(cal.massOff)) }) : '';
+  return `${base}${mass} ${t('phys.rp.calBand', { sd: nf(cal.sd, 1) })}`;
+}
+const driftText = D => t(D.within ? 'phys.rp.driftIn' : 'phys.rp.driftOut', { d: df(D.date), p: df(D.prev), e: nf(D.est, 1), x: nf(D.dxa, 1), dd: signed(D.d, 1), f: D.dFm != null ? signed(kgShow(D.dFm), 1) + ' ' + kgU() : '–', sd: nf(D.estSd, 1) });
+
 /* Body fat over time: daily readings (Renpho first, then typed, then Apple Health), smoothed trend, scans, weekly means. */
 function bfHistoryCard(M) {
   const cal = M.src === 'renpho' ? dxaCalibration(S.renpho.rows, S.scans) : null;
-  const H = bfHistory(M.L, { offset: cal ? cal.offset : 0 });
+  /* scale readings become the DEXA-anchored estimate (backcast before the first scan); the raw readings stay stored */
+  const corr = cal ? new Map(compSeries(S.renpho.rows, cal.anchors).map(e => [e.date, e])) : null;
+  const H = bfHistory(M.L, corr ? { corr } : {});
   if (!H) return '';
   const dm = { day: 'numeric', month: 'short' }, L = H.last;
   if (H.pts.length < 2) return card(t('phys.bfh.title'), `<p class="muted">${t('phys.bfh.one', { v: nf(L.bf, 1), d: df(L.d) })}</p>`);
@@ -706,14 +772,30 @@ function bfHistoryCard(M) {
   const from = bfRange ? L.x - bfRange : -Infinity, shown = H.pts.filter(p => p.x >= from);
   const scans = S.scans.filter(s => s.bf > 0 && s.date && C.dayNum(s.date) >= from).map(s => ({ x: C.dayNum(s.date), y: +s.bf }));
   const seg = `<div class="seg sm">${[[90, 'r90'], [180, 'r180'], [365, 'r365'], [0, 'rAll']].map(([v, k]) => `<button class="${bfRange === v ? 'on' : ''}" data-act="bfrange" data-v="${v}">${t('phys.bfh.' + k)}</button>`).join('')}</div>`;
-  const chart = shown.length > 1 ? line({ series: [{ pts: shown.map(p => ({ x: p.x, y: p.bf })), dots: true, cls: 'raw' }, { pts: shown.map(p => ({ x: p.x, y: p.trend })), cls: 'trend' }, { pts: scans, dots: true, cls: 'scan', r: 4.5 }], yFmt: v => v.toFixed(1) + '%', label: t('phys.bfh.alt', { a: nf(shown[0].trend, 1), b: nf(L.trend, 1), n: shown.length }), xFmt: x => df(new Date(x * 864e5).toISOString().slice(0, 10), dm) }) : '';
+  let chart = '', legend = '';
+  if (shown.length > 1) {
+    const xFmt = x => df(new Date(x * 864e5).toISOString().slice(0, 10), dm), label = t('phys.bfh.alt', { a: nf(shown[0].trend, 1), b: nf(L.trend, 1), n: shown.length });
+    if (corr) {
+      /* three series kept apart: raw scale readings (grey dots), the corrected trend (solid; dashed before the first
+         DEXA) with its band, and the DEXA scans (large dots) */
+      const rawPts = shown.filter(p => p.src === 'renpho').map(p => ({ x: p.x, y: p.raw }));
+      const pre = shown.filter(p => p.phase === 'pre'), post = shown.filter(p => p.phase !== 'pre');
+      const T = p => ({ x: p.x, y: p.trend }), banded = shown.filter(p => p.sd != null);
+      const series = [{ pts: rawPts, dots: true, cls: 'raw', r: 1.9 }];
+      if (pre.length) series.push({ pts: (post.length ? [...pre, post[0]] : pre).map(T), cls: 'trend pre', dash: '5 4' });
+      if (post.length) series.push({ pts: post.map(T), cls: 'trend' });
+      series.push({ pts: scans, dots: true, cls: 'dxa', r: 5 });
+      chart = line({ series, band: banded.length > 1 ? { lo: banded.map(p => ({ x: p.x, y: p.trend - p.sd })), hi: banded.map(p => ({ x: p.x, y: p.trend + p.sd })) } : null, yFmt: v => v.toFixed(1) + '%', label, xFmt });
+      legend = `<p class="xs legend flow"><span><i class="ld"></i>${t('phys.bfh.lgRaw')}</span><span><i class="lt"></i>${t('phys.bfh.lgCal')}</span>${pre.length ? `<span><i class="lpre"></i>${t('phys.bfh.lgPre')}</span>` : ''}<span><i class="lband"></i>${t('phys.bfh.lgBand')}</span><span><i class="ldxa"></i>${t('phys.bfh.lgDxa')}</span></p>`;
+    } else chart = line({ series: [{ pts: shown.map(p => ({ x: p.x, y: p.bf })), dots: true, cls: 'raw' }, { pts: shown.map(p => ({ x: p.x, y: p.trend })), cls: 'trend' }, { pts: scans, dots: true, cls: 'scan', r: 4.5 }], yFmt: v => v.toFixed(1) + '%', label, xFmt });
+  }
   const c = H.ch90?.fm != null ? H.ch90 : H.ch30?.fm != null ? H.ch30 : null;
   const split = c ? `<p>${t('phys.bfh.split', { n: c.days, w: kgs(c.fm + c.lean), f: kgs(c.fm), l: kgs(c.lean) })}</p>` : '';
   const rate = H.ratePerWeek == null ? '' : Math.abs(H.ratePerWeek) < 0.05 ? t('phys.bfh.rateFlat') : t('phys.bfh.rate', { v: signed(H.ratePerWeek, 2) });
   const wks = H.weeks.slice(-8).reverse(), all = H.weeks;
   const wTbl = `<h3>${t('phys.bfh.weeks')}</h3><table class="tbl"><thead><tr><th>${t('phys.bfh.weekOf')}</th><th>${t('phys.bfh.mean')}</th><th>${t('phys.bfh.vsPrev')}</th><th>${t('phys.bfh.n')}</th></tr></thead><tbody>${wks.map(w => { const i = all.indexOf(w), p = i > 0 ? all[i - 1] : null; return `<tr><td>${df(w.start, dm)}</td><td>${nf(w.mean, 1)} %</td><td>${p ? signed(w.mean - p.mean, 1) : '–'}</td><td>${w.n}</td></tr>`; }).join('')}</tbody></table>`;
   const src = Object.entries(H.counts).filter(([, n]) => n).map(([k, n]) => t('phys.bfh.src' + { renpho: 'R', manual: 'M', health: 'H' }[k], { n })).join(', ');
-  return card(t('phys.bfh.title'), `<p class="eyebrow">${t('phys.bfh.now')}</p><div class="kpi">${nf(L.trend, 1)}<small> %</small></div><p class="muted">${t('phys.bfh.last', { v: nf(L.bf, 1), d: df(L.d) })}</p>${tiles ? `<div class="bfh-ch">${tiles}</div>` : ''}${seg}${chart}<p class="muted xs">${t('phys.bfh.note')}</p>${rate || split ? `<p>${rate} ${t('phys.bfh.lowest', { v: nf(H.lowest.trend, 1), d: df(H.lowest.d) })}</p>` : ''}${split}${wTbl}<p class="muted xs">${t('phys.bfh.src', { n: H.pts.length, s: src })}${cal ? ' ' + t('phys.bfh.cal', { o: (cal.offset > 0 ? '+' : '−') + nf(Math.abs(cal.offset), 1) }) : ''}</p>`);
+  return card(t('phys.bfh.title'), `<p class="eyebrow">${t('phys.bfh.now')}</p><div class="kpi">${nf(L.trend, 1)}<small> %</small></div><p class="muted">${L.sd != null ? t('phys.bfh.lastCal', { v: nf(L.bf, 1), sd: nf(L.sd, 1), r: nf(L.raw, 1), d: df(L.d) }) : t('phys.bfh.last', { v: nf(L.bf, 1), d: df(L.d) })}</p>${tiles ? `<div class="bfh-ch">${tiles}</div>` : ''}${seg}${chart}${legend}<p class="muted xs">${t(corr ? 'phys.bfh.noteCal' : 'phys.bfh.note')}</p>${rate || split ? `<p>${rate} ${t('phys.bfh.lowest', { v: nf(H.lowest.trend, 1), d: df(H.lowest.d) })}</p>` : ''}${split}${wTbl}<p class="muted xs">${t('phys.bfh.src', { n: H.pts.length, s: src })}${cal ? ' ' + t('phys.bfh.calA', { d: df(cal.dxaDate) }) : ''}</p>`);
 }
 
 /* ---------- sheets ---------- */
@@ -744,7 +826,10 @@ function scanSheet(id) {
   const kgF = (k, lbl) => field(`${lbl} (${kgU()})`, `<input type="text" inputmode="decimal" name="${k}" value="${r1(kgShow(x[k]))}">`);
   sheet(`<h2>${t('phys.scanAdd')}</h2><div class="g2">${field(t('common.date'), `<input type="date" name="date" value="${x.date}">`)}${field(t('phys.scanMethod'), `<select name="method">${['dxa', 'bodpod', 'bia_pro', 'bia'].map(m => `<option value="${m}"${m === x.method ? ' selected' : ''}>${t('phys.m.' + m)}</option>`).join('')}</select>`)}${field(t('phys.fatPct'), `<input type="text" inputmode="decimal" name="bf" value="${x.bf ?? ''}">`)}${kgF('weight', t('today.weight'))}${kgF('lean', t('phys.lean').replace(' (kg)', ''))}${kgF('bmc', t('phys.bmc').replace(' (kg)', ''))}${kgF('alm', t('phys.alm').replace(' (kg)', ''))}${field(t('phys.vat'), `<input type="text" inputmode="decimal" name="vat" value="${x.vat ?? ''}">`)}</div><div class="row">${id ? `<button class="btn danger" data-del>${t('common.del')}</button>` : ''}<button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
     const f = d.querySelector('form');
-    d.querySelector('[data-save]').onclick = e => { e.preventDefault(); const o = { ...x, id: x.id || uid(), date: fv(f, 'date'), method: fv(f, 'method'), bf: fv(f, 'bf') == null ? null : +fv(f, 'bf'), vat: fv(f, 'vat') == null ? null : +fv(f, 'vat') }; for (const k of ['weight', 'lean', 'bmc', 'alm']) o[k] = fv(f, k) == null ? null : kgRead(fv(f, k)); upsert('scans', o); d.close(); render(); toast(t('common.saved')); };
+    d.querySelector('[data-save]').onclick = e => { e.preventDefault(); const o = { ...x, id: x.id || uid(), date: fv(f, 'date'), method: fv(f, 'method'), bf: fv(f, 'bf') == null ? null : +fv(f, 'bf'), vat: fv(f, 'vat') == null ? null : +fv(f, 'vat') }; for (const k of ['weight', 'lean', 'bmc', 'alm']) o[k] = fv(f, k) == null ? null : kgRead(fv(f, k)); upsert('scans', o); d.close(); render();
+      /* a new DEXA re-anchors the scale: say how far the previous estimate had drifted */
+      const cal = o.method === 'dxa' ? dxaCalibration(S.renpho?.rows || {}, S.scans) : null, D = cal?.drifts.find(x => x.date === o.date);
+      toast(D ? t('phys.rp.reanchored', { e: nf(D.est, 1), x: nf(D.dxa, 1), dd: signed(D.d, 1) }) : cal && cal.dxaDate === o.date ? t('phys.rp.anchored', { x: nf(o.bf, 1) }) : t('common.saved')); };
     d.querySelector('[data-del]')?.addEventListener('click', e => { e.preventDefault(); if (confirm(t('common.confirmDel'))) { remove('scans', id); d.close(); render(); } });
   });
 }

@@ -55,7 +55,7 @@ Forge is a static web app (no build step). Open `forge/` on GitHub Pages; everyt
 - **VO₂max**: FRIEND 2022 treadmill, RER ≥ 1.10, by decade (population data, so one percentile only). Cooper: (m − 504.9) / 44.73. Watch values flagged low confidence.
 - **All adults**: (1 − q) · Φ(z + 1.5) + q · p, range with (1.5q, Δ 1.0) and (0.5q, Δ 2.25). q per event in `EVENTS` (Forge estimates).
 - **Overall levels**: Peak, Balance and each domain score get a tier from the same ladder applied to score / 100 (`scoreTier`), with a progress bar and the points to the next tier. Scores are shown rounded down so the number, its tier and the gap agree.
-- **Scores**: event score = 100 × percentile against the chosen population (no decay since 16 Dec 2026: form replaces it); domain = mean of the best 3 movement families, taken on the z-scale (`zmean`: probit of each score, mean, back to a percentile), because percentiles are not evenly spaced; Leanness = 100 × (1 − NHANES body-fat percentile), secondary. Peak = z-scale mean of the best 2 performance domains; Balance = geometric mean of all performance domains logged (≥ 3, each floored at 1). Re-test flags: see *Measuring athleticism*.
+- **Scores**: event score = 100 × percentile against the chosen population (no decay since 16 Dec 2026: form replaces it); domain = mean of the best 3 movement families, taken on the z-scale (`zmean`: probit of each score, mean, back to a percentile), because percentiles are not evenly spaced; Leanness = 100 × (1 − NHANES body-fat percentile), secondary. Peak = z-scale mean of the best 2 performance domains (unweighted); Balance = weighted geometric mean of all performance domains logged (≥ 3, each floored at 1; weights in *Balance weighting* below), labelled provisional while fewer than 6 domains have results. Re-test flags: see *Measuring athleticism*.
 
 ## Refreshing the benchmark data (yearly is enough)
 
@@ -97,11 +97,45 @@ No direct connection: MyFitnessPal writes Dietary Energy and macros to Apple Hea
 - Import: Settings → Renpho smart scale → Choose Renpho CSV (the export of the Renpho Health app). Parser: comma, semicolon or tab separated, decimal commas, kg or lb (stone refused), dates `YYYY.MM.DD`, `YYYY-MM-DD` or day-first, `--` = empty. Earliest reading of a day wins; duplicates are counted. Height is derived from Renpho's BMI (median of √(weight/BMI)) and compared with Forge's profile height (warning from 1.5 cm).
 - Re-import: readings inside the file's date range replace the stored ones (deletions carry over), readings outside it are kept. Stored in `S.renpho.rows`, synced like the rest of the state.
 - Source rule, applied when reading (`mergeLogs`, nothing is overwritten in `S.logs`): body source `auto` = Renpho once a file is imported. Weight and body fat = Renpho reading of the day; else a value typed in Forge; Apple Health weight/body fat are ignored from the first Renpho day (kept before it). All other fields: typed in Forge, else Apple Health. Each day carries `_s` with the source of every field (shown as R / H / ✎ in Fuel → Daily log).
-- Engine use: weight (trend, adaptive maintenance) and the smart-scale body fat (median of the readings in the 7 days up to the latest one, used up to 30 days, SD 6). Renpho's BMR is shown next to Forge's resting metabolism but not used (it is Katch-McArdle on Renpho's own fat-free mass). Physique → Smart scale leads with Renpho's subcutaneous fat (with its share of total body fat when that share is constant); visceral fat is parsed but not shown. Total body fat stays the calculation input because DEXA, NHANES percentiles, FFM-based equations and energy availability all work on total fat. Other Renpho values are shown in Physique → Smart scale with the change against the reading closest to 4 weeks earlier, and a note when body fat moves in lockstep with weight (r > 0.9 over 90 days).
+- Engine use: weight (trend, adaptive maintenance) and the smart-scale body fat (median of the readings in the 7 days up to the latest one, used up to 30 days, SD 6; replaced by the DEXA-anchored estimate below once a DEXA with scale readings around it exists). Renpho's BMR is shown next to Forge's resting metabolism but not used (it is Katch-McArdle on Renpho's own fat-free mass). Physique → Smart scale leads with Renpho's subcutaneous fat (with its share of total body fat when that share is constant); visceral fat is parsed but not shown. Total body fat stays the calculation input because DEXA, NHANES percentiles, FFM-based equations and energy availability all work on total fat. Other Renpho values are shown in Physique → Smart scale with the change against the reading closest to 4 weeks earlier, and a note when body fat moves in lockstep with weight (r > 0.9 over 90 days).
 
-### Renpho calibration against a DEXA
+### DEXA-anchored body composition (since 18 Dec 2026)
 
-`dxaCalibration` (js/renpho.js): mean Renpho body fat of the readings within 7 days of the most recent DEXA that has such readings; offset = DEXA − Renpho. Forge adds the offset to the Renpho smart-scale item of the body-fat ensemble (SD 3.5 instead of 6.0 for 90 days after the scan, then widening linearly back to 6.0 at one year: a calibration fixes the scale's bias, not its scatter, and a 12-week validation found a foot-to-foot scale did not track real change) and shows the calibration in Physique → Smart scale. Pairs further apart are ignored, because scale weight and body water shift too much over a few weeks. Renpho's height setting should stay unchanged after a calibration.
+Why: bioimpedance scales overestimate body fat in muscular people. In one case behind this model, a foot-to-foot scale read about 5 points (about 5 kg of fat) above a DEXA taken the same morning, and its fat-free mass was about 3.6 kg below DEXA lean + bone mineral content. That gap understates resting metabolism by roughly 65–80 kcal/day through every FFM-based equation. A scale is precise from day to day but biased, so Forge keeps the scale for its trend and takes the level from the DEXA.
+
+All in `js/renpho.js` (`ANCHOR` constants). Raw stored readings are never modified: everything below is computed when read.
+
+- **Anchor** (`dxaAnchors`): one per DEXA scan that has scale readings within `ANCHOR.days` (7) of it.
+  - DEXA parts (`scanParts`): fat mass = scan mass × bf, where scan mass = (lean + BMC) / (1 − bf) when lean soft tissue is entered, else the weight typed with the scan. FFM = mass − fat mass.
+  - **Fat-mass bias** = mean scale fat mass of those readings − DEXA fat mass. Scale fat mass is Renpho's own fat-mass column, else weight × bf.
+  - **Mass offset** = DEXA mass − mean scale weight, clamped to ± 3 kg (clothes, food and the two machines). Without it, the anchor would put the DEXA fat mass on a heavier or lighter body and miss the DEXA FFM by that difference.
+  - **Fallback** when the readings carry no fat mass (body fat only): the old point offset (DEXA bf − mean scale bf), mode `pct`.
+- **Daily estimate** (`compAt`), from the medians of the 7 days of readings ending on the date:
+  - corrected fat mass = median fat mass − bias;
+  - mass = median weight + mass offset;
+  - bf = corrected fat mass / mass, **FFM = mass − corrected fat mass**, lean = FFM − BMC of the anchor scan.
+  - Near the anchor this reproduces the DEXA bf and FFM by construction (checked in the tests).
+- **Which anchor**:
+  - after the latest DEXA: that scan's bias (`post`);
+  - between two DEXAs: the bias interpolated linearly in time (`between`), so a re-anchor does not create a step in the history;
+  - before the first DEXA: backcast with the first scan's bias, labelled "estimated, pre-anchor" (`pre`).
+- **Uncertainty band** (`bandSd`): ± 1.0 point at the anchor (± 1.5 pre-anchor), widening by 0.1 point per month from the nearest anchor. It is treated as 1 SD and fed into the ensemble's `bfSd` and into FFM (± mass × sd / 100), so the maintenance and plan ranges widen with it.
+- **Re-anchoring** (`anchorDrift`): when a new DEXA is added, the estimate the previous anchors gave for that date (using only readings up to it) is compared with the scan. The drift (points and kg of fat) is shown in Physique → Smart scale and in the save toast, then the new scan becomes the anchor.
+- **Ensemble**: while an anchor applies, the Renpho item carries the calibrated estimate (SD = band), and the anchor scans themselves are kept out of the ensemble so the same DEXA is not counted twice. Other DEXAs, tape and the NHANES prior still count.
+- **Charts** (Physique → Body fat history): raw scale readings as small dots; the calibrated trend as a solid line, dashed before the first anchor; the band as a shaded area; DEXA scans as larger dots. The legend names all four.
+- Scale readings further than 7 days from a scan never form an anchor, because scale weight and body water shift too much over a few weeks. Renpho's height setting should stay unchanged after an anchor.
+
+### Fat-free mass as the calculation base
+
+The FFM from the anchored estimate replaces raw scale body fat and Renpho's fat-free mass wherever FFM feeds a calculation, through `model()` in `js/ui.js` (`bf`, `bfSd`, `ffm`, `fmKg`, `ffmInfo`):
+
+- the RMR ensemble (Tinsley, ten Haaf, Cunningham, Katch-McArdle; Mifflin has no FFM term) and so maintenance;
+- FFMI and normalised FFMI (mode recommendation);
+- protein targets and energy availability (per kg FFM);
+- the Forbes partition in adaptive maintenance (via fat mass);
+- Arena per-kg-lean ratios, where each result is divided by the lean mass on its own date (`lean.at(date)`), not today's.
+
+Where FFM is shown (Physique hero, FFMI, Today tile, lean card), it carries its source: DEXA (within 7 days of the scan), DEXA-calibrated estimate, or scale (no anchor). It also shows ± the band. Order of magnitude: moving FFM by 3.6 kg raises the trained RMR ensemble by about 60–65 kcal/day, of which 25 % is Mifflin with no FFM term, and the FFM-only equations by about 80–95. Tests: `node forge/test/renpho.test.mjs` (invented numbers only).
 
 ## Coach layer (since 10 Nov 2026)
 
@@ -151,5 +185,16 @@ Why: the Arena used to reward redundancy (three rowing distances counted as thre
 - **New tracked events** (`kind: 'track'`, no tier, never scored; personal best and gain against noise): 10 m and 30 m from a standing start (one run timed at both marks), 505 (each turn, best turn kept), trap-bar deadlift (e1RM), isometric mid-thigh pull (N), Yo-Yo IR1 (m; VO₂max estimate shown), drop jump RSI (height ÷ contact time, compared at the same drop height).
 - **Robustness screens** (`kind: 'robust'`, own card, never part of any score; `ROBUST` thresholds): Nordic hamstring force per leg (flag under 256 N, Opar 2015, or a gap ≥ 15 %, Bourne 2015), single-leg hop for distance (limb symmetry index < 90 %, Grindem 2016), weight-bearing lunge knee-to-wall (gap ≥ 2 cm, Forge's own cut-off), hip internal/external rotation (gap ≥ 10°, Forge's own cut-off).
 - **Quarterly battery** (`BATTERY`, `BATTERY_DAYS` = 91): vertical jump, broad jump, 10 / 30 m, 505, trap bar or mid-thigh pull, pull-ups, 2 km row in one sheet with shared conditions. Records carry the same `bat` id and `cond` (copied to the top-level fields so confidence reads them). The card shows the next due date, the latest battery against the previous one (gain chips coloured by verdict), the trend of the last four and a how-to. The coach raises `batteryDue` when one is due and records exist.
-- **Lean mass** (`dexaLean`, `perLean`): from the latest DEXA scan (lean soft tissue, or weight × (1 − bf) − BMC): Sayers jump power, Wattbike 6 s, squat / deadlift / bench / trap bar e1RM and mid-thigh pull per kg lean, beside per kg body. A separate card; never enters Peak or Balance, so physique and performance stay apart.
+- **Lean mass** (`dexaLean`, `perLean`): the DEXA-anchored lean mass on the date of each result when an anchor exists (see *Fat-free mass as the calculation base*), else the latest DEXA scan (lean soft tissue, or weight × (1 − bf) − BMC): Sayers jump power, Wattbike 6 s, squat / deadlift / bench / trap bar e1RM and mid-thigh pull per kg lean, beside per kg body. A separate card; never enters Peak or Balance, so physique and performance stay apart.
 
+## Balance weighting (since 18 Dec 2026)
+
+- The six domains and the tier ladder are unchanged. Balance is the weighted geometric mean `exp(Σ wᵢ ln sᵢ / Σ wᵢ)` over the domains logged (≥ 3, each floored at 1), with `BALANCE_W` in `js/data.js`:
+  - strength, speed, explosive, aerobic: weight 1;
+  - power endurance: weight 0.5. It is equipment-bound (bike, rower, ski erg) and overlaps explosive and speed: a good sprinter scores well on the Wattbike 6 s and the 500 m row without training them;
+  - upper-body endurance: weight 0.5. It is a narrow slice of strength endurance (pull-ups, push-ups, dips).
+- A half-weight domain moves Balance about half as much as a full-weight one, so a weak power or upper-body score still costs points but no longer counts as much as a weak strength or aerobic score.
+- Peak stays the z-scale mean of the top 2 domains, unweighted: it describes the best qualities, whatever they are.
+- While fewer than 6 domains have results, Balance is labelled "provisional — X of 6 domains tested" (`arena().provisional`, `nDom`), because a geometric mean over three domains says less about balance than one over six.
+- The limiter tip names the domain whose next tier lifts the weighted Balance most (`balanceOf`), so a half-weight domain is named only when its lift still wins.
+- Checks: `node forge/test/arena.test.mjs`.

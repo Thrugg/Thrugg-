@@ -271,6 +271,11 @@ export const EVENTS = {
    so that domain keeps the best result; the others average the best event of up to three movement families. */
 export const DOMAINS = ['strength', 'explosive', 'speed', 'power', 'aerobic', 'upper'];
 export const DOMAIN_AGG = { aerobic: 'max' };
+/* Weight of each domain in Balance (weighted geometric mean). Strength, speed, explosive power and aerobic capacity are
+   the four broad physical qualities and count fully. Power endurance counts half: its tests are bound to machines
+   (rower, bike, ski) and overlap explosive power and speed. Upper-body endurance counts half: max reps of pull-ups and
+   push-ups are a narrow slice of strength endurance. Peak (best two domains) is not weighted. */
+export const BALANCE_W = { strength: 1, speed: 1, explosive: 1, aerobic: 1, power: 0.5, upper: 0.5 };
 /* Current form: results from the last FORM_DAYS count as form. Speed, power and explosive qualities fade fastest
    after a break, so their records are flagged for a re-test after 6 months; strength, upper-body endurance and
    aerobic records after 12 months. Nothing is decayed: lifetime best and form are shown side by side. */

@@ -51,15 +51,18 @@ export function dexaLean(scans, td = C.today()) {
   const lean = +s.lean > 0 ? +s.lean : +s.weight * (1 - s.bf / 100) - (+s.bmc || 0);
   return { lean, date: s.date, ago: C.dayNum(td) - C.dayNum(s.date), estimated: !(+s.lean > 0), scan: s };
 }
-/* Performance per kg of lean mass, from the best result of each event that has a mass-dependent figure. */
+/* Performance per kg of lean mass, from the best result of each event that has a mass-dependent figure.
+   `lean` is { lean, date } (a DEXA scan) and may carry `at(date)`: the lean mass estimated on another date (the
+   DEXA-calibrated scale estimate), so each result is divided by the lean mass of its own day when there is one. */
 export function perLean(prs, who, lean) {
   if (!lean) return [];
   const rows = [], A = C.arena(prs, who, null), bestTrack = id => C.trackBest(prs, id);
+  const push = (r, value, bw) => { const L = (lean.at && lean.at(r.date)) || lean; rows.push({ ...r, v: value / L.lean, vBw: value / bw, leanKg: L.lean, leanDate: L.date }); };
   const jump = A.best.vjump;
-  if (jump) { const bw = +jump.pr.bw || who.kg, w = C.sayers(jump.r.value, bw); if (w > 0) rows.push({ id: 'vjump', k: 'power', v: w / lean.lean, vBw: w / bw, unit: 'W/kg', date: jump.pr.date }); }
-  if (A.best.wb6) { const b = A.best.wb6, bw = +b.pr.bw || who.kg; rows.push({ id: 'wb6', k: 'power', v: b.r.value / lean.lean, vBw: b.r.value / bw, unit: 'W/kg', date: b.pr.date }); }
-  for (const id of ['squat', 'deadlift', 'bench']) if (A.best[id]) { const b = A.best[id], bw = +b.pr.bw || who.kg; rows.push({ id, k: 'strength', v: b.r.value / lean.lean, vBw: b.r.value / bw, unit: '×', date: b.pr.date }); }
-  const tb = bestTrack('trapbar'); if (tb) { const bw = +tb.pr.bw || who.kg; rows.push({ id: 'trapbar', k: 'strength', v: tb.value / lean.lean, vBw: tb.value / bw, unit: '×', date: tb.pr.date }); }
-  const im = bestTrack('imtp'); if (im) { const bw = +im.pr.bw || who.kg; rows.push({ id: 'imtp', k: 'strength', v: im.value / lean.lean, vBw: im.value / bw, unit: 'N/kg', date: im.pr.date }); }
-  return rows.map(r => ({ ...r, gap: Math.abs(C.dayNum(r.date) - C.dayNum(lean.date)) }));
+  if (jump) { const bw = +jump.pr.bw || who.kg, w = C.sayers(jump.r.value, bw); if (w > 0) push({ id: 'vjump', k: 'power', unit: 'W/kg', date: jump.pr.date }, w, bw); }
+  if (A.best.wb6) { const b = A.best.wb6, bw = +b.pr.bw || who.kg; push({ id: 'wb6', k: 'power', unit: 'W/kg', date: b.pr.date }, b.r.value, bw); }
+  for (const id of ['squat', 'deadlift', 'bench']) if (A.best[id]) { const b = A.best[id], bw = +b.pr.bw || who.kg; push({ id, k: 'strength', unit: '×', date: b.pr.date }, b.r.value, bw); }
+  const tb = bestTrack('trapbar'); if (tb) { const bw = +tb.pr.bw || who.kg; push({ id: 'trapbar', k: 'strength', unit: '×', date: tb.pr.date }, tb.value, bw); }
+  const im = bestTrack('imtp'); if (im) { const bw = +im.pr.bw || who.kg; push({ id: 'imtp', k: 'strength', unit: 'N/kg', date: im.pr.date }, im.value, bw); }
+  return rows.map(r => ({ ...r, gap: Math.abs(C.dayNum(r.date) - C.dayNum(r.leanDate)) }));
 }

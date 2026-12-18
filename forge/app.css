@@ -294,3 +294,9 @@ details.cond{margin:6px 0 8px}
 .card.hero .seg button.on,.card.hero .seg label input:checked+span{color:#120d0a}
 /* Radar: a domain with no result in the form window shows its best ever, dimmed. */
 .radar .rv.alt{opacity:.55;font-style:italic}
+/* Balance while not every domain has a result */
+.score .prov{margin:6px 0 2px;color:var(--warn);font-size:12.5px;font-weight:650}
+/* Body-fat history with a DEXA anchor: raw scale readings, corrected trend (dashed before the first scan), band, DEXA */
+.chart .trend.pre{stroke:var(--ember2);opacity:.75}.chart circle.dxa{fill:var(--steel);stroke:var(--bg);stroke-width:2}
+.legend.flow i.lpre{background:repeating-linear-gradient(90deg,var(--ember2) 0 5px,transparent 5px 8px)}.legend.flow i.lband{height:9px;background:color-mix(in srgb,var(--ember) 22%,transparent)}.legend.flow i.ldxa{width:9px;height:9px;border-radius:50%;background:var(--steel)}
+.kv.ffm b{white-space:nowrap}

@@ -171,28 +171,109 @@ export function renphoStats(rows) {
   };
 }
 
-/* Personal correction from a DEXA: Renpho readings within `maxDays` of a DEXA scan (mean of them) against the scan.
-   Uses the most recent DEXA that has such readings. Readings further apart are not used: weight and water shift
-   too much over a few weeks. */
-export function dxaCalibration(rows, scans, maxDays = 7, asOf = null) {
-  const dxas = (scans || []).filter(s => s.method === 'dxa' && s.bf > 0 && s.date).sort((a, b) => a.date < b.date ? 1 : -1);
-  for (const s of dxas) {
+/* ---------- DEXA-anchored body composition ----------
+   A bioimpedance scale reads body fat with a personal bias (in muscular people it typically reads 4–6 points high)
+   but follows changes reasonably well. A DEXA scan fixes the bias; the scale then carries the estimate forward.
+
+   Anchor (one per DEXA scan with scale readings within `ANCHOR.days`):
+   - DEXA fat mass = scan mass × scan bf %, where scan mass = (lean + BMC) ÷ (1 − bf) when lean is entered (the
+     scan's own total), else the weight typed with the scan.
+   - bias (kg) = mean scale fat mass of the nearby readings − DEXA fat mass. Scale fat mass is the CSV column, or
+     weight × bf % when the column is absent.
+   - massOff (kg) = DEXA mass − mean scale weight (clothes, food, the two machines): kept so the estimate reproduces
+     the scan's own fat-free mass at the anchor. Limited to ±3 kg.
+   - Fallback when the readings carry no fat mass (body fat only, no weight): the old point offset, scan bf − mean bf.
+   Daily estimate at date d, from the medians of the scale readings of the 7 days ending on d:
+     corrected fat mass = median fat mass − bias, mass = median weight + massOff,
+     bf % = corrected fat mass ÷ mass, fat-free mass = mass − corrected fat mass, lean = fat-free mass − BMC.
+   Between two anchors the bias moves linearly from one to the next; before the first anchor it is backcast
+   ("estimated, pre-anchor"). Raw readings are never changed: everything is computed when read.
+   Uncertainty (1 SD, body-fat points): ±1.0 at an anchor, +0.1 per month away from the nearest anchor; pre-anchor
+   estimates start at ±1.5. */
+export const ANCHOR = { days: 7, win: 7, sd0: 1.0, preSd0: 1.5, perMonth: 0.1, massMax: 3 };
+const MONTH = 30.44;
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const median = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
+/* Fat mass of one scale reading: the CSV column, else weight × bf %. */
+export const readingFm = r => r?.fm > 0 ? +r.fm : (r?.w > 0 && r?.bf > 0 ? r.w * r.bf / 100 : null);
+/* The parts of a DEXA scan in kg. */
+export function scanParts(s) {
+  if (!(s?.bf > 0)) return null;
+  const ffm0 = s.lean > 0 ? +s.lean + (+s.bmc || 0) : null;
+  const mass = ffm0 ? ffm0 / (1 - s.bf / 100) : (s.weight > 0 ? +s.weight : null);
+  const fm = mass ? mass * s.bf / 100 : null;
+  return { date: s.date, bf: +s.bf, mass, fm, ffm: mass ? mass - fm : null, lean: s.lean > 0 ? +s.lean : null, bmc: s.bmc > 0 ? +s.bmc : null, scan: s };
+}
+/* Uncertainty of the estimate `days` away from an anchor (pre: backcast before the first one). */
+export const bandSd = (days, pre = false) => (pre ? ANCHOR.preSd0 : ANCHOR.sd0) + ANCHOR.perMonth * Math.max(0, Math.abs(days)) / MONTH;
+/* Every usable DEXA anchor, oldest first. */
+export function dxaAnchors(rows, scans, maxDays = ANCHOR.days) {
+  const out = [];
+  for (const s of (scans || []).filter(x => x.method === 'dxa' && x.bf > 0 && x.date).sort((a, b) => a.date < b.date ? -1 : 1)) {
     const near = Object.entries(rows || {}).filter(([d, r]) => r.bf > 0 && Math.abs(dn(d) - dn(s.date)) <= maxDays);
     if (!near.length) continue;
-    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-    const rb = mean(near.map(([, r]) => r.bf)), ffm = near.filter(([, r]) => r.ffm > 0);
-    const dxaFfm = s.lean > 0 ? s.lean + (s.bmc || 0) : (s.weight > 0 ? s.weight * (1 - s.bf / 100) : null);
-    // The correction fixes the scale's bias, not its scatter, and it ages as the body changes: full trust (±3.5 points)
-    // for 90 days after the scan, then widening back to an uncalibrated scale (±6) at one year.
-    const lastDay = Object.keys(rows).sort().pop(), age = Math.max(0, dn(asOf || lastDay) - dn(s.date));
-    const sd = age <= 90 ? 3.5 : age >= 365 ? 6 : 3.5 + (age - 90) / 275 * 2.5;
-    return { offset: s.bf - rb, dxaDate: s.date, dxaBf: s.bf, renphoBf: rb, n: near.length, ageDays: age, sd, ffmGap: ffm.length && dxaFfm ? mean(ffm.map(([, r]) => r.ffm)) - dxaFfm : null };
+    const P = scanParts(s), R = near.map(([, r]) => r);
+    const fms = R.map(readingFm).filter(x => x != null), ws = R.filter(r => r.w > 0).map(r => +r.w), ffms = R.filter(r => r.ffm > 0).map(r => +r.ffm);
+    const rFm = fms.length ? mean(fms) : null, rW = ws.length ? mean(ws) : null;
+    const mode = rFm != null && P.fm != null ? 'fm' : 'pct';
+    const massOff = P.mass && rW ? Math.max(-ANCHOR.massMax, Math.min(ANCHOR.massMax, P.mass - rW)) : 0;
+    out.push({ date: s.date, dxa: P, n: near.length, mode, bias: mode === 'fm' ? rFm - P.fm : null, offset: P.bf - mean(R.map(r => +r.bf)),
+      massOff, renphoBf: mean(R.map(r => +r.bf)), renphoFm: rFm, renphoW: rW, renphoFfm: ffms.length ? mean(ffms) : null,
+      ffmGap: ffms.length && P.ffm ? mean(ffms) - P.ffm : null });
   }
-  return null;
+  return out;
+}
+/* The scale medians of the `win` days ending on `date`. */
+function windowAt(rows, date, win = ANCHOR.win) {
+  const x = dn(date), R = Object.entries(rows || {}).filter(([d, r]) => r.bf > 0 && dn(d) <= x && dn(d) > x - win).map(([, r]) => r);
+  if (!R.length) return null;
+  const fms = R.map(readingFm).filter(v => v != null), ws = R.filter(r => r.w > 0).map(r => +r.w), ffms = R.filter(r => r.ffm > 0).map(r => +r.ffm);
+  return { n: R.length, bf: median(R.map(r => +r.bf)), fm: fms.length ? median(fms) : null, w: ws.length ? median(ws) : null, ffm: ffms.length ? median(ffms) : null };
+}
+/* Corrected composition at `date` from the anchors (all of them, or only those on or before `upTo`). */
+export function compAt(rows, anchors, date, { upTo = null } = {}) {
+  const A0 = (anchors || []).filter(a => !upTo || a.date <= upTo); if (!A0.length) return null;
+  const m = windowAt(rows, date); if (!m) return null;
+  const x = dn(date), before = A0.filter(a => dn(a.date) <= x), after = A0.filter(a => dn(a.date) > x);
+  const A = before[before.length - 1] || null, B = after[0] || null;
+  const phase = A && B ? 'between' : A ? 'post' : 'pre';
+  const f = A && B ? (x - dn(A.date)) / (dn(B.date) - dn(A.date)) : null, lerp = (a, b) => a + (b - a) * f;
+  const pick = k => A && B ? (A[k] != null && B[k] != null ? lerp(A[k], B[k]) : null) : (A || B)[k];
+  const near = !A ? B : !B ? A : (x - dn(A.date) <= dn(B.date) - x ? A : B);
+  const days = Math.abs(x - dn(near.date)), sd = bandSd(days, phase === 'pre');
+  const bias = pick('bias'), massOff = pick('massOff') || 0, bmc = near.dxa.bmc ?? (A || B).dxa.bmc;
+  let bf, fm, mass = m.w != null ? m.w + massOff : null, mode;
+  if (bias != null && m.fm != null && mass) { mode = 'fm'; fm = m.fm - bias; bf = 100 * fm / mass; }
+  else { mode = 'pct'; bf = m.bf + pick('offset'); fm = mass ? mass * bf / 100 : null; }
+  const ffm = mass && fm != null ? mass - fm : null;
+  return { date, phase, mode, bf, fm, mass, w: m.w, ffm, lean: ffm != null && bmc ? ffm - bmc : null, bmc, sd, lo: bf - sd, hi: bf + sd,
+    ffmSd: mass ? mass * sd / 100 : null, n: m.n, days, anchor: near.date, raw: { bf: m.bf, fm: m.fm, ffm: m.ffm } };
+}
+/* What the previous anchors predicted on the day of each later DEXA, against what the scan measured. */
+export function anchorDrift(rows, anchors) {
+  return (anchors || []).slice(1).map((a, i) => {
+    const prevDate = anchors[i].date, est = compAt(rows, anchors.slice(0, i + 1), a.date);
+    if (!est) return null;
+    return { date: a.date, prev: prevDate, est: est.bf, estSd: est.sd, dxa: a.dxa.bf, d: a.dxa.bf - est.bf, dFm: est.fm != null && a.dxa.fm != null ? a.dxa.fm - est.fm : null, within: Math.abs(a.dxa.bf - est.bf) <= est.sd };
+  }).filter(Boolean);
+}
+/* Summary of the calibration in force, used by the screens. Older fields kept: offset (points), dxaDate, dxaBf,
+   renphoBf, n, ageDays, sd, ffmGap. */
+export function dxaCalibration(rows, scans, maxDays = ANCHOR.days, asOf = null) {
+  const anchors = dxaAnchors(rows, scans, maxDays); if (!anchors.length) return null;
+  const a = anchors[anchors.length - 1], lastDay = Object.keys(rows || {}).sort().pop();
+  const age = Math.max(0, dn(asOf || lastDay || a.date) - dn(a.date)), drift = anchorDrift(rows, anchors);
+  return { ...a, anchors, offset: a.offset, dxaDate: a.date, dxaBf: a.dxa.bf, dxaFm: a.dxa.fm, dxaFfm: a.dxa.ffm, ageDays: age, sd: bandSd(age), drift: drift[drift.length - 1] || null, drifts: drift };
+}
+/* Corrected series for every scale reading (rolling 7-day medians), oldest first: the backcast and the forecast. */
+export function compSeries(rows, anchors) {
+  if (!anchors?.length) return [];
+  return Object.keys(rows || {}).filter(d => rows[d].bf > 0).sort().map(d => compAt(rows, anchors, d)).filter(Boolean);
 }
 
-/* Body-fat history from the merged daily view: one reading a day (scale, typed or Apple Health), the scale's
-   readings shifted by the DEXA correction when there is one. A scale reading swings one to two points with water
+/* Body-fat history from the merged daily view: one reading a day (scale, typed or Apple Health). The scale's
+   readings are replaced by the DEXA-anchored estimate when `opts.corr` (a Map date → compAt result) has one, else
+   shifted by `opts.offset`; the raw reading is kept on each point (`raw`), with the band (`sd`) and the `phase`. A scale reading swings one to two points with water
    from one day to the next, so the trend is smoothed exponentially (per day, so gaps count). With weight on the same
    days, the same smoothing on weight splits a change into fat mass and lean mass. */
 export function bfHistory(L, opts = {}) {
@@ -202,13 +283,13 @@ export function bfHistory(L, opts = {}) {
   let tr = null, wt = null, px = null, pwx = null;
   const counts = { renpho: 0, manual: 0, health: 0 };
   const pts = days.map(d => {
-    const r = L[d], src = r._s?.bf || 'health', bf = r.bf + (src === 'renpho' ? off : 0), x = dn(d);
+    const r = L[d], src = r._s?.bf || 'health', c = src === 'renpho' ? opts.corr?.get(d) : null, bf = c ? c.bf : r.bf + (src === 'renpho' ? off : 0), x = dn(d);
     counts[src] = (counts[src] || 0) + 1;
     tr = tr == null ? bf : tr + (1 - (1 - alpha) ** Math.min(60, x - px)) * (bf - tr); px = x;
     const w = r.w > 0 ? r.w : null;
     if (w) { wt = wt == null ? w : wt + (1 - (1 - alpha) ** Math.min(60, x - pwx)) * (w - wt); pwx = x; }
     const fm = wt != null ? wt * tr / 100 : null;
-    return { d, x, bf, src, trend: tr, w, wTrend: wt, fm, lean: fm != null ? wt - fm : null };
+    return { d, x, bf, raw: r.bf, src, trend: tr, w, wTrend: wt, fm, lean: fm != null ? wt - fm : null, sd: c ? c.sd : null, phase: c ? c.phase : null };
   });
   const last = pts[pts.length - 1];
   const change = n => {
