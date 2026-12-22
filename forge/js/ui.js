@@ -12,7 +12,7 @@ import { parseShortcut, readHealthFile, summarise } from './health.js';
 import { analyse, editor, measure } from './photo.js';
 import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration, bfHistory, compAt, compSeries, scanCheck, tapeCheck, ANCHOR } from './renpho.js';
 import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS, signals } from './coach.js';
-export const VERSION = '2026.12.22';
+export const VERSION = '2026.12.22b';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -465,7 +465,7 @@ function poseSvg(kind) {
 }
 
 /* ---------- ARENA ---------- */
-const EVENT_GROUPS = { strength: ['bench', 'squat', 'deadlift', 'ohp', 'grip', 'trapbar', 'imtp'], explosive: ['vjump', 'sljump', 'rsi', 'wb6', 'mbthrow'], speed: ['sprint10', 'sprint30', 'fly10', 'sprint60', 'sprint100', 'sprint200', 'sprint400', 'curve', 'cod505'], power: ['row100', 'row200', 'row250', 'row500', 'row1min', 'bike1000', 'ski500', 'row2k', 'yoyo'], aerobic: ['vo2', 'run5k', 'run10k', 'run21k', 'run42k'], upper: ['pullups', 'pushups'] };
+const EVENT_GROUPS = { strength: ['bench', 'squat', 'deadlift', 'ohp', 'grip', 'trapbar', 'imtp'], explosive: ['vjump', 'sljump', 'rsi', 'wb6', 'ab6', 'mbthrow'], speed: ['sprint10', 'sprint30', 'fly10', 'sprint60', 'sprint100', 'sprint200', 'sprint400', 'curve', 'cod505'], power: ['row100', 'row200', 'row250', 'row500', 'row1min', 'bike1000', 'ski500', 'row2k', 'yoyo'], aerobic: ['vo2', 'run5k', 'run10k', 'run21k', 'run42k'], upper: ['pullups', 'pushups'] };
 const ROBUST_IDS = ['nordic', 'hop', 'ankle', 'hip'];
 /* Wattbike: ranked as a 1,000 m-equivalent time internally, always shown as the watts held for that time. */
 const bikeW = sec => Math.round(0.35 / (sec / 1000) ** 3);
@@ -476,7 +476,7 @@ const fmtVal = (id, v) => {
   if (v == null || !isFinite(v)) return '–';
   const k = EVENTS[id].kind;
   if (id === 'curve') return `${nf(spdShow(v), 1)} ${spdU()}`;
-  if (id === 'wb6') return `${nf(v)} W`;
+  if (EVENTS[id].kind === 'wbpeak') return `${nf(v)} W`;
   if (id === 'mbthrow') return `${nf(v, 2)} m`;
   if (id === 'yoyo') return `${nf(v)} m`;
   if (id === 'imtp' || id === 'nordic') return `${nf(v)} N`;
@@ -504,7 +504,7 @@ const fmtGain = (id, d) => {
   if (id === 'rsi') return `${s}${nf(a, 2)}`;
   if (id === 'mbthrow') return `${s}${nf(a, 2)} m`;
   if (k === 'vo2') return `${s}${nf(a, 1)}`;
-  return `${s}${nf(a)} ${{ wb6: 'W', imtp: 'N', nordic: 'N', yoyo: 'm', row1min: 'm', hop: '%', hip: '°' }[id] || ''}`.trim();
+  return `${s}${nf(a)} ${{ wb6: 'W', ab6: 'W', imtp: 'N', nordic: 'N', yoyo: 'm', row1min: 'm', hop: '%', hip: '°' }[id] || ''}`.trim();
 };
 /* one side of a bilateral screen, in its raw unit (the hop summary is a %, its sides are distances) */
 const sideVal = (id, v) => id === 'hop' ? `${nf(cmShow(v), cmU() === 'cm' ? 0 : 1)} ${cmU()}` : fmtVal(id, v);
@@ -531,7 +531,7 @@ function rankedRow(id, M, A, cnt) {
   const lvlTxt = r.nextLevel && r.nextLevel.kmh != null ? (r.tier >= 7 || Math.abs(r.nextLevel.kmh - r.next) > 0.05 ? t('arena.next', { gap: `+${nf(Math.max(0.1, spdShow(r.nextLevel.kmh - r.value)), 1)} ${spdU()}`, tier: 'FFA ' + r.nextLevel.name }) + '. ' : '') : r.nextLevel && (r.tier >= 7 || Math.abs(r.nextLevel.time - r.next) > 0.005) ? t('arena.next', { gap: `−${(r.value - r.nextLevel.time).toFixed(2)} s`, tier: 'FFA ' + r.nextLevel.name }) + '. ' : '';
   const nextTxt = lvlTxt + (r.tier < 7 ? t('arena.next', { gap: gapTxt(id, r), tier: tierName(r.tier + 1)[0] }) : t('arena.top'));
   const ev = EVENTS[id];
-  const desc = r.wbEq ? t('arena.wb6Rank', { wkg: nf(r.value / (+b.pr.bw || M.who.kg), 1), t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) })
+  const desc = r.wbEq ? t(id === 'ab6' ? 'arena.ab6Rank' : 'arena.wb6Rank', { leg: nf(r.wbEq.legW), wkg: nf(r.value / (+b.pr.bw || M.who.kg), 1), t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) })
     : ev.kind === 'fly' ? t('arena.flyRank', { ms: nf(r.ms, 2), t: nf(r.eq60, 2), l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow') })
     : r.eq60 != null ? t('arena.curveRank', { t: nf(r.eq60, 2), l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow'), ms: nf(r.value / 3.6, 2) })
     : r.open != null ? t(r.factor < 0.9995 ? 'arena.ffaAge' : 'arena.ffa', { l: r.level ? 'FFA ' + r.level : t('arena.ffaBelow'), o: fmtTime(r.open), k: nf(r.factor, 4), pts: nf(r.points) })
@@ -885,7 +885,7 @@ function prBody(id) {
   if (k === 'grip') return `${field(`${t('arena.gripKg')} (${kgU()})`, `<input type="text" inputmode="decimal" name="kg" required>`)}<p class="xs muted">${t('arena.how.grip')}</p>`;
   if (k === 'jump') return `${field(`${t('arena.cm')} (${cmU()})`, `<input type="text" inputmode="decimal" name="cm" required>`)}${field(t('arena.jumpMethod'), `<select name="method"><option value="">${t('arena.choose')}</option>${['mat', 'plate', 'app', 'reach'].map(x => `<option value="${x}">${t('arena.jm.' + x)}</option>`).join('')}</select>`)}<p class="xs muted">${t('arena.jumpHow')}</p>`;
   if (k === 'ljump') return `${field(`${t('arena.dist')} (${cmU()})`, `<input type="text" inputmode="decimal" name="cm" required>`)}<p class="xs muted">${t('arena.how.sljump')}</p>`;
-  if (id === 'wb6') return `<div class="g2">${field(t('arena.peakW'), `<input type="number" inputmode="numeric" name="watts" min="100" max="2700" required>`)}${bwF()}</div><p class="xs muted">${t('arena.how.wb6')}</p>`;
+  if (k === 'wbpeak') return `<div class="g2">${field(t('arena.peakW'), `<input type="number" inputmode="numeric" name="watts" min="100" max="${Math.round(2700 * (EVENTS[id].leg || 1))}" required>`)}${bwF()}</div><p class="xs muted">${t('arena.how.' + id)}</p>`;
   if (id === 'curve') return `${field(`${t('arena.peakSpd')} (${spdU()})`, `<input type="text" inputmode="decimal" name="kmh" placeholder="${imp() ? '19.5' : '31.5'}" required>`)}<p class="xs muted">${t('arena.how.curve')}</p>`;
   if (id === 'mbthrow') return `<div class="g2">${field(t('arena.distM'), `<input type="text" inputmode="decimal" name="meters" placeholder="4.80" required>`)}${field(t('arena.ball'), `<select name="ball">${[2, 3, 4, 5].map(x => `<option value="${x}"${x === (model().who.sex === 'm' ? 4 : 3) ? ' selected' : ''}>${x} kg</option>`).join('')}</select>`)}</div><p class="xs muted">${t('arena.how.mbthrow')}</p>`;
   if (k === 'reps') return `<div class="g2">${field(t('arena.repsMax'), `<input type="number" inputmode="numeric" name="reps" min="1" required>`)}${bwF()}</div><p class="xs muted">${t('arena.repsHow.' + id)}</p>`;
@@ -910,7 +910,7 @@ function readPr(f, id, p = '') {
   else if (k === 'row' || k === 'row2k' || k === 'erg' || k === 'race') pr.time = parseTime(g('time'));
   else if (k === 'jump') Object.assign(pr, { cm: cmIn('cm'), method: g('method') });
   else if (k === 'ljump') pr.cm = cmIn('cm');
-  else if (id === 'wb6') Object.assign(pr, { watts: +g('watts'), bw: kgIn('bw') });
+  else if (EVENTS[id].kind === 'wbpeak') Object.assign(pr, { watts: +g('watts'), bw: kgIn('bw') });
   else if (id === 'curve') pr.kmh = spdRead(g('kmh'));
   else if (id === 'mbthrow') Object.assign(pr, { meters: decN(g('meters')), ball: +g('ball') });
   else if (id === 'yoyo') pr.meters = decN(g('meters'));
@@ -992,7 +992,7 @@ function historyList(id, who, best) {
   if (!prs.length) return `<p class="muted">${t('arena.none')}</p>`;
   return `<ul class="hist">${prs.map(p => {
     const r = EVENTS[id].kind === 'track' || EVENTS[id].kind === 'robust' ? { value: C.prValue(p).value } : C.evaluatePR(p, who), ch = changeNow(id, p, who), cf = C.prConf(p);
-    const extra = EVENTS[id].kind === 'robust' ? robustTxt(id, p) : id === 'wb6' ? `${nf(r.value / (+p.bw || who.kg), 1)} W/kg${r.wbEq ? ' · ' + t('arena.wb6Eq', { t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) }) : ''}` : id === 'curve' ? `${nf(r.value / 3.6, 2)} m/s${r.eq60 ? ' · ' + t('arena.curveEq60', { t: nf(r.eq60, 2) }) : ''}` : id === 'mbthrow' ? t('arena.ballN', { kg: nf(+p.ball || 0) }) : id === 'rsi' ? t('arena.rsiAt', { h: nf(+p.drop || 30) }) : r.note ? `${p.machine === 'wattbike' ? `${t('arena.wbDid', { w: nf(p.watts), t: fmtTime(p.dur) })} · ` : ''}${t('arena.note.' + r.note, { t: fmtTime(r.value), w: fmtVal(id, r.value) })}` : r.est ? t('arena.note.est') : '';
+    const extra = EVENTS[id].kind === 'robust' ? robustTxt(id, p) : EVENTS[id].kind === 'wbpeak' ? `${nf(r.value / (+p.bw || who.kg), 1)} W/kg${r.wbEq ? ' · ' + t('arena.wb6Eq', { t: fmtTime(r.wbEq.time), w: nf(Math.round(r.wbEq.watts1k)) }) : ''}` : id === 'curve' ? `${nf(r.value / 3.6, 2)} m/s${r.eq60 ? ' · ' + t('arena.curveEq60', { t: nf(r.eq60, 2) }) : ''}` : id === 'mbthrow' ? t('arena.ballN', { kg: nf(+p.ball || 0) }) : id === 'rsi' ? t('arena.rsiAt', { h: nf(+p.drop || 30) }) : r.note ? `${p.machine === 'wattbike' ? `${t('arena.wbDid', { w: nf(p.watts), t: fmtTime(p.dur) })} · ` : ''}${t('arena.note.' + r.note, { t: fmtTime(r.value), w: fmtVal(id, r.value) })}` : r.est ? t('arena.note.est') : '';
     return `<li><span>${df(p.date)}${p.bat ? ` <span class="schip s-bat">${t('arena.batK')}</span>` : ''}</span><b>${r.value ? fmtVal(id, r.value) : '–'}</b>${r.rankable ? tierBadge(r.tier) : ''}${r.level ? `<span class="lvl">FFA ${r.level}</span>` : ''}${best && p.id === best.id ? `<span class="chip ok">${t('arena.best')}</span>` : ''}${confBadge(cf)}${ch ? verdictChip(id, ch) : ''}${extra ? `<small>${extra}</small>` : ''}<button class="lnk danger x" data-delpr="${p.id}" aria-label="${t('common.del')}">×</button></li>`;
   }).join('')}</ul>`;
 }
@@ -1020,9 +1020,9 @@ function eventSheet(id) {
   if (EVENTS[id].kind === 'track' || EVENTS[id].kind === 'robust') return trackSheet(id);
   const M = model(), who = M.who, an = C.anchorsFor(id, { sex: who.sex, bw: who.kg, age: C.ageOn(who, C.today()) }), ev = EVENTS[id], src = SOURCES[ev.src];
   const rows = TIERS.map((_, i) => { const v = i === 0 ? null : an.dec(C.valueAtP(TIER_P[i - 1], an.A)); return `<tr><td>${tierBadge(i)}</td><td>${v == null ? '–' : (id === 'bike1000' ? `≥ ${fmtVal(id, v)}<br><small class="muted">${t('arena.wbFor', { t: fmtTime(v) })}</small>` : (an.lowerBetter ? '≤ ' : '≥ ') + fmtVal(id, v))}</td><td class="muted">${t(['sprint', 'curve', 'fly'].includes(ev.kind) ? 'tier.ffa' : 'tier.band')[i]}</td></tr>`; }).reverse().join('');
-  const tipKey = { wbpeak: 'wb6', curve: 'curve', fly: 'sprint', lift: 'lift', sprint: 'sprint', vo2: 'vo2', race: 'vo2', jump: 'jump', ljump: 'ljump', reps: 'reps', erg: 'erg', grip: 'grip', row2k: 'row' }[ev.kind] || 'row', tipK = id === 'bike1000' ? 'wattbike' : tipKey;
+  const tipKey = { wbpeak: 'wb6', curve: 'curve', fly: 'sprint', lift: 'lift', sprint: 'sprint', vo2: 'vo2', race: 'vo2', jump: 'jump', ljump: 'ljump', reps: 'reps', erg: 'erg', grip: 'grip', row2k: 'row' }[ev.kind] || 'row', tipK = id === 'bike1000' ? 'wattbike' : id === 'ab6' ? 'ab6' : tipKey;
   const b = M.ar.best[id], famTxt = t('arena.famOf.' + ev.fam), popTxt = t('arena.pop.' + ev.pop);
-  sheet(`<h2>${t('arena.ev.' + id)}</h2><p class="xs"><span class="chip">${t('arena.vs')} ${popTxt}</span><span class="chip">${t('arena.famK', { f: famTxt })}</span>${b ? statusChip(b.status) : ''}</p><h3>${t('arena.standards')}</h3><p class="muted xs">${ev.kind === 'lift' || ev.kind === 'reps' ? `${t('arena.bwThen')}: ${nf(kgShow(who.kg), 1)} ${kgU()}, ` : ''}${t('sex.' + who.sex)}${['vo2', 'sprint', 'curve', 'fly', 'jump', 'ljump', 'race', 'grip'].includes(ev.kind) ? `, ${t('arena.ageN', { a: who.age })}` : ''}${ev.kind === 'sprint' && an.factor < 0.9995 ? `. ${t('arena.ffaStd', { k: nf(an.factor, 4) })}` : ''}</p>${id === 'bike1000' ? `<p class="xs muted">${t('arena.wbStd')}</p>` : ''}${ev.low ? `<p class="xs muted">${t('arena.lowStd')}</p>` : ''}${ev.kind === 'ljump' ? `<p class="xs muted">${t('arena.how.sljump')}</p>` : ''}${ev.kind === 'curve' ? `<p class="xs muted">${t('arena.curveStd', { r: nf(C.CURVE.ratio * 100) })}</p>` : ''}${ev.kind === 'fly' ? `<p class="xs muted">${t('arena.how.fly10')}</p>` : ''}${ev.kind === 'row2k' ? `<p class="xs muted">${t('arena.how.row2k')}</p>` : ''}${ev.kind === 'wbpeak' ? `<p class="xs muted">${t('arena.wb6Std')}</p><p class="xs muted">${t('arena.how.wb6')}</p>` : ''}<table class="tbl std">${rows}</table>
+  sheet(`<h2>${t('arena.ev.' + id)}</h2><p class="xs"><span class="chip">${t('arena.vs')} ${popTxt}</span><span class="chip">${t('arena.famK', { f: famTxt })}</span>${b ? statusChip(b.status) : ''}</p><h3>${t('arena.standards')}</h3><p class="muted xs">${ev.kind === 'lift' || ev.kind === 'reps' ? `${t('arena.bwThen')}: ${nf(kgShow(who.kg), 1)} ${kgU()}, ` : ''}${t('sex.' + who.sex)}${['vo2', 'sprint', 'curve', 'fly', 'jump', 'ljump', 'race', 'grip'].includes(ev.kind) ? `, ${t('arena.ageN', { a: who.age })}` : ''}${ev.kind === 'sprint' && an.factor < 0.9995 ? `. ${t('arena.ffaStd', { k: nf(an.factor, 4) })}` : ''}</p>${id === 'bike1000' ? `<p class="xs muted">${t('arena.wbStd')}</p>` : ''}${ev.low ? `<p class="xs muted">${t('arena.lowStd')}</p>` : ''}${ev.kind === 'ljump' ? `<p class="xs muted">${t('arena.how.sljump')}</p>` : ''}${ev.kind === 'curve' ? `<p class="xs muted">${t('arena.curveStd', { r: nf(C.CURVE.ratio * 100) })}</p>` : ''}${ev.kind === 'fly' ? `<p class="xs muted">${t('arena.how.fly10')}</p>` : ''}${ev.kind === 'row2k' ? `<p class="xs muted">${t('arena.how.row2k')}</p>` : ''}${ev.kind === 'wbpeak' ? `<p class="xs muted">${t(`arena.${id}Std`)}</p><p class="xs muted">${t('arena.how.' + id)}</p>` : ''}<table class="tbl std">${rows}</table>
     ${noiseBox(id, who)}
     <h3>${t('arena.history')}</h3>${historyList(id, who, b?.pr)}
     <h3>${t('arena.improve')}</h3><ul>${t('arena.tips.' + tipK).map(s => `<li>${esc(s)}</li>`).join('')}</ul>

@@ -473,7 +473,7 @@ export const paul2k = t500 => 4 * (t500 + 10);
 export const curveKmh = t60 => t60 > CURVE.react + CURVE.tau ? 3.6 * CURVE.ratio * 60 / (t60 - CURVE.react - CURVE.tau) : null;
 export function anchorsFor(id, { sex, bw, age }) {
   const ev = EVENTS[id], s = sex === 'm' ? 'm' : 'f';
-  if (ev.kind === 'wbpeak') { const a = anchorsFor('bike1000', { sex, bw, age }); return { ...a, enc: w => a.enc(wb6Equiv(w).time), dec: v => wb6FromTime(a.dec(v)), unit: 'W', lowerBetter: false }; }
+  if (ev.kind === 'wbpeak') { const a = anchorsFor('bike1000', { sex, bw, age }), k = ev.leg || 1; return { ...a, enc: w => a.enc(wb6Equiv(w / k).time), dec: v => k * wb6FromTime(a.dec(v)), unit: 'W', lowerBetter: false }; }
   if (ev.kind === 'curve') { const a = anchorsFor('sprint60', { sex, bw, age }); return { ...a, enc: k => a.enc(curve60(k)), dec: v => curveKmh(a.dec(v)), unit: 'km/h', lowerBetter: false, curve: true }; }
   if (ev.kind === 'fly') { const a = anchorsFor('sprint60', { sex, bw, age }); return { ...a, enc: t => a.enc(fly60(t)), dec: v => flyTime(a.dec(v)), unit: 's', lowerBetter: true, fly: true }; }
   if (ev.kind === 'row2k') {
@@ -667,7 +667,7 @@ export function plausible(pr, sex = 'm') {
     case 'jump': return v >= 5 && v <= 125;
     case 'ljump': return v >= 30 && v <= 380;
     case 'curve': return v >= 8 && v <= 38; // 38 km/h on the belt would be faster than the 60 m world record
-    case 'wbpeak': return v >= 100 && v <= 2700;
+    case 'wbpeak': return v >= 100 && v <= 2700 * (EVENTS[pr.event].leg || 1);
     case 'fly': return v >= 0.80 && v <= 3;
     case 'row2k': return v >= (m ? 330 : 375) && v < 1200; // 5:30 / 6:15: about the world records
     case 'robust': return pr.event === 'hop' ? v > 0 && v <= 100 && Math.max(+pr.l, +pr.r) <= 400 : pr.event === 'nordic' ? Math.max(+pr.l, +pr.r) <= 1000 : pr.event === 'ankle' ? Math.max(+pr.l, +pr.r) <= 25 : v <= 200;
@@ -687,7 +687,7 @@ export function evaluatePR(pr, who) {
   const pop = ev.noPop ? null : popRange(p, ev.q[who.sex === 'm' ? 'm' : 'f']);
   /* beyond the last published percentile the rank is an extension of the curve, not data */
   const out = { ...nv, ev, an, p, tier, next, pop, extrap: !an.ffa && p > an.A[an.A.length - 1].p + 1e-6 };
-  if (ev.kind === 'wbpeak') { const q = wb6Equiv(nv.value); out.wbEq = { time: q.time, watts1k: q.watts1k }; }
+  if (ev.kind === 'wbpeak') { const legW = nv.value / (ev.leg || 1), q = wb6Equiv(legW); out.wbEq = { time: q.time, watts1k: q.watts1k, legW }; }
   if (ev.kind === 'curve') {
     const eq = curve60(nv.value), open = eq * an.factor, lv = ffaLevel(open, who.sex, 60);
     Object.assign(out, { eq60: eq, open, factor: an.factor, level: lv.name, levelI: lv.i, nextLevel: lv.next ? { name: lv.next.name, kmh: curveKmh(lv.next.open / an.factor) } : null, points: waPoints(open, who.sex, 60) });
@@ -851,7 +851,9 @@ function spreadOf(e, k, who) {
   const at = v => { const L = lensScores(id, pctFromAnchors(r.an.enc(v), r.an.A), who.sex)[k]; return zOf(L); };
   const sd = Math.hypot(Math.abs(at(r.value + te) - at(Math.max(1e-6, r.value - te))) / 2, EVENTS[id].w < 1 ? THIN_SD : 0);
   const z = zOf(e.L[k]), R = e.L[k + 'R'];
-  return { sd, dn: Math.max(0, z - zOf(R[0])), up: Math.max(0, zOf(R[1]) - z) };
+  /* an uncertain machine conversion (Assault bike) can only add: the score uses the stricter end of the published ratios */
+  const conv = EVENTS[id].legLo ? Math.max(0, at(r.value * EVENTS[id].leg / EVENTS[id].legLo) - at(r.value)) : 0;
+  return { sd, dn: Math.max(0, z - zOf(R[0])), up: Math.max(0, zOf(R[1]) - z) + conv };
 }
 /* Weighted mean on the z-scale with its 90 % range: random errors add in squares, the lens error is shared by every
    result that needs the lens, so it adds straight. */

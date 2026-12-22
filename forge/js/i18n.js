@@ -1086,6 +1086,24 @@ const FR7 = {
 };
 deep(EN, EN7); deep(FR, FR7);
 
+/* Assault bike peak watts (22 Dec 2026) */
+EN.new.items.unshift(['Assault bike peak watts', 'New in Explosive power: enter the highest watts of a short all-out sprint. No ranking of Assault bike users exists, so it is an estimate and counts half.']);
+FR.new.items.unshift(['Pic de watts sur Assault bike', 'Nouveau en Puissance explosive : saisis les watts les plus hauts d’un sprint court à fond. Aucun classement d’utilisateurs n’existe : c’est une estimation, qui compte moitié.']);
+deep(EN, { arena: {
+  ev: { ab6: 'Assault bike peak watts' },
+  ab6Rank: '{wkg} W/kg ≈ {leg} W with the legs alone ≈ a BikeErg 1,000 m in {t} ({w} W). Estimated, counts half in Explosive power.',
+  ab6Std: 'No public ranking of peak watts exists for this bike. Arms and legs push together, so Forge divides your watts by 1.37 (the same people reached 426 W on an AssaultBike and 311 W on a leg-only bike) and ranks the result like a Wattbike 6-second peak. Another study puts the gap nearer 1.15: if that fits sprints better, your real rank is higher, and the range shows it.',
+  how: { ab6: 'Warm up 10 minutes with two or three short sprints. From a slow roll, go all-out for 6 to 10 seconds, pushing and pulling with the arms too. The WATTS box shows live power and falls to 0 when you stop, so film the screen and enter the highest number. Best of two or three, three minutes apart. Air bikes differ: compare results from the same model only.' },
+  tips: { ab6: ['Sprint fresh: 4–6 all-out efforts of 6–10 s with 3 min of rest, once or twice a week.', 'Use the arms: push and pull hard from the first turn, with the trunk braced.', 'Fan resistance climbs steeply with speed, so a few more RPM at the top are worth many watts.'] }
+} });
+deep(FR, { arena: {
+  ev: { ab6: 'Assault bike pic de watts' },
+  ab6Rank: '{wkg} W/kg ≈ {leg} W avec les jambes seules ≈ un 1 000 m BikeErg en {t} ({w} W). Estimé, compte moitié en Puissance explosive.',
+  ab6Std: 'Aucun classement public des pics de watts n’existe pour ce vélo. Bras et jambes poussent ensemble : Forge divise tes watts par 1,37 (les mêmes personnes ont atteint 426 W sur un AssaultBike et 311 W sur un vélo jambes seules) et classe le résultat comme un pic Wattbike sur 6 secondes. Une autre étude situe l’écart plutôt vers 1,15 : si cela convient mieux aux sprints, ton vrai rang est plus haut, et la fourchette le montre.',
+  how: { ab6: 'Échauffe-toi 10 minutes avec deux ou trois sprints courts. Lancé doucement, pars à fond 6 à 10 secondes, en poussant et tirant aussi avec les bras. La case WATTS affiche la puissance en direct et retombe à 0 à l’arrêt : filme l’écran et saisis le chiffre le plus haut. Meilleur de deux ou trois essais, à trois minutes d’intervalle. Les vélos à air diffèrent : ne compare que des résultats du même modèle.' },
+  tips: { ab6: ['Sprinte frais : 4 à 6 efforts maximaux de 6–10 s avec 3 min de repos, une ou deux fois par semaine.', 'Sers-toi des bras : pousse et tire fort dès le premier tour, tronc gainé.', 'La résistance du ventilateur grimpe très vite avec la vitesse : quelques tours/min de plus au sommet valent beaucoup de watts.'] }
+} });
+
 
 const DICT = { en: EN, fr: FR };
 let lang = 'en';
