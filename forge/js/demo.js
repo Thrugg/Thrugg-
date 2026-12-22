@@ -53,8 +53,8 @@ export function demoState(td = today(), lang = 'en') {
   /* two quarterly batteries, same conditions */
   const cond = { surface: 'indoor', timing: 'electronic', att: 3, rested: true };
   const bat = (b, ago, x) => Object.entries(x).forEach(([event, v], i) => prs.push({ id: `${b}${i}`, event, date: addDays(td, -ago), bat: b, cond, ...cond, ...v }));
-  bat('qa', 98, { vjump: { cm: 58, method: 'mat' }, sljump: { cm: 252 }, sprint10: { time: 1.86 }, sprint30: { time: 4.31 }, cod505: { l: 2.46, r: 2.55 }, trapbar: { weight: 190, reps: 3, rir: 0, bw: 85.9 }, pullups: { reps: 15, bw: 85.9 }, row2k: { time: 418 } });
-  bat('qb', 6, { vjump: { cm: 60, method: 'mat' }, sljump: { cm: 258 }, sprint10: { time: 1.82 }, sprint30: { time: 4.19 }, cod505: { l: 2.41, r: 2.47 }, trapbar: { weight: 210, reps: 3, rir: 0, bw: 82.8 }, pullups: { reps: 17, bw: 82.8 }, row2k: { time: 409 } });
+  bat('qa', 98, { vjump: { cm: 53, method: 'mat' }, sljump: { cm: 246 }, sprint10: { time: 1.86 }, sprint30: { time: 4.36 }, fly10: { time: 1.01 }, cod505: { l: 2.46, r: 2.55 }, squat: { weight: 140, reps: 3, rir: 1, bw: 85.9 }, bench: { weight: 105, reps: 3, rir: 1, bw: 85.9 }, pullups: { reps: 14, bw: 85.9 }, pushups: { reps: 38, bw: 85.9 }, row2k: { time: 418 }, run5k: { time: 1330 } });
+  bat('qb', 6, { vjump: { cm: 60, method: 'mat' }, sljump: { cm: 258 }, sprint10: { time: 1.82 }, sprint30: { time: 4.15 }, fly10: { time: 0.98 }, cod505: { l: 2.41, r: 2.47 }, squat: { weight: 150, reps: 3, rir: 1, bw: 82.8 }, bench: { weight: 107.5, reps: 3, rir: 1, bw: 82.8 }, pullups: { reps: 17, bw: 82.8 }, pushups: { reps: 41, bw: 82.8 }, row2k: { time: 409 }, run5k: { time: 1292 } });
   return {
     v: 2, demo: true,
     profile: { lang, units: 'metric', name: '', sex: 'm', dob: addDays(td, -Math.round(31.4 * 365.25)), cm: 183, variant: 'classic', onboarded: true },

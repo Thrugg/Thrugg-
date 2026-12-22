@@ -1,6 +1,6 @@
 /* Forge — the quarterly test battery, robustness screens and lean-mass ratios. Pure functions, no state.
    A battery is a set of records saved together (same `bat` id, same date, conditions recorded once). */
-import { EVENTS, BATTERY, BATTERY_DAYS, ROBUST } from './data.js';
+import { EVENTS, BATTERY, BATTERY_SLOTS, BATTERY_DAYS, BATTERY_OPEN, ROBUST } from './data.js';
 import * as C from './calc.js';
 
 /* All batteries, newest first: { id, date, prs: { event: record }, cond } */
@@ -16,17 +16,24 @@ export function batteryDue(prs, td = C.today()) {
   const days = C.dayNum(td) - C.dayNum(L.date);
   return { last: L.date, days, due: days >= BATTERY_DAYS, next: C.addDays(L.date, BATTERY_DAYS), left: BATTERY_DAYS - days };
 }
+/* The latest battery while it can still be completed (tests missing, under BATTERY_OPEN days since it started), with the
+   slots left to do. The hard endurance tests belong on another day than the sprints. */
+export function batteryOpen(prs, td = C.today()) {
+  const L = batteries(prs)[0]; if (!L) return null;
+  const start = Object.values(L.prs).reduce((a, p) => p.date < a ? p.date : a, L.date), left = BATTERY_SLOTS.filter(s => !s.some(id => L.prs[id]));
+  return left.length && C.dayNum(td) - C.dayNum(start) <= BATTERY_OPEN ? { id: L.id, date: start, left } : null;
+}
 /* One battery against the one before: each test with its change and whether the change beats measurement noise.
-   Without an earlier battery, each test is compared with the person's previous result in that event. */
+   Without an earlier battery, each test is compared with the person's recent results in that event. The more tests are
+   compared, the higher the bar for each (sessionZ): eight coin-flips would otherwise "find" a gain every other session. */
 export function batteryCompare(prs, who, bat) {
   const list = batteries(prs), i = list.findIndex(b => b.id === (bat || list[0]?.id)), cur = list[i], prev = list[i + 1];
   if (!cur) return null;
-  const rows = BATTERY.filter(id => cur.prs[id]).map(id => {
-    const now = cur.prs[id], before = prev?.prs[id] || (prs || []).filter(p => p.event === id && p.date < now.date && p.id !== now.id).sort((a, b) => a.date < b.date ? 1 : -1)[0] || null;
-    return { id, now, before, v: C.prValue(now).value, v0: before ? C.prValue(before).value : null, ch: before ? C.changeOf(id, before, now, who) : null, fromBattery: !!prev?.prs[id] };
-  });
+  const pairs = BATTERY.filter(id => cur.prs[id]).map(id => ({ id, now: cur.prs[id], prior: prev?.prs[id] ? [prev.prs[id]] : C.baselineOf(prs, id, cur.prs[id]), fromBattery: !!prev?.prs[id] }));
+  const z = C.sessionZ(pairs.filter(x => x.prior.length).length);
+  const rows = pairs.map(({ id, now, prior, fromBattery }) => { const ch = C.changeVs(id, prior, now, who, z); return { id, now, before: prior[0] || null, v: C.prValue(now).value, v0: ch ? ch.v0 : null, ch, fromBattery }; });
   const real = rows.filter(r => r.ch?.verdict === 'real').length, drop = rows.filter(r => r.ch?.verdict === 'drop').length;
-  return { cur, prev, rows, real, drop, n: BATTERY.filter(id => !(id === 'imtp' && cur.prs.trapbar) && !(id === 'trapbar' && cur.prs.imtp)).length };
+  return { cur, prev, rows, real, drop, z, n: BATTERY_SLOTS.length };
 }
 /* Value of one test across the last batteries, oldest first (for the trend columns). */
 export function batteryTrend(prs, id, n = 4) {

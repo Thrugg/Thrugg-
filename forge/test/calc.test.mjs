@@ -36,8 +36,8 @@ t('tiers and percentiles', () => {
   assert.equal(r.tier, 4, '500 m 1:30 man = Spartan'); near(r.p, 0.87, 0.02, '500 m 1:30 percentile');
   r = C.evaluatePR({ event: 'row500', time: 89.3 }, { sex: 'f', kg: 65, age: 30 });
   assert.ok(r.tier >= 6, '500 m 1:29.3 woman is Viltrumite or above');
-  r = C.evaluatePR({ event: 'vo2', value: 38.6, method: 'lab' }, { sex: 'm', kg: 80, age: 32 });
-  near(r.p, 0.5, 0.001, 'VO2 median 30-39');
+  r = C.evaluatePR({ event: 'vo2', value: 38.6, method: 'lab' }, { sex: 'm', kg: 80, age: 35 });
+  near(r.p, 0.5, 0.001, 'VO2 median 30-39, met at the middle of the age band');
   r = C.evaluatePR({ event: 'sprint100', time: 12.0, timing: 'electronic' }, who);
   assert.equal(r.tier, 3, '100 m 12.0 s = Viking'); assert.equal(r.level, 'R3', 'FFA level R3 (12.14)'); assert.equal(r.nextLevel.name, 'R2'); near(r.nextLevel.time, 11.94, 1e-9, 'next level');
   assert.equal(r.pop, null, 'no population percentile for sprints');
@@ -121,7 +121,7 @@ t('new Arena events', () => {
   near(C.vdot(5000, 1200), 49.8, 0.1, 'VDOT 5 km in 20:00');
   near(C.raceTime(5000, 49.8), 1200, 2, 'inverse VDOT');
   const who = { sex: 'm', kg: 80, age: 32 };
-  let r = C.evaluatePR({ event: 'vjump', cm: 45.8, method: 'mat' }, who); near(r.p, 0.5, 0.001, 'CMJ median 30-34');
+  let r = C.evaluatePR({ event: 'vjump', cm: 45.8, method: 'mat' }, { ...who, age: 32.5 }); near(r.p, 0.5, 0.001, 'CMJ median 30-34');
   r = C.evaluatePR({ event: 'pullups', reps: 13, bw: 81.6 }, who); near(r.p, 0.5, 0.01, 'pull-ups median at 180 lb');
   // Standing long jump (Adult-Fit 2024): men 164.37, women 121.05, all 143.03; ages 18–34 159.64, 35–49 146.26, 50–64 121.41
   near(C.sljMean('m', 26), 164.37 * 159.64 / 143.03, 0.01, 'SLJ men at the 18–34 mid-point = 183.5 cm');
@@ -151,15 +151,15 @@ t('new Arena events', () => {
   { const td = C.today(), prs = [{ id: 'a', event: 'mbthrow', meters: 5.5, ball: 3, date: '2026-01-01' }, { id: 'b', event: 'mbthrow', meters: 4.6, ball: 4, date: '2026-02-01' }, { id: 'c', event: 'mbthrow', meters: 4.9, ball: 4, date: '2026-03-01' }];
     const b = C.trackBest(prs, 'mbthrow'); assert.equal(b.pr.id, 'c', 'best among throws with the latest ball'); near(b.prev, 4.6, 1e-9, 'previous best, same ball'); assert.equal(C.trackBest(prs, 'wb6'), null);
     // weighted domain: vertical jump at the median (50) and a long jump one SD up (84.1) at half weight → z = 0.5 × 1 / 1.5
-    const A = C.arena([{ event: 'vjump', cm: 45.8, method: 'mat', date: td }, { event: 'sljump', cm: C.sljMean('m', 32) * 1.16, date: td }, { event: 'mbthrow', meters: 5.2, ball: 4, date: td }], who, null);
+    const A = C.arena([{ event: 'vjump', cm: 45.8, method: 'mat', date: td }, { event: 'sljump', cm: C.sljMean('m', 32.5) * 1.16, date: td }, { event: 'mbthrow', meters: 5.2, ball: 4, date: td }], { ...who, age: 32.5 }, null);
     near(A.lt.gen.dom.explosive, 100 * C.cdf(1 / 3), 0.15, 'long jump counts half (general-population lens, the jumps’ own reference)'); assert.ok(!A.best.mbthrow, 'tracked events never enter the scores');
     const B = C.arena([{ event: 'sljump', cm: C.sljMean('m', 32), date: td }], who, null); near(B.lt.gen.dom.explosive, 50, 0.1, 'alone, the long jump is the domain'); assert.ok(B.dom.explosive < 25, 'an average adult jump sits low against people who train'); }
   r = C.evaluatePR({ event: 'bike1000', time: 100.5 }, who); near(r.p, 0.5, 0.001, 'BikeErg median');
-  r = C.evaluatePR({ event: 'run5k', time: 1200 }, who); assert.ok(r.p > 0.8 && r.p < 0.86, '20:00 5 km at 32 = VDOT 49.8, between P75 (46.5) and P95 (57.9)');
+  r = C.evaluatePR({ event: 'run5k', time: 1200 }, { ...who, age: 35 }); assert.ok(r.p > 0.8 && r.p < 0.86, '20:00 5 km at 35 = VDOT 49.8, between P75 (46.5) and P95 (57.9)');
   r = C.evaluatePR({ event: 'pullups', reps: 3, bw: 60 }, { sex: 'f', kg: 60, age: 30 }); assert.ok(r.p > 0.2 && r.p < 0.5, 'women pull-ups with <1 anchors');
   const A = C.arena([{ event: 'bench', weight: 98, reps: 1, bw: 80, date: C.today() }], who, 0.9);
   assert.equal(A.dom.lean, undefined, 'leanness is not a domain'); assert.equal(A.lean, 90);
-  const a2 = C.arena([{ event: 'vo2', value: 38.6, method: 'lab', date: C.today() }, { event: 'run5k', time: 1200, date: C.today() }], who, null);
+  const a2 = C.arena([{ event: 'vo2', value: 38.6, method: 'lab', date: C.today() }, { event: 'run5k', time: 1200, date: C.today() }], { ...who, age: 35 }, null);
   assert.ok(a2.lt.gen.dom.aerobic > 80 && a2.lt.gen.dom.aerobic === Math.max(a2.best.vo2.gen, a2.best.run5k.gen), 'aerobic keeps the best result');
 });
 t('RMR: smart-scale body fat gets half weight', () => {

@@ -1,5 +1,5 @@
 /* Forge — calculation engine. Pure functions, no DOM, metric units. Tested in test/calc.test.mjs. */
-import { STRENGTH, SL_P, C2, FRIEND, FRIEND_P, BF_NHANES, BF_P, SPRINT, TIER_P, EVENTS, CATALOGUE, INTENSITIES, OCCUPATION, REPS, ERG, VJ, VJ_P, SLJ, SLJ_P, DOMAINS, DOMAIN_AGG, BALANCE_W, FORM_DAYS, RETEST_DAYS, FFA, FFA_LEVELS, CURVE, FFA_TIER_START, WMA, WA_POINTS, GL, GRIP, GRIP_AGE, GRIP_P, BEEP_SHUTTLES } from './data.js';
+import { STRENGTH, SL_P, C2, FRIEND, FRIEND_P, BF_NHANES, BF_P, SPRINT, TIER_P, EVENTS, CATALOGUE, INTENSITIES, OCCUPATION, REPS, ERG, VJ, VJ_P, SLJ, SLJ_P, DOMAINS, DOMAIN_AGG, BALANCE_W, COVER, MISSING_RANGE, FORM_DAYS, FFA, FFA_LEVELS, CURVE, FFA_TIER_START, WMA, WA_POINTS, GL, GRIP, GRIP_AGE, GRIP_P, BEEP_SHUTTLES } from './data.js';
 
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const sum = a => a.reduce((s, x) => s + (x || 0), 0);
@@ -17,6 +17,20 @@ export function ageAt(dob, at = today()) {
   if (at.slice(5) < dob.slice(5)) a--;
   return a;
 }
+
+/* Age in years (with decimals) on a date: from the date of birth when it is known, else the age given. A result is
+   always ranked at the age it was set, never at today's. */
+export const ageOn = (who, date) => who.dob && date ? Math.max(0, (dayNum(date) - dayNum(who.dob)) / 365.2425) : who.age;
+/* A percentile row for an exact age: linear between the middles of the published age bands, flat outside them, so a
+   birthday no longer moves a score. bands: [[key, middle age], …] in ascending order. */
+export function ageRow(T, bands, age) {
+  if (age <= bands[0][1]) return T[bands[0][0]];
+  const n = bands.length - 1; if (age >= bands[n][1]) return T[bands[n][0]];
+  let i = 0; while (age > bands[i + 1][1]) i++;
+  const f = (age - bands[i][1]) / (bands[i + 1][1] - bands[i][1]), a = T[bands[i][0]], b = T[bands[i + 1][0]];
+  return a.map((v, k) => v + f * (b[k] - v));
+}
+const bandsOf = (T, width, first = {}) => Object.keys(T).map(Number).sort((a, b) => a - b).map(k => [k, first[k] ?? k + width / 2]);
 
 /* ---------- normal distribution ---------- */
 function erfc(x) {
@@ -244,7 +258,16 @@ export function blend(pred, predSd, obs) {
 export const confidence = sd => sd < 130 ? 'high' : sd < 230 ? 'medium' : 'low';
 
 /* ---------- plans ---------- */
-export function recommendMode({ sex, bf, ffmiN, trainingYears = 0, bmiV, blockDeficit }) {
+/* The rule itself is a set of steps; `near` names the step that the body-fat range (± 1 SD) straddles, because 14.8 and
+   15.2 % are the same measurement. */
+export function recommendMode(o) {
+  const r = modeRule(o), T = o.sex === 'm' ? [20, 15, 10] : [30, 25, 18];
+  const near = o.bf != null && o.bfSd > 0 && r.reason !== 'safety' && r.reason !== 'underweight' ? T.filter(x => Math.abs(o.bf - x) < o.bfSd).sort((a, b) => Math.abs(o.bf - a) - Math.abs(o.bf - b))[0] : null;
+  if (near == null) return r;
+  const other = modeRule({ ...o, bf: o.bf >= near ? near - 0.01 : near });
+  return other.mode === r.mode ? r : { ...r, near, other: other.mode };
+}
+function modeRule({ sex, bf, ffmiN, trainingYears = 0, bmiV, blockDeficit }) {
   if (blockDeficit) return { mode: 'maintain', reason: 'safety' };
   if (bmiV != null && bmiV < 18.5) return { mode: 'maintain', reason: 'underweight' };
   if (bf == null) return { mode: 'maintain', reason: 'needBf' };
@@ -400,8 +423,8 @@ export function raceTime(dist, target) { // bisection: time whose VDOT equals ta
 }
 /* WMA 2023 age factor: open-equivalent time = time × factor (1 below 30, table to 90). */
 export function sprintFactor(age, sex, dist = 100) {
-  const t = WMA[sex === 'm' ? 'm' : 'f'][dist] || WMA.m[100], a = clamp(age || 30, 30, 90), i = Math.floor(a) - 30;
-  return i >= 60 ? t[60] : t[i] + (a - Math.floor(a)) * (t[i + 1] - t[i]);
+  const t = WMA[sex === 'm' ? 'm' : 'f'][dist] || WMA.m[100], a = clamp(Math.floor(age || 30), 30, 90); // WMA factors go by completed years
+  return t[a - 30];
 }
 /* Position of each FFA level on the tier scale: the levels that open a Forge tier sit on that tier's bound, the
    levels in between are spread evenly. Returns the z-score of each of the 23 levels. */
@@ -480,7 +503,7 @@ export function anchorsFor(id, { sex, bw, age }) {
   }
   if (ev.kind === 'vo2' || ev.kind === 'race') {
     const band = clamp(Math.floor((age || 30) / 10) * 10, 20, 80);
-    const A = FRIEND_P.map((p, i) => ({ p, v: FRIEND[s][band][i] }));
+    const row = ageRow(FRIEND[s], bandsOf(FRIEND[s], 10), age || 30), A = FRIEND_P.map((p, i) => ({ p, v: row[i] }));
     if (ev.kind === 'vo2') return { A, enc: x => x, dec: v => v, unit: 'ml/kg/min', band };
     return { A, enc: t => vdot(ev.dist, t), dec: v => raceTime(ev.dist, v), unit: 's', lowerBetter: true, band };
   }
@@ -490,7 +513,8 @@ export function anchorsFor(id, { sex, bw, age }) {
   }
   if (ev.kind === 'jump') {
     const band = (age || 30) < 20 ? 18 : clamp(Math.floor((age || 30) / 5) * 5, 20, 65);
-    return { A: VJ_P.map((p, i) => ({ p, v: VJ[s][band][i] })), enc: x => x, dec: v => v, unit: 'cm', band, beyond: (age || 30) > 69 };
+    const row = ageRow(VJ[s], bandsOf(VJ[s], 5, { 18: 19 }), age || 30);
+    return { A: VJ_P.map((p, i) => ({ p, v: row[i] })), enc: x => x, dec: v => v, unit: 'cm', band, beyond: (age || 30) > 69 };
   }
   if (ev.kind === 'ljump') {
     const m = sljMean(s, age || 30), sd = SLJ.cv * m;
@@ -516,7 +540,8 @@ export const SAYERS_SEE = 370;
 export const sayers = (cm, kg) => cm > 0 && kg > 0 ? 60.7 * cm + 45.3 * kg - 2055 : null;
 export function bfAnchors(sex, age) {
   const band = clamp(Math.floor((age || 30) / 5) * 5, 20, 85);
-  return { A: BF_P.map((p, i) => ({ p, v: BF_NHANES[sex === 'm' ? 'm' : 'f'][band][i] })), band };
+  const T = BF_NHANES[sex === 'm' ? 'm' : 'f'], row = ageRow(T, bandsOf(T, 5), age || 30);
+  return { A: BF_P.map((p, i) => ({ p, v: row[i] })), band };
 }
 /* Share of all adults of the same sex below a result: participants (share q) plus non-participants,
    modelled as the participant distribution shifted down by `delta` standard deviations (central 1.5:
@@ -537,6 +562,10 @@ export function e1rm(w, r) {
   const xs = [epley(w, r), brzycki(w, r), lombardi(w, r)];
   return { value: mean(xs), spread: Math.max(...xs) - Math.min(...xs), xs };
 }
+/* Reps that feed the 1RM estimate: done + in reserve, never more than 10. Beyond that the formulas disagree by a third
+   of the lift, and reps in reserve are a guess, so they must not buy a bigger estimate. */
+export const REPS_MAX = 10;
+export const liftReps = pr => { const n = +pr.reps || 1; return n > REPS_MAX ? n : Math.min(REPS_MAX, n + (+pr.rir || 0)); };
 /* Normalise a stored PR into the value that is ranked. Returns { value, rankable, note }. */
 /* Wattbike → BikeErg. The two machines agree on watts, not on distance: the Wattbike's distance comes from its own
    road-bike speed model, the BikeErg's from Concept2's pace formula P = 0.35 / (s per m)³ (same watts as the RowErg
@@ -561,7 +590,7 @@ export function prValue(pr) {
   if (ev.kind === 'lift') {
     const reps = +pr.reps || 1, rir = +pr.rir || 0;
     if (reps > 10) return { rankable: false, note: 'reps' };
-    const est = e1rm(+pr.weight, reps + rir); return est ? { value: est.value, rankable: true, est: reps + rir > 1 } : { rankable: false };
+    const r = liftReps(pr), est = e1rm(+pr.weight, r); return est ? { value: est.value, rankable: true, est: r > 1, spread: est.spread } : { rankable: false };
   }
   if (ev.kind === 'sprint') {
     if (pr.timing === 'gps') return { value: +pr.time, rankable: false, note: 'gps' };
@@ -599,7 +628,7 @@ export function prValue(pr) {
 /* Value of a tracked result. Trap bar: estimated 1RM like the lifts. 505: the faster turn. RSI: height ÷ contact. */
 export function trackValue(pr) {
   switch (pr.event) {
-    case 'trapbar': { const r = (+pr.reps || 1) + (+pr.rir || 0); return r <= 10 ? e1rm(+pr.weight, r)?.value ?? null : null; }
+    case 'trapbar': { const r = liftReps(pr); return r <= REPS_MAX ? e1rm(+pr.weight, r)?.value ?? null : null; }
     case 'cod505': { const xs = [+pr.l, +pr.r, +pr.time].filter(x => x > 0); return xs.length ? Math.min(...xs) : null; }
     case 'rsi': return +pr.rsi > 0 ? +pr.rsi : (+pr.cm > 0 && +pr.gct > 0 ? (pr.cm / 100) / (pr.gct / 1000) : null);
     default: { const f = EVENTS[pr.event]?.field || 'meters'; return +pr[f] > 0 ? +pr[f] : null; }
@@ -652,11 +681,12 @@ export function plausible(pr, sex = 'm') {
 export function evaluatePR(pr, who) {
   const ev = EVENTS[pr.event], nv = prValue(pr);
   if (!nv.rankable) return { ...nv, ev };
-  const an = anchorsFor(pr.event, { sex: who.sex, bw: +pr.bw || who.kg, age: who.age });
+  const an = anchorsFor(pr.event, { sex: who.sex, bw: +pr.bw || who.kg, age: ageOn(who, pr.date) });
   const x = an.enc(nv.value), p = pctFromAnchors(x, an.A), tier = tierOf(p);
   const next = tier < 7 ? an.dec(valueAtP(TIER_P[tier], an.A)) : null;
   const pop = ev.noPop ? null : popRange(p, ev.q[who.sex === 'm' ? 'm' : 'f']);
-  const out = { ...nv, ev, an, p, tier, next, pop };
+  /* beyond the last published percentile the rank is an extension of the curve, not data */
+  const out = { ...nv, ev, an, p, tier, next, pop, extrap: !an.ffa && p > an.A[an.A.length - 1].p + 1e-6 };
   if (ev.kind === 'wbpeak') { const q = wb6Equiv(nv.value); out.wbEq = { time: q.time, watts1k: q.watts1k }; }
   if (ev.kind === 'curve') {
     const eq = curve60(nv.value), open = eq * an.factor, lv = ffaLevel(open, who.sex, 60);
@@ -691,9 +721,9 @@ export function balanceOf(dom) {
   return Math.exp(xs.reduce((a, x) => a + x.w * Math.log(Math.max(1, x.v)), 0) / W);
 }
 /* ---------- measurement confidence ---------- */
-/* How far a single record can be trusted, from 0.4 to 1, from the conditions it was taken under. Unrecorded
-   conditions count as neutral, so old records keep their weight; recorded weaknesses lower it. The figure weights
-   the record inside its domain (with the event's own data weight) and widens its noise band. */
+/* How far a single record can be trusted, from 0.4 to 1, from the conditions it was taken under. Conditions nobody
+   wrote down count as unknown (×0.85), not as perfect. The figure never moves a score: it widens the record's noise,
+   and so the range shown around every score it feeds. Weighting by it let a weak result be tagged "shaky" to count less. */
 const SPRINTISH = new Set(['sprint', 'fly']), SPRINT_TRACK = new Set(['sprint10', 'sprint30', 'cod505']);
 export function prConf(pr) {
   const ev = EVENTS[pr.event]; if (!ev) return { c: 1, f: [] };
@@ -701,17 +731,19 @@ export function prConf(pr) {
   const att = +pr.att; if (att === 1) add('single', 0.85); else if (att === 2) add('two', 0.93);
   if (pr.rested === false) add('tired', 0.90);
   if (pr.fasted === true && (ev.domain === 'aerobic' || ev.domain === 'power')) add('fasted', 0.97);
+  if (!att && pr.rested == null && pr.fasted == null && !pr.surface && ev.kind !== 'robust') add('unrec', 0.85);
   const timed = SPRINTISH.has(ev.kind) || SPRINT_TRACK.has(pr.event);
   if (timed) {
     if (pr.timing === 'hand') add('hand', SPRINT_TRACK.has(pr.event) ? 0.6 : 0.75);
     else if (pr.timing === 'app') add('app', 0.9);
+    else if (!pr.timing) add('noTiming', 0.9);
     const outdoor = pr.surface && pr.surface !== 'indoor' && pr.surface !== 'treadmill';
     if (+pr.wind > 2) add('wind', 0.7);
     else if ((ev.dist === 100 || ev.dist === 200) && pr.surface === 'track' && (pr.wind == null || pr.wind === '')) add('noWind', 0.92);
     if (outdoor) add('surf_' + pr.surface, { track: 1, turf: 0.95, grass: 0.85, road: 0.9 }[pr.surface] ?? 1);
   }
   if (ev.kind === 'jump') add('jump_' + pr.method, { plate: 1, mat: 1, app: 0.95, reach: 0.7 }[pr.method] ?? 1);
-  if (ev.kind === 'lift' || pr.event === 'trapbar') { const r = (+pr.reps || 1) + (+pr.rir || 0); if (r > 5) add('reps610', 0.82); else if (r > 1) add('reps25', 0.92); if (+pr.rir > 0) add('rir', 0.95); }
+  if (ev.kind === 'lift' || pr.event === 'trapbar') { const r = liftReps(pr); if (r > 5) add('reps610', 0.82); else if (r > 1) add('reps25', 0.92); if (+pr.rir > 0) add('rir', 0.95); }
   if (ev.kind === 'vo2') add('vo2_' + pr.method, { lab: 1, cycle: 0.85, cooper: 0.85, beep: 0.85, watch: 0.6 }[pr.method] ?? 1);
   if (pr.machine === 'wattbike') { const q = wattbikeEquiv(+pr.watts, +pr.dur); add(q && (q.ratio < 0.75 || q.ratio > 1.33) ? 'wbFar' : 'wbConv', q && (q.ratio < 0.75 || q.ratio > 1.33) ? 0.7 : 0.88); }
   const c = clamp(f.reduce((a, x) => a * x.x, 1), 0.4, 1);
@@ -726,7 +758,7 @@ export const lowerBetter = id => { const k = EVENTS[id]?.kind; return ['sprint',
 export function noiseOf(pr, value) {
   const ev = EVENTS[pr.event]; if (!ev || !(value > 0)) return null;
   let cv = ev.te || 0.03, abs = 0;
-  if ((ev.kind === 'lift' || pr.event === 'trapbar') && (+pr.reps || 1) + (+pr.rir || 0) > 1) cv = Math.hypot(cv, 0.02);
+  if ((ev.kind === 'lift' || pr.event === 'trapbar') && liftReps(pr) > 1) cv = Math.hypot(cv, 0.02, e1rm(+pr.weight, liftReps(pr)).spread / 2 / value); // the formulas' own disagreement
   if (ev.kind === 'vo2') cv = { watch: 0.06, cycle: 0.04, beep: 0.05, cooper: 0.03 }[pr.method] ?? cv;
   if (ev.kind === 'jump' && pr.method === 'reach') cv = 0.05;
   if (ev.kind === 'jump' && pr.method === 'app') cv = 0.04;
@@ -741,29 +773,59 @@ export function swcOf(id, who) {
   const an = anchorsFor(id, { sex: who.sex, bw: who.kg, age: who.age });
   return 0.2 * Math.abs(an.dec(valueAtP(0.8413, an.A)) - an.dec(valueAtP(0.5, an.A)));
 }
-/* Does a new result beat measurement noise? d = gain in the better direction. "real" when the gain is at least the
-   smallest worthwhile change and 1.28 × the noise of a difference between two tests (80 % one-sided). */
-export function changeOf(id, prev, cur, who) {
-  const v0 = prValue(prev).value, v1 = prValue(cur).value; if (!(v0 > 0 && v1 > 0)) return null;
+/* Does a new result beat measurement noise? It is compared with the person's recent level: the median of up to three
+   earlier test days, not their luckiest one. d = gain in the better direction. "real" when d reaches the smallest
+   worthwhile change and z × the noise of the difference. z = 1.645: one test in twenty would look like a gain (and one
+   in twenty like a drop) with no true change. A session of n tests raises the bar (sessionZ) so that the chance of
+   even one false gain in the whole session stays near 10 %. */
+export const Z_ONE = 1.645;
+export const sessionZ = n => Math.max(Z_ONE, invcdf(1 - 0.10 / Math.max(1, n)));
+const N_SD = [1, 1, Math.SQRT1_2, 0.67]; // SD of one result, a mean of two, a median of three
+const midOf = a => { const x = [...a].sort((p, q) => p - q); return x.length % 2 ? x[x.length >> 1] : (x[x.length / 2 - 1] + x[x.length / 2]) / 2; };
+export function changeVs(id, priors, cur, who, z = Z_ONE) {
+  const P = (priors || []).map(p => ({ p, v: prValue(p).value })).filter(x => x.v > 0).slice(0, 3), v1 = prValue(cur).value;
+  if (!P.length || !(v1 > 0)) return null;
+  const v0 = midOf(P.map(x => x.v)), te0 = mean(P.map(x => noiseOf(x.p, x.v) || 0)) * N_SD[P.length];
   const d = lowerBetter(id) ? v0 - v1 : v1 - v0;
-  const te = Math.hypot(noiseOf(prev, v0) || 0, noiseOf(cur, v1) || 0), swc = swcOf(id, who) || 0;
-  const bar = Math.max(swc, 1.28 * te);
+  const te = Math.hypot(te0, noiseOf(cur, v1) || 0), swc = swcOf(id, who) || 0;
+  const bar = Math.max(swc, z * te);
   const verdict = d >= bar ? 'real' : d <= -bar ? 'drop' : d > 0 ? 'noise' : d < 0 ? 'noiseDown' : 'same';
-  return { d, te, swc, bar, verdict };
+  return { d, te, swc, bar, verdict, v0, n: P.length };
+}
+export const changeOf = (id, prev, cur, who, z) => changeVs(id, [prev], cur, who, z);
+/* The best result of each day, newest day first: several tries on one day are one test. */
+function dayBests(prs, id) {
+  const lb = lowerBetter(id), by = {};
+  for (const p of prs) { const v = prValue(p).value; if (!(v > 0)) continue; const o = by[p.date]; if (!o || (lb ? v < o.v : v > o.v)) by[p.date] = { p, v }; }
+  return Object.values(by).sort((a, b) => a.p.date < b.p.date ? 1 : -1).map(x => x.p);
+}
+/* What a result is compared with: up to three earlier test days of the same event and set-up (ball weight, drop
+   height), none more than a year older than the newest of them. */
+export function baselineOf(prs, id, cur) {
+  const same = p => id === 'mbthrow' ? (+p.ball || 0) === (+cur.ball || 0) : id === 'rsi' ? (+p.drop || 0) === (+cur.drop || 0) : true;
+  const xs = dayBests((prs || []).filter(p => p.event === id && p.id !== cur.id && p.date < cur.date && same(p)), id);
+  return xs.filter(p => dayNum(xs[0].date) - dayNum(p.date) <= 365).slice(0, 3);
 }
 
 /* ---------- reference populations ---------- */
 /* A score against trained people and one against all adults, whatever the source describes. Trained/athlete sources
    reach all adults through popPct; general-population sources reach trained people by inverting popPct. */
-export function genToTrained(pGen, q) {
+export function genToTrained(pGen, q, delta = 1.5) {
   if (q >= 1) return pGen; let lo = 0.0005, hi = 0.9995;
-  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (popPct(mid, q) < pGen) lo = mid; else hi = mid; }
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (popPct(mid, q, delta) < pGen) lo = mid; else hi = mid; }
   return (lo + hi) / 2;
 }
+/* Each lens comes with the range its two assumptions allow (share of adults who train ×0.5–1.5, gap 2.25–1.0 SD), the
+   same range popRange uses. `gen` is null for events with no population data (sprints, top speed). */
 export function lensScores(id, p, sex) {
-  const ev = EVENTS[id], s = sex === 'm' ? 'm' : 'f';
-  if (ev.pop === 'gen') return { trained: 100 * genToTrained(p, ev.qt?.[s] ?? 1), gen: 100 * p };
-  return { trained: 100 * p, gen: 100 * popPct(p, ev.q[s]) };
+  const ev = EVENTS[id], s = sex === 'm' ? 'm' : 'f', c = 100 * p;
+  if (ev.pop === 'gen') {
+    const q = ev.qt?.[s] ?? 1, g = (k, d) => q >= 1 ? c : 100 * genToTrained(p, Math.min(1, q * k), d);
+    return { trained: g(1, 1.5), gen: c, trainedR: [g(0.5, 2.25), g(1.5, 1.0)], genR: [c, c] };
+  }
+  if (ev.noPop) return { trained: c, gen: null, trainedR: [c, c], genR: null };
+  const R = popRange(p, ev.q[s]);
+  return { trained: c, gen: 100 * popPct(p, ev.q[s]), trainedR: [c, c], genR: [100 * R.lo, 100 * R.hi] };
 }
 
 /* Best result per tracked (unranked) event. Medicine-ball throws only compare within the same ball weight and RSI
@@ -781,36 +843,87 @@ export function trackBest(prs, id) {
 }
 
 /* ---------- Arena ---------- */
-/* Domain score from a list of entries { id, score, w }: the best entry per movement family, then the best three
-   families (aerobic: the single best), averaged on the z-scale with weights = data weight × record confidence. */
-function domainsOf(entries) {
-  const byDom = {};
-  for (const e of entries) { const ev = EVENTS[e.id], fam = ev.fam || e.id, d = (byDom[ev.domain] ||= {}); if (!d[fam] || e.score > d[fam].score) d[fam] = e; }
-  const dom = {}, counted = {}, fams = {};
+const Z90 = 1.645, zOf = s => invcdf(clamp(s / 100, 0.0005, 0.9995)), THIN_SD = 0.25;
+/* 90 % range of a score on the z-scale: test noise (random) and the lens assumptions (systematic, lopsided). Events
+   ranked through thin or converted reference data (weight below 1) carry 0.25 SD more (Forge estimate). */
+function spreadOf(e, k, who) {
+  const { pr, r } = e, id = pr.event, te = noiseOf(pr, r.value) * (N_SD[e.n || 1] || 1);
+  const at = v => { const L = lensScores(id, pctFromAnchors(r.an.enc(v), r.an.A), who.sex)[k]; return zOf(L); };
+  const sd = Math.hypot(Math.abs(at(r.value + te) - at(Math.max(1e-6, r.value - te))) / 2, EVENTS[id].w < 1 ? THIN_SD : 0);
+  const z = zOf(e.L[k]), R = e.L[k + 'R'];
+  return { sd, dn: Math.max(0, z - zOf(R[0])), up: Math.max(0, zOf(R[1]) - z) };
+}
+/* Weighted mean on the z-scale with its 90 % range: random errors add in squares, the lens error is shared by every
+   result that needs the lens, so it adds straight. */
+function pool(xs) {
+  const W = sum(xs.map(x => x.w)), f = g => sum(xs.map(x => x.w / W * g(x)));
+  const z = f(x => zOf(x.score)), sd = Math.sqrt(sum(xs.map(x => (x.w / W * x.sd) ** 2))), dn = f(x => x.dn), up = f(x => x.up);
+  return { sd, dn, up, range: [100 * cdf(z - Math.hypot(Z90 * sd, dn)), 100 * cdf(z + Math.hypot(Z90 * sd, up))] };
+}
+/* Range of Balance. Each tested domain brings its own range; an untested one could sit anywhere in MISSING_RANGE, so
+   the fewer domains are tested, the wider Balance gets. */
+export function balanceRange(dom, ranges, doms = DOMAINS) {
+  const b = balanceOf(dom); if (b == null) return null;
+  const lg = v => Math.log(Math.max(1, v)), W = sum(doms.map(d => BALANCE_W[d] ?? 1)), side = i => {
+    const have = doms.filter(d => dom[d] > 0), wh = sum(have.map(d => BALANCE_W[d] ?? 1));
+    const dev = Math.sqrt(sum(have.map(d => ((BALANCE_W[d] ?? 1) / wh * (lg((ranges[d] || [dom[d], dom[d]])[i]) - lg(dom[d]))) ** 2)));
+    return Math.exp((wh * (Math.log(b) + (i ? dev : -dev)) + sum(doms.filter(d => !(dom[d] > 0)).map(d => (BALANCE_W[d] ?? 1) * lg(MISSING_RANGE[i])))) / W);
+  };
+  return [Math.min(b, side(0)), Math.min(100, Math.max(b, side(1)))];
+}
+/* Domain score from a list of entries { id, score, w, sd, dn, up, stale, ago }: one entry per movement family, then the
+   best three families (aerobic: the single best), averaged on the z-scale with the event's data weight.
+   Family entry: the best among results in form; when none is, the most recent one, carried as `stale`. Ageing alone can
+   therefore lower a domain or leave it where it is, never raise it. `partial` lists the families a full domain still
+   needs (COVER). */
+function domainsOf(entries, all = DOMAINS) {
+  const byDom = {}, wins = (a, b) => !a.stale !== !b.stale ? !a.stale : a.stale && a.ago !== b.ago ? a.ago < b.ago : a.score > b.score;
+  for (const e of entries) { const ev = EVENTS[e.id], fam = ev.fam || e.id, d = (byDom[ev.domain] ||= {}); if (!d[fam] || wins(e, d[fam])) d[fam] = e; }
+  const dom = {}, counted = {}, fams = {}, stale = {}, partial = {}, range = {}, P = {};
   for (const [d, F] of Object.entries(byDom)) {
     const xs = Object.values(F).sort((a, b) => b.score - a.score).slice(0, DOMAIN_AGG[d] === 'max' ? 1 : 3);
     xs.forEach(x => { counted[x.id] = true; }); fams[d] = Object.keys(F).length;
     dom[d] = xs.length === 1 ? xs[0].score : zmeanW(xs);
+    P[d] = pool(xs); range[d] = P[d].range;
+    const old = xs.filter(x => x.stale); if (old.length) stale[d] = { ids: old.map(x => x.id), ago: Math.max(...old.map(x => x.ago)), all: old.length === xs.length };
+    const miss = (COVER[d] || []).filter(g => !g.some(f => F[f])); if (miss.length) partial[d] = miss.map(g => g[0]);
   }
-  const vals = DOMAINS.map(d => dom[d]).filter(x => x > 0), sorted = [...vals].sort((a, b) => b - a);
-  return { dom, counted, fams, nDom: vals.length, peak: sorted.length >= 2 ? zmean(sorted.slice(0, 2)) : null, balance: balanceOf(dom), provisional: vals.length < DOMAINS.length };
+  const have = all.filter(d => dom[d] > 0), top = [...have].sort((a, b) => dom[b] - dom[a]).slice(0, 2);
+  const peak = top.length === 2 ? zmean(top.map(d => dom[d])) : null;
+  return { dom, counted, fams, stale, partial, range, nDom: have.length, of: all.length, missing: all.filter(d => !(dom[d] > 0)),
+    peak, peakOf: top, peakRange: peak == null ? null : pool(top.map(d => ({ score: dom[d], w: 1, ...P[d] }))).range,
+    /* Peak is provisional while an untested domain could still be one of the best two, or one of the two is incomplete */
+    peakProvisional: have.length < all.length || top.some(d => partial[d]),
+    balance: balanceOf(dom), balanceRange: balanceRange(dom, range, all), provisional: have.length < all.length };
+}
+/* The level a set of results of one event stands for: the last three test days within FORM_DAYS of the newest one, the
+   middle one of three, the mean of two. The best of many tries keeps rising by luck alone; this does not. The window
+   hangs on the newest result, so nothing changes on the day a result turns 180 days old except its label. */
+function levelOf(xs, who) {
+  const by = {}; for (const e of xs) if (!by[e.pr.date] || e.r.p > by[e.pr.date].r.p) by[e.pr.date] = e;
+  const D = Object.values(by).sort((a, b) => a.ago - b.ago), L = D.filter(e => e.ago - D[0].ago <= FORM_DAYS).slice(0, 3), n = L.length;
+  let e = L[0];
+  if (n === 3) e = [...L].sort((a, b) => a.r.p - b.r.p)[1];
+  else if (n === 2) { const p = cdf(mean(L.map(x => invcdf(x.r.p)))), r = { ...e.r, value: mean(L.map(x => x.r.value)), p, tier: tierOf(p), extrap: L.some(x => x.r.extrap) }; e = { ...e, r, L: lensScores(e.pr.event, p, who.sex) }; }
+  return { ...e, score: e.L.trained, gen: e.L.gen, n, ago: D[0].ago, last: D[0].pr.date };
 }
 export function arena(prs, who, leanP, td = today()) {
-  const best = {}, form = {}, last = {};
+  const best = {}, all = {}, form = {}, now = {}, last = {};
   for (const pr of prs || []) {
     const r = evaluatePR(pr, who); if (!r.rankable) continue;
-    const ago = dayNum(td) - dayNum(pr.date || td), cf = prConf(pr), L = lensScores(pr.event, r.p, who.sex);
-    const e = { pr, r, score: L.trained, gen: L.gen, conf: cf, ago };
+    const ago = dayNum(td) - dayNum(pr.date || td), L = lensScores(pr.event, r.p, who.sex);
+    const e = { pr, r, L, score: L.trained, gen: L.gen, conf: prConf(pr), ago };
     if (!best[pr.event] || r.p > best[pr.event].r.p) best[pr.event] = e;
-    if (ago <= FORM_DAYS && (!form[pr.event] || r.p > form[pr.event].r.p)) form[pr.event] = e;
-    if (!last[pr.event] || ago < last[pr.event]) last[pr.event] = ago;
+    (all[pr.event] ||= []).push(e);
   }
-  const ent = (src, k) => Object.entries(src).map(([id, b]) => ({ id, score: b[k], w: (EVENTS[id].w || 1) * b.conf.c }));
-  const lt = { trained: domainsOf(ent(best, 'score')), gen: domainsOf(ent(best, 'gen')) };
-  const fm = { trained: domainsOf(ent(form, 'score')), gen: domainsOf(ent(form, 'gen')) };
-  /* status of each ranked event: in form, history (outside the form window, re-test not yet due) or re-test due */
-  const status = {};
-  for (const [id, ago] of Object.entries(last)) status[id] = ago <= FORM_DAYS ? 'form' : ago > RETEST_DAYS[EVENTS[id].domain] ? 'due' : 'history';
+  for (const [id, xs] of Object.entries(all)) { const e = now[id] = levelOf(xs, who); last[id] = e.ago; if (e.ago <= FORM_DAYS) form[id] = e; }
+  const ent = (src, k, cur) => Object.entries(src).filter(([, b]) => b.L[k] != null).map(([id, b]) => ({ id, score: b.L[k], w: EVENTS[id].w || 1, ago: b.ago, stale: cur && b.ago > FORM_DAYS, ...spreadOf(b, k, who) }));
+  const GEN = DOMAINS.filter(d => Object.values(EVENTS).some(ev => ev.domain === d && ev.pop && !ev.noPop)); // no population data for speed
+  const lt = { trained: domainsOf(ent(best, 'trained')), gen: domainsOf(ent(best, 'gen'), GEN) };
+  const fm = { trained: domainsOf(ent(now, 'trained', true)), gen: domainsOf(ent(now, 'gen', true), GEN) };
+  /* status of each ranked event: in form; history (older, but another event of the same family is in form); else due */
+  const status = {}, live = new Set(Object.keys(form).map(id => EVENTS[id].fam || id));
+  for (const id of Object.keys(last)) status[id] = form[id] ? 'form' : live.has(EVENTS[id].fam || id) ? 'history' : 'due';
   for (const [id, b] of Object.entries(best)) { b.counted = !!lt.trained.counted[id]; b.status = status[id]; b.form = form[id] || null; }
   /* which reference populations stand behind each domain score (the counted events) */
   const pops = {};
@@ -822,6 +935,6 @@ export function arena(prs, who, leanP, td = today()) {
   if (Lf('squat') && Lf('bench') && Lf('deadlift')) { const total = Lf('squat') + Lf('bench') + Lf('deadlift'), bw = mean(['squat', 'bench', 'deadlift'].map(bwOf)); gl = { total, bw, points: glPoints(who.sex, bw, total) }; }
   const benchGl = Lf('bench') ? glPoints(who.sex, bwOf('bench'), Lf('bench'), 'bench') : null;
   /* lifetime scores against trained people stay the headline fields (duels, level-ups, quests read them) */
-  return { best, form, status, pops, lt, fm, dom: lt.trained.dom, peak: lt.trained.peak, balance: lt.trained.balance, nDom: lt.trained.nDom, provisional: lt.trained.provisional, lean: leanP != null ? 100 * leanP : null, gl, benchGl };
+  return { best, form, now, status, pops, lt, fm, dom: lt.trained.dom, peak: lt.trained.peak, balance: lt.trained.balance, nDom: lt.trained.nDom, provisional: lt.trained.provisional, lean: leanP != null ? 100 * leanP : null, gl, benchGl };
 }
 export { CURVE };

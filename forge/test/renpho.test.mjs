@@ -89,17 +89,19 @@ import('../js/renpho.js').then(R => {
   assert.ok(at.ffm - flat['2026-12-10'].w * (1 - 0.192) > 3);
   assert.equal(JSON.stringify(rows), frozen, 'raw readings are never modified');
 
-  /* the band: ±1.0 point at a scan, +0.1 point a month; wider before the first scan */
-  near(R.bandSd(0), 1.0); near(R.bandSd(30.44 * 6), 1.6); near(R.bandSd(30.44 * 12), 2.2); near(R.bandSd(0, true), 1.5); near(R.bandSd(-30.44 * 3, true), 1.8);
-  near(c.sd, R.bandSd(12)); near(e.sd, R.bandSd(12)); near(e.hi - e.lo, 2 * e.sd);
+  /* the band: DEXA ±1.5 and the scale readings behind the bias, then time and, above all, weight moved since the scan */
+  near(c.anchors[0].sd0, 100 * Math.sqrt((P.mass / 100) ** 2 * (1.5 ** 2 + 1 / 3)) / P.mass, 1e-9, 'anchor uncertainty');
+  near(R.bandSd(0), 1.5); assert.ok(R.bandSd(30.44 * 12) > R.bandSd(30.44 * 6)); near(R.bandSd(0, { dW: 8, mass: 80 }), Math.hypot(1.5, 3)); assert.ok(R.bandSd(0, { pre: true }) > R.bandSd(0));
+  const sdAt = (days, w, n, pre) => R.bandSd(days, { base: c.anchors[0].sd0, dW: w - c.anchors[0].renphoW, mass: P.mass, perKg: c.anchors[0].perKg, n, pre });
+  near(e.sd, sdAt(12, wMed, 2)); near(c.sd, e.sd, 1e-9, 'the calibration reports the band of today'); near(e.hi - e.lo, 2 * e.sd);
   const old = { ...rows, '2027-06-10': { w: 85, bf: 18.5, fm: 15.73 } }, e6 = R.compAt(old, c.anchors, '2027-06-10');
-  near(e6.sd, R.bandSd(182), 1e-9, 'six months on'); assert.ok(e6.sd > 1.55 && e6.sd < 1.65);
+  near(e6.sd, sdAt(182, 85, 1), 1e-9, 'six months on'); assert.ok(R.compAt({ ...rows, '2027-06-10': { w: 78, bf: 16, fm: 12.5 } }, c.anchors, '2027-06-10').sd > e6.sd + 1, '8 kg lighter: much less sure');
   near(e6.ffmSd, e6.mass * e6.sd / 100, 1e-9, 'FFM band in kg follows the bf band');
 
   /* backcast before the anchor: labelled pre, wider band; the series covers every reading */
   const hist = { '2026-09-01': { w: 88, bf: 21.0, fm: 18.48 }, ...rows };
   const S = R.compSeries(hist, R.dxaAnchors(hist, [scan]));
-  assert.equal(S.length, 6); assert.equal(S[0].phase, 'pre'); near(S[0].sd, R.bandSd(100, true)); assert.ok(S[0].sd > R.bandSd(100));
+  assert.equal(S.length, 6); assert.equal(S[0].phase, 'pre'); near(S[0].sd, sdAt(100, 88, 1, true)); assert.ok(S[0].sd > sdAt(100, 88, 1));
   near(S[0].fm, 18.48 - c.bias, 1e-9, 'backcast uses the same bias');
 
   /* re-anchoring: a second DEXA reports the drift of the previous calibration, then takes over */
@@ -109,11 +111,34 @@ import('../js/renpho.js').then(R => {
   assert.equal(c2.anchors.length, 2); assert.equal(c2.dxaDate, '2027-03-10');
   const before = R.compAt(rows2, c2.anchors.slice(0, 1), '2027-03-10');
   assert.ok(c2.drift && c2.drift.prev === '2026-12-10'); near(c2.drift.est, before.bf); near(c2.drift.d, 13.0 - before.bf); near(c2.drift.dFm, P2.fm - before.fm);
-  assert.equal(c2.drift.within, Math.abs(13.0 - before.bf) <= before.sd);
-  const after = R.compAt(rows2, c2.anchors, '2027-04-10'); near(after.fm, 15.06 - c2.anchors[1].bias, 1e-9, 'new bias after the new scan'); near(after.sd, R.bandSd(31));
+  assert.equal(c2.drift.within, Math.abs(13.0 - before.bf) <= 1.645 * Math.hypot(before.sd, 1.5));
+  const [k1, k2] = c2.anchors, after = R.compAt(rows2, c2.anchors, '2027-04-10');
+  near(after.fm, 15.06 - (k2.bias + k2.slope * (84.6 - k2.renphoW)), 1e-9, 'bias and slope after the new scan');
+  /* the new scan is weighed against what the last one predicted, not swallowed whole */
+  assert.ok(k2.bias > Math.min(k1.bias, k2.biasRaw) && k2.bias < Math.max(k1.bias, k2.biasRaw)); assert.ok(k2.sd0 < k1.sd0, 'two scans are surer than one'); near(k1.bias, k1.biasRaw);
   /* between two scans the bias moves linearly from one to the other */
   const mid = R.compAt(rows2, c2.anchors, '2026-12-22'), f = 12 / 90;
   near(mid.fm, (16.34 + 16.13) / 2 - (c2.anchors[0].bias + (c2.anchors[1].bias - c2.anchors[0].bias) * f), 1e-9, 'interpolated bias'); assert.equal(mid.phase, 'between');
+  /* a scale that books 0.3 kg of false fat per kg of weight: the slope is learned over several scans */
+  {
+    const S = [], R3 = {}; let w = 85, f = 12;
+    for (const [d, dw] of [['2026-03-01', 0], ['2026-09-01', 6], ['2027-03-01', -6], ['2027-09-01', 6]]) { w += dw; f += 0.4 * dw; S.push({ method: 'dxa', date: d, bf: 100 * f / w, lean: w - f - 3.3, bmc: 3.3 }); R3[d] = { w, fm: f + 5 + 0.3 * (w - 85), bf: 100 * (f + 5 + 0.3 * (w - 85)) / w }; }
+    const A = R.dxaAnchors(R3, S); assert.equal(A[0].slope, 0); assert.ok(A[3].slope > 0.1 && A[3].slope <= 0.3, String(A[3].slope)); assert.ok(A[3].perKg < A[0].perKg);
+  }
+  /* the audit's scenarios: a year of cutting or bulking with a scale that misreads the change stays within about 1.2 SD */
+  for (const [dW, real, seen] of [[6, 0.4, 0.7], [6, 0.4, 0.9], [-8, 0.85, 0.5], [-8, 0.85, 0.7]]) {
+    const w0 = P.mass, f0 = P.fm + 5, rr = { '2026-12-10': { w: w0, fm: f0, bf: 100 * f0 / w0 }, '2027-06-10': { w: w0 + dW, fm: f0 + seen * dW, bf: 100 * (f0 + seen * dW) / (w0 + dW) } };
+    const x = R.compAt(rr, R.dxaAnchors(rr, [scan]), '2027-06-10'), truth = 100 * (P.fm + real * dW) / (w0 + dW);
+    assert.ok(Math.abs(x.bf - truth) < 1.2 * x.sd, `${dW} kg: off by ${x.bf - truth}, band ${x.sd}`);
+    assert.equal(R.dxaCalibration(rr, [scan]).rescan.k, 'kg');
+  }
+  assert.equal(c.rescan, null);
+  /* the fat mass printed on the report beats the rounded percentage; parts that do not add up are flagged */
+  const q = R.scanParts({ method: 'dxa', date: '2026-12-10', bf: 14.0, fm: 11.8, lean: 70.0, bmc: 3.3 }); near(q.mass, 85.1); near(q.bf, 100 * 11.8 / 85.1); near(q.fm, 11.8);
+  assert.equal(R.scanCheck({ bf: 14.0, fm: 11.93, lean: 70, bmc: 3.3 }).ok, true); assert.equal(R.scanCheck({ bf: 14.0, fm: 11.4, lean: 70, bmc: 3.3 }).ok, false); assert.equal(R.scanCheck({ bf: 14, lean: 70 }), null);
+  /* tape against scale: compares changes, not levels */
+  { const est = { phase: 'post', date: '2027-04-10', bf: 18 }, an = c.anchors[0], T = v => [{ date: '2026-12-12', v: 16 }, { date: '2027-04-08', v }];
+    assert.equal(R.tapeCheck(T(19.5), an, est, x => x.v).flag, false); assert.equal(R.tapeCheck(T(15), an, est, x => x.v).flag, true); assert.equal(R.tapeCheck(T(15).slice(1), an, est, x => x.v), null); }
   /* RMR follows the calibrated fat-free mass: with full trust (band ≤ 4 points) the FFM equations hold three quarters
      of the trained ensemble (Tinsley 25.9, ten Haaf 22.771, Cunningham 22 kcal per kg, a quarter each) */
   import('../js/calc.js').then(C => {

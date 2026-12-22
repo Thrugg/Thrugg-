@@ -377,7 +377,7 @@ const EN2 = {
     leanShort: 'lean', measured: 'From photos: waist {w} {u}, neck {n} {u}{h}',
     m: { biaRenpho: 'Renpho scale (median of {n} readings)', biaRenphoCal: 'Renpho scale, corrected by your DEXA ({o} points; median of {n} readings)' },
     rp: { subqLead: 'The fat under the skin: the part that shows in the mirror. A manufacturer estimate; no independent validation exists.',
-      caveat: 'Bioimpedance estimates. In a 12-week validation against DEXA, a foot-to-foot scale repeated itself within 2 % yet did not track the real change in body fat. Read its trend as a weight trend, and judge fat loss by tape, photos and DEXA. Forge uses the weight, and the body-fat figure as a rough estimate (±6 points) until a DEXA anchors it: then the scale’s fat mass is corrected by the DEXA and the band starts at ±1 point, widening 0.1 point a month.' }
+      caveat: 'Bioimpedance estimates. In a 12-week validation against DEXA, a foot-to-foot scale repeated itself within 2 % yet did not track the real change in body fat. Read its trend as a weight trend, and judge fat loss by tape, photos and DEXA. Forge uses the weight, and the body-fat figure as a rough estimate (±6 points) until a DEXA anchors it: then the scale’s fat mass is corrected by the DEXA and the band starts near ±1.7 points, widening mainly when your weight moves.' }
   },
   hs: {
     title: 'Healthspan', lead: 'Five markers that say more about the next thirty years than your weight does. Each stands alone: Forge never blends them into a “biological age”.',
@@ -552,7 +552,7 @@ const FR2 = {
     leanShort: 'maigre', measured: 'D’après les photos : taille {w} {u}, cou {n} {u}{h}',
     m: { biaRenpho: 'Balance Renpho (médiane de {n} mesures)', biaRenphoCal: 'Balance Renpho, corrigée par ton DEXA ({o} points ; médiane de {n} mesures)' },
     rp: { subqLead: 'La graisse sous la peau : celle qui se voit dans le miroir. Une estimation du fabricant ; aucune validation indépendante n’existe.',
-      caveat: 'Estimations par impédance. Dans une validation de 12 semaines face au DEXA, une balance pieds-pieds se répétait à 2 % près sans suivre pour autant la vraie variation de masse grasse. Lis sa tendance comme une tendance de poids, et juge la perte de gras au mètre ruban, aux photos et au DEXA. Forge utilise le poids, et la masse grasse comme estimation grossière (±6 points) jusqu’à ce qu’un DEXA l’ancre : la masse grasse de la balance est alors corrigée par le DEXA et la fourchette part de ±1 point, puis s’élargit de 0,1 point par mois.' }
+      caveat: 'Estimations par impédance. Dans une validation de 12 semaines face au DEXA, une balance pieds-pieds se répétait à 2 % près sans suivre pour autant la vraie variation de masse grasse. Lis sa tendance comme une tendance de poids, et juge la perte de gras au mètre ruban, aux photos et au DEXA. Forge utilise le poids, et la masse grasse comme estimation grossière (±6 points) jusqu’à ce qu’un DEXA l’ancre : la masse grasse de la balance est alors corrigée par le DEXA et la fourchette part d’environ ±1,7 point, puis s’élargit surtout quand ton poids bouge.' }
   },
   hs: {
     title: 'Longévité', lead: 'Cinq repères qui en disent plus sur tes trente prochaines années que ton poids. Chacun se lit seul : Forge ne les fond jamais en un « âge biologique ».',
@@ -767,7 +767,7 @@ const EN5 = {
     batTitle: 'Quarterly test battery', batLead: 'Seven tests in one session, every quarter, under the same recorded conditions: countermovement jump, broad jump, 10 and 30 m (one run), 505, trap-bar deadlift or isometric mid-thigh pull, pull-ups and a 2 km row. Trended over time, each change checked against measurement noise.',
     batNever: 'No battery yet. Plan one session of about 90 minutes.', batDue: 'Due now: the last battery was on {d}.', batNext: 'Next battery around {d}, in {n} days.',
     batVsPrev: 'Battery of {d} against {p}', batVsBest: 'Battery of {d}, against your previous result in each test',
-    batTest: 'Test', batBefore: 'Before', batNow: 'Now', batChange: 'Change', batSum: '{r} real gains and {d} real drops out of {n} results. Everything else moved less than the noise of two tests.',
+    batTest: 'Test', batBefore: 'Before', batNow: 'Now', batChange: 'Change', batSum: 'Real gains: {r}. Real drops: {d}. Results compared: {n}. Everything else moved less than the noise of two tests.',
     batStart: 'Start a test session', batSave: 'Save the session', batHow: 'How to run it',
     batSteps: ['Same time of day, same place, same shoes as last time. Nothing hard in the 48 hours before.', 'Warm up 15 minutes: easy cardio, mobility, build-up jumps and strides.', 'Countermovement jump and broad jump: best of three, a minute between tries.', '10 and 30 m from a standing start (one run timed at both marks if you can), then the 505 on each turning leg: two tries each, 3 minutes between.', 'Trap-bar deadlift to a heavy single or a 3–5 rep max, or three isometric mid-thigh pulls on a force plate.', 'One all-out set of pull-ups, dead hang to chin over the bar.', 'Last: 2,000 m on the rowing machine, all out.'],
     batWhy: 'Why a battery: tested together, the results share one set of conditions, so the change from one quarter to the next is about you, not about the day. The order goes from the least to the most fatiguing.',
@@ -834,7 +834,7 @@ const FR5 = {
     batTitle: 'Batterie de tests trimestrielle', batLead: 'Sept tests en une séance, chaque trimestre, dans les mêmes conditions notées : saut avec contre-mouvement, saut en longueur, 10 et 30 m (une seule course), 505, soulevé de terre à la trap bar ou tirage isométrique mi-cuisse, tractions et 2 km de rameur. Suivie dans le temps, chaque évolution comparée au bruit de mesure.',
     batNever: 'Pas encore de batterie. Prévois une séance d’environ 90 minutes.', batDue: 'À faire : la dernière batterie date du {d}.', batNext: 'Prochaine batterie vers le {d}, dans {n} jours.',
     batVsPrev: 'Batterie du {d} face à celle du {p}', batVsBest: 'Batterie du {d}, face à ton résultat précédent dans chaque test',
-    batTest: 'Test', batBefore: 'Avant', batNow: 'Maintenant', batChange: 'Évolution', batSum: '{r} vrais progrès et {d} vraies baisses sur {n} résultats. Le reste a moins bougé que le bruit de deux tests.',
+    batTest: 'Test', batBefore: 'Avant', batNow: 'Maintenant', batChange: 'Évolution', batSum: 'Vrais progrès : {r}. Vraies baisses : {d}. Résultats comparés : {n}. Le reste a moins bougé que le bruit de deux tests.',
     batStart: 'Lancer une séance de tests', batSave: 'Enregistrer la séance', batHow: 'Comment la mener',
     batSteps: ['Même heure, même lieu, mêmes chaussures que la dernière fois. Rien de dur dans les 48 heures avant.', 'Échauffement 15 minutes : cardio facile, mobilité, sauts et accélérations progressifs.', 'Saut avec contre-mouvement et saut en longueur : meilleur de trois, une minute entre les essais.', '10 et 30 m départ debout (une seule course chronométrée aux deux repères si possible), puis le 505 sur chaque jambe d’appui : deux essais chacun, 3 minutes entre.', 'Soulevé de terre à la trap bar jusqu’à une charge lourde sur 1 ou un max sur 3–5 répétitions, ou trois tirages isométriques mi-cuisse sur plateforme de force.', 'Une série maximale de tractions, bras tendus jusqu’au menton au-dessus de la barre.', 'En dernier : 2 000 m au rameur, à fond.'],
     batWhy: 'Pourquoi une batterie : testés ensemble, les résultats partagent les mêmes conditions, donc l’écart d’un trimestre à l’autre parle de toi, pas du jour. L’ordre va du moins fatigant au plus fatigant.',
@@ -960,6 +960,131 @@ const FR6 = {
   }
 };
 deep(EN, EN5); deep(FR, FR5); deep(EN, EN6); deep(FR, FR6);
+
+/* Honest scores: ranges, old results kept, wider battery, DEXA band tied to weight change (22 Dec 2026) */
+const EN7 = {
+  new: {
+    title: 'What changed in this version', lead: 'The Arena now shows how sure it is, and a score can no longer rise because you skipped a test.',
+    items: [
+      ['Old results keep counting', 'When a result passes 180 days, the area keeps its latest known level, marked as old. Before, a weak area simply left Balance and the score went up.'],
+      ['Ranges, not false precision', 'Every score has a 90 % range: test noise, how the test was done, and the assumptions behind the comparison group. A tier is only given when the whole range fits in it.'],
+      ['Form is your usual level', 'Form is now the middle of your last three test days, not the luckiest one. Best ever stays beside it.'],
+      ['Stricter “real gain”', 'A new result is compared with your recent level, not your best day, and a battery asks more of each test because it runs many at once.'],
+      ['A battery that covers everything', 'Squat, bench, flying 10 m, push-ups and a 5 km run (or VO₂max) join. Do the endurance tests on another day: the session stays open for two weeks.'],
+      ['Ranked at the age you were', 'Results are scored at your age on the test day, and a birthday no longer moves a score.'],
+      ['DEXA band', 'The band around your body fat now widens mainly when your weight moves, and Forge says when a new scan is worth it. The scan form takes the fat mass printed on the report.'],
+    ]
+  },
+  sig: {
+    batteryNever: '*No test battery yet.* A short set of tests under recorded conditions gives every area a current figure.',
+    retestDue: '*{n} records* are over 180 days old with nothing newer in the same movement: {list}. They still count, as old results.', retestDue1: '*One record* is over 180 days old with nothing newer in the same movement: {list}. It still counts, as an old result.',
+    rescanKg: 'Your weight has moved ~{w}~ since your DEXA. *The body-fat estimate is less sure now:* a new scan would settle it.', rescanDays: 'Your last DEXA is ~{n} months~ old. A new scan would re-anchor the body-fat estimate.',
+    act: { physique: 'Open Physique' }
+  },
+  fuel: { near: 'Close call: {v} % ± {sd} covers the {x} % line where this advice changes to “{m}”. Both are defensible; no need to switch plans over it.' },
+  phys: {
+    fatKg: 'Fat mass', scanHint: 'From a DEXA report, take the “Total” row: fat, lean (without bone) and bone mineral. With all three, Forge uses those figures instead of the rounded percentage.',
+    scanGap: 'These figures do not add up: fat ÷ (fat + lean + bone) gives {a} % of {m}, but you typed {b} %. Check the “Total” row of the report. Save anyway?',
+    comp: { how: { dxaCal: 'DEXA-calibrated scale estimate: median of {n} readings in the last 7 days, corrected by your DEXA of {d} (scale alone: {r} %). The band widens with time, and faster when your weight moves.' } },
+    bfh: { noteCal: 'Grey dots: the scale’s own readings, stored unchanged. Line: the same readings corrected by your DEXA (7-day medians, then smoothed); dashed before the first scan, where the correction is carried backwards. Shaded: the band (1 SD), narrowest at a scan, wider with every kilo and month away from it. Large dots: DEXA scans.' },
+    rp: {
+      learned: 'With {n} scans, Forge blends them instead of trusting only the last, and has learned that the scale misreads {s} kg of fat for each kg of weight you move.',
+      rescanKg: 'Your weight has moved {w} since the scan. A scale can mistake muscle for fat when weight changes, so the estimate is now ± {sd} points. A new DEXA would settle it.',
+      rescanDays: 'The scan is {n} months old. A new DEXA would re-anchor the estimate.',
+      tapeOk: 'Tape check: since the scan the scale says {a} points of body fat, the tape {b}. They agree.',
+      tapeOff: 'Tape and scale disagree: since the scan the scale says {a} points of body fat, the tape {b}. One of them has drifted; measure again, or book a DEXA.',
+      driftIn: 'New DEXA of {d}: the calibration from {p} predicted {e} %, the scan measured {x} % ({dd} points, {f} of fat). That is within what two measurements can differ by (± {sd}).',
+      driftOut: 'New DEXA of {d}: the calibration from {p} predicted {e} %, the scan measured {x} % ({dd} points, {f} of fat). That is more than chance explains (± {sd}): the scale’s bias had moved, and the calibration has followed.',
+      reanchored: 'Saved. The previous calibration predicted {e} %, the DEXA measured {x} % ({dd} points). Calibration updated.'
+    }
+  },
+  arena: {
+    range: '90 % range {lo}–{hi}', tierSpan: 'Two tiers mean that the range covers both ends. More tests, better recorded, narrow it.', bossGap: 'best {now}, {p} % to go',
+    oldIn: 'Old results in: {l}', noForm: 'No test in 180 days: last known level', partOld: 'Includes a result from {d}', partial: 'Partial: no {l} test',
+    peakProv: 'Provisional — best two of {n} tested domains, out of {of}', peakPartial: 'Provisional — one of the two is only partly tested',
+    untestedTip: 'Not tested yet: {l}. The Balance range allows for them; testing them is the surest way to narrow it.', noPopData: 'No data on all adults exist for this area, so it is left out of this comparison.',
+    formNow: 'Current level: {v} on {d}', formNowN: 'Current level: {v}, the middle of your last {n} test days (latest {d})', extrap: 'Beyond the published figures: this rank is an extrapolation.', lastIs: 'Latest {v}:',
+    choose: '— choose —', sayHow: 'Say how it was measured: it changes what the result is worth.', sayHowL: 'Say how these were measured or timed: {list}.',
+    lvlNoise: 'The tier is reached, but the gain over your recent level is still inside measurement noise. Do it again to be sure.',
+    famSkip: 'Not counted: same movement family as {ev}, which ranks higher or is more recent. Three variants of one movement measure one quality.',
+    cf: { unrec: 'conditions not recorded', noTiming: 'timing method not recorded' },
+    toast: { real: 'Saved. {d}: a real gain on your recent level, beyond the noise ({n}).', noise: 'Saved. {d} on your recent level, inside the noise ({n}): no real change yet.', noiseDown: 'Saved. {d} against your recent level, inside the noise ({n}): not a real drop.', drop: 'Saved. {d} against your recent level: a real drop, beyond the noise ({n}).', same: 'Saved. Same as your recent level.' },
+    noiseBox: 'Noise of one test: about {te}. Between two single tests, a change must reach {bar} to count as real; with several earlier tests the bar is lower.',
+    condLead: 'Leave a field empty if you did not note it. Conditions never move a score: weak or missing ones widen its range and the noise band.',
+    lensNoteG: 'Every score is placed against all adults of your sex (and age where the data allow). Lifts and rows come from trained people and are converted with a Forge model. Speed is left out: no data on all adults exist. There is no tier ladder here.',
+    formText: 'Form and best ever. Form is the middle of your last three test days (within 180 days of the latest), because the best of many tries keeps rising by luck alone. After 180 days without a test the last known level still counts, marked as old, so skipping a weak test never lifts a score. A re-test is due when a movement has nothing newer than 180 days.',
+    lensText: 'Reference populations. The sources compare you with different groups: gym lifters, Concept2 rankers, licensed sprinters, the general population. Forge moves every result to one scale: people who train it (default, with tiers) or all adults. The conversion rests on two assumptions, not data: how many adults train a quality, and how far they are ahead (about 1.5 SD). For jumps, grip and VO₂max that is the largest part of the range you see.',
+    confText: 'Ranges and confidence. The range holds the true score about nine times in ten if the model is right. It adds test noise (wider for a stopwatch, a watch VO₂max, a 1RM from many reps, or conditions you did not record) and the comparison-group assumptions. Confidence never changes the score itself. Areas you have not tested are allowed anywhere from 10 to 90 in the Balance range.',
+    batLead: 'Twelve short tests every quarter under the same recorded conditions, over two days: jumps, sprints, 505, squat, bench, pull-ups and push-ups first; a 2 km row and a 5 km run (or VO₂max) on another day. Every area gets a current result, and each change is checked against measurement noise.',
+    batNever: 'No battery yet. Plan about two hours, plus the endurance tests on another day.',
+    batOpen: 'Still open: {l}. Add them within two weeks of the first test.', batGoOn: 'Continue the battery', batContinue: 'Continuing the battery of {d}: only the missing tests are listed.',
+    batSum: 'Real gains: {r}. Real drops: {d}. Results compared: {n}. The bar rises with the number of tests, so that a false gain anywhere in the session stays unlikely (about 1 in 10).',
+    batSteps: ['Same time of day, same place, same shoes as last time. Nothing hard in the 48 hours before.', 'Warm up 15 minutes: easy cardio, mobility, build-up jumps and strides.', 'Countermovement jump and broad jump: best of three, a minute between tries.', '10 and 30 m from a standing start (one run timed at both marks if you can). With gates at 20 and 30 m, the last 10 m of that run is close to your flying 10 m. Then the 505 on each turning leg: two tries each, 3 minutes between.', 'Squat, then bench press: a heavy single or a 3–5 rep max. Deadlift, trap bar or mid-thigh pull can replace the squat, but the last two are not ranked.', 'One all-out set of pull-ups, dead hang to chin over the bar, then one of push-ups.', 'Another day, rested: 2,000 m on the rowing machine. A third day: 5 km run, all out, or a VO₂max test.'],
+    batWhy: 'Why a battery: tested the same way each time, the change from one quarter to the next is about you, not about the day. The order goes from the least to the most fatiguing, and endurance gets its own day because it would spoil the sprints.'
+  }
+};
+const FR7 = {
+  new: {
+    title: 'Ce qui a changé dans cette version', lead: 'L’Arène montre maintenant son degré de certitude, et un score ne peut plus monter parce que tu as sauté un test.',
+    items: [
+      ['Les vieux résultats comptent encore', 'Quand un résultat dépasse 180 jours, le domaine garde son dernier niveau connu, signalé comme ancien. Avant, un domaine faible quittait l’Équilibre et le score montait.'],
+      ['Des fourchettes, pas de fausse précision', 'Chaque score a une fourchette à 90 % : bruit du test, façon de tester, hypothèses sur le groupe de comparaison. Un rang n’est donné que si toute la fourchette y tient.'],
+      ['La forme, c’est ton niveau habituel', 'La forme est désormais le milieu de tes trois derniers jours de test, pas le plus chanceux. Le meilleur à vie reste à côté.'],
+      ['« Vrai progrès » plus exigeant', 'Un nouveau résultat est comparé à ton niveau récent, pas à ton meilleur jour, et une batterie exige plus de chaque test car elle en enchaîne beaucoup.'],
+      ['Une batterie qui couvre tout', 'Squat, développé couché, 10 m lancé, pompes et 5 km (ou VO₂max) s’ajoutent. Fais l’endurance un autre jour : la séance reste ouverte deux semaines.'],
+      ['Classé à l’âge du test', 'Les résultats sont notés à ton âge le jour du test, et un anniversaire ne fait plus bouger un score.'],
+      ['Fourchette DEXA', 'La fourchette de masse grasse s’élargit surtout quand ton poids bouge, et Forge te dit quand un nouvel examen vaut le coup. Le formulaire accepte la masse grasse imprimée sur le compte rendu.'],
+    ]
+  },
+  sig: {
+    batteryNever: '*Pas encore de batterie de tests.* Une courte série de tests dans des conditions notées donne à chaque domaine un chiffre actuel.',
+    retestDue: '*{n} records* ont plus de 180 jours, sans rien de plus récent dans le même mouvement : {list}. Ils comptent encore, comme résultats anciens.', retestDue1: '*Un record* a plus de 180 jours, sans rien de plus récent dans le même mouvement : {list}. Il compte encore, comme résultat ancien.',
+    rescanKg: 'Ton poids a bougé de ~{w}~ depuis ton DEXA. *L’estimation de masse grasse est moins sûre :* un nouvel examen trancherait.', rescanDays: 'Ton dernier DEXA date de ~{n} mois~. Un nouvel examen recalerait l’estimation de masse grasse.',
+    act: { physique: 'Ouvrir Physique' }
+  },
+  fuel: { near: 'Cas limite : {v} % ± {sd} couvre le seuil de {x} % où ce conseil devient « {m} ». Les deux se défendent ; inutile de changer de plan pour ça.' },
+  phys: {
+    fatKg: 'Masse grasse', scanHint: 'Sur un compte rendu DEXA, prends la ligne « Total » : graisse, maigre (sans l’os) et contenu minéral osseux (CMO). Avec les trois, Forge utilise ces chiffres au lieu du pourcentage arrondi.',
+    scanGap: 'Ces chiffres ne collent pas : graisse ÷ (graisse + maigre + os) donne {a} % de {m}, mais tu as saisi {b} %. Vérifie la ligne « Total » du compte rendu. Enregistrer quand même ?',
+    comp: { how: { dxaCal: 'Estimation de la balance calibrée sur DEXA : médiane de {n} mesures sur 7 jours, corrigée par ton DEXA du {d} (balance seule : {r} %). La fourchette s’élargit avec le temps, et plus vite quand ton poids bouge.' } },
+    bfh: { noteCal: 'Points gris : les mesures de la balance, conservées telles quelles. Ligne : les mêmes mesures corrigées par ton DEXA (médianes sur 7 jours, puis lissées) ; en pointillés avant le premier examen, où la correction est reportée vers le passé. Zone ombrée : la fourchette (1 écart-type), la plus étroite à l’examen, plus large à chaque kilo et chaque mois qui s’en éloigne. Gros points : les examens DEXA.' },
+    rp: {
+      learned: 'Avec {n} examens, Forge les combine au lieu de ne croire que le dernier, et a appris que la balance se trompe de {s} kg de graisse par kg de poids pris.',
+      rescanKg: 'Ton poids a bougé de {w} depuis l’examen. Une balance peut prendre du muscle pour de la graisse quand le poids change : l’estimation est maintenant à ± {sd} points. Un nouveau DEXA trancherait.',
+      rescanDays: 'L’examen date de {n} mois. Un nouveau DEXA recalerait l’estimation.',
+      tapeOk: 'Contrôle au mètre ruban : depuis l’examen, la balance indique {a} points de masse grasse, le ruban {b}. Ils concordent.',
+      tapeOff: 'Ruban et balance divergent : depuis l’examen, la balance indique {a} points de masse grasse, le ruban {b}. L’un des deux a dérivé ; remesure, ou prévois un DEXA.',
+      driftIn: 'Nouveau DEXA du {d} : la calibration du {p} prévoyait {e} %, l’examen a mesuré {x} % ({dd} points, {f} de graisse). C’est l’écart normal entre deux mesures (± {sd}).',
+      driftOut: 'Nouveau DEXA du {d} : la calibration du {p} prévoyait {e} %, l’examen a mesuré {x} % ({dd} points, {f} de graisse). C’est plus que le hasard (± {sd}) : le biais de la balance avait bougé, et la calibration a suivi.',
+      reanchored: 'Enregistré. La calibration précédente prévoyait {e} %, le DEXA a mesuré {x} % ({dd} points). Calibration mise à jour.'
+    }
+  },
+  arena: {
+    range: 'fourchette à 90 % : {lo}–{hi}', tierSpan: 'Deux rangs : la fourchette va de l’un à l’autre. Plus de tests, mieux notés, la resserrent.', bossGap: 'record {now}, encore {p} %',
+    oldIn: 'Résultats anciens : {l}', noForm: 'Aucun test en 180 jours : dernier niveau connu', partOld: 'Inclut un résultat du {d}', partial: 'Partiel : aucun test de {l}',
+    peakProv: 'Provisoire — deux meilleurs des {n} domaines testés, sur {of}', peakPartial: 'Provisoire — l’un des deux n’est testé qu’en partie',
+    untestedTip: 'Pas encore testé : {l}. La fourchette de l’Équilibre en tient compte ; les tester est le plus sûr moyen de la resserrer.', noPopData: 'Aucune donnée sur l’ensemble des adultes pour ce domaine : il est exclu de cette comparaison.',
+    formNow: 'Niveau actuel : {v} le {d}', formNowN: 'Niveau actuel : {v}, le milieu de tes {n} derniers jours de test (dernier le {d})', extrap: 'Au-delà des chiffres publiés : ce classement est une extrapolation.', lastIs: 'Dernier : {v},',
+    choose: '— choisir —', sayHow: 'Indique comment c’était mesuré : cela change la valeur du résultat.', sayHowL: 'Indique comment ces tests ont été mesurés ou chronométrés : {list}.',
+    lvlNoise: 'Le rang est atteint, mais le gain sur ton niveau récent reste dans le bruit de mesure. Refais-le pour être sûr.',
+    famSkip: 'Non compté : même famille de mouvement que {ev}, mieux classé ou plus récent. Trois variantes d’un mouvement mesurent une seule qualité.',
+    cf: { unrec: 'conditions non notées', noTiming: 'chronométrage non noté' },
+    toast: { real: 'Enregistré. {d} : un vrai progrès sur ton niveau récent, au-delà du bruit ({n}).', noise: 'Enregistré. {d} sur ton niveau récent, dans le bruit ({n}) : pas encore de vrai changement.', noiseDown: 'Enregistré. {d} face à ton niveau récent, dans le bruit ({n}) : pas une vraie baisse.', drop: 'Enregistré. {d} face à ton niveau récent : une vraie baisse, au-delà du bruit ({n}).', same: 'Enregistré. Identique à ton niveau récent.' },
+    noiseBox: 'Bruit d’un test : environ {te}. Entre deux tests isolés, un changement doit atteindre {bar} pour être réel ; avec plusieurs tests antérieurs, le seuil est plus bas.',
+    condLead: 'Laisse vide ce que tu n’as pas noté. Les conditions ne déplacent jamais un score : faibles ou absentes, elles élargissent sa fourchette et la marge de bruit.',
+    lensNoteG: 'Chaque score est placé face à tous les adultes de ton sexe (et de ton âge quand les données le permettent). Charges et rameur viennent de pratiquants et sont convertis avec un modèle de Forge. La vitesse est exclue : aucune donnée sur l’ensemble des adultes. Pas d’échelle de rangs ici.',
+    formText: 'Forme et meilleur à vie. La forme est le milieu de tes trois derniers jours de test (à moins de 180 jours du dernier), car le meilleur de nombreux essais monte par simple chance. Après 180 jours sans test, le dernier niveau connu compte encore, signalé comme ancien : sauter un test faible ne fait jamais monter un score. Un retest est à faire quand un mouvement n’a rien de plus récent que 180 jours.',
+    lensText: 'Populations de référence. Les sources te comparent à des groupes différents : pratiquants de salle, classés Concept2, sprinteurs licenciés, population générale. Forge ramène chaque résultat sur une seule échelle : ceux qui s’entraînent (par défaut, avec les rangs) ou tous les adultes. La conversion repose sur deux hypothèses, pas sur des données : la part d’adultes qui travaillent une qualité, et leur avance (environ 1,5 écart-type). Pour les sauts, la préhension et la VO₂max, c’est la plus grande part de la fourchette affichée.',
+    confText: 'Fourchettes et fiabilité. La fourchette contient le vrai score environ neuf fois sur dix si le modèle est juste. Elle additionne le bruit du test (plus large au chrono manuel, pour une VO₂max de montre, un 1RM tiré de nombreuses répétitions ou des conditions non notées) et les hypothèses sur le groupe de comparaison. La fiabilité ne change jamais le score lui-même. Un domaine non testé peut se situer n’importe où entre 10 et 90 dans la fourchette de l’Équilibre.',
+    batLead: 'Douze tests courts chaque trimestre, dans les mêmes conditions notées, sur deux jours : sauts, sprints, 505, squat, développé couché, tractions et pompes d’abord ; 2 km de rameur et 5 km de course (ou VO₂max) un autre jour. Chaque domaine reçoit un résultat actuel, et chaque évolution est comparée au bruit de mesure.',
+    batNever: 'Pas encore de batterie. Prévois environ deux heures, plus l’endurance un autre jour.',
+    batOpen: 'Encore à faire : {l}. Ajoute-les dans les deux semaines qui suivent le premier test.', batGoOn: 'Continuer la batterie', batContinue: 'Suite de la batterie du {d} : seuls les tests manquants sont listés.',
+    batSum: 'Vrais progrès : {r}. Vraies baisses : {d}. Résultats comparés : {n}. Le seuil monte avec le nombre de tests, pour qu’un faux progrès dans la séance reste improbable (environ 1 sur 10).',
+    batSteps: ['Même heure, même lieu, mêmes chaussures que la dernière fois. Rien de dur dans les 48 heures avant.', 'Échauffement 15 minutes : cardio facile, mobilité, sauts et accélérations progressifs.', 'Saut avec contre-mouvement et saut en longueur : meilleur de trois, une minute entre les essais.', '10 et 30 m départ debout (une seule course chronométrée aux deux repères si possible). Avec des cellules à 20 et 30 m, les 10 derniers mètres sont proches de ton 10 m lancé. Puis le 505 sur chaque jambe d’appui : deux essais chacun, 3 minutes entre.', 'Squat, puis développé couché : une charge lourde sur 1 ou un max sur 3–5 répétitions. Soulevé de terre, trap bar ou tirage mi-cuisse peuvent remplacer le squat, mais les deux derniers ne sont pas classés.', 'Une série maximale de tractions, bras tendus jusqu’au menton au-dessus de la barre, puis une de pompes.', 'Un autre jour, reposé : 2 000 m au rameur. Un troisième jour : 5 km de course à fond, ou un test de VO₂max.'],
+    batWhy: 'Pourquoi une batterie : testé chaque fois de la même façon, l’écart d’un trimestre à l’autre parle de toi, pas du jour. L’ordre va du moins fatigant au plus fatigant, et l’endurance a son propre jour car elle gâcherait les sprints.'
+  }
+};
+deep(EN, EN7); deep(FR, FR7);
 
 
 const DICT = { en: EN, fr: FR };

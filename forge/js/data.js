@@ -2,7 +2,7 @@
    Every number here comes from a source listed in SOURCES. Values marked `modelled` or `est`
    are derived by Forge from those sources; the method is described in MAINTAINING-forge.md. */
 
-export const DATA_VERSION = '2026.12.16';
+export const DATA_VERSION = '2026.12.22';
 
 export const SOURCES = {
   sl: { name: 'Strength Level standards (1RM, by bodyweight)', url: 'https://strengthlevel.com/strength-standards', pop: { en: 'Lifters who log lifts on Strength Level (self-selected gym-goers)', fr: 'Pratiquants qui enregistrent leurs charges sur Strength Level (public de salle)' }, date: '03/2026', conf: 'medium' },
@@ -276,14 +276,22 @@ export const DOMAIN_AGG = { aerobic: 'max' };
    (rower, bike, ski) and overlap explosive power and speed. Upper-body endurance counts half: max reps of pull-ups and
    push-ups are a narrow slice of strength endurance. Peak (best two domains) is not weighted. */
 export const BALANCE_W = { strength: 1, speed: 1, explosive: 1, aerobic: 1, power: 0.5, upper: 0.5 };
-/* Current form: results from the last FORM_DAYS count as form. Speed, power and explosive qualities fade fastest
-   after a break, so their records are flagged for a re-test after 6 months; strength, upper-body endurance and
-   aerobic records after 12 months. Nothing is decayed: lifetime best and form are shown side by side. */
+/* Movement families a domain needs before its score counts as complete (one of each group). Less than that is shown as
+   "partial": a bench press alone says little about strength. */
+export const COVER = { strength: [['press'], ['lower']], upper: [['pull'], ['push']], explosive: [['vertical', 'horizontal']], speed: [['sprint', 'maxv']] };
+/* Where an untested domain could plausibly sit among people who train it (10th to 90th percentile): sets the range of a
+   provisional Balance. */
+export const MISSING_RANGE = [10, 90];
+/* Current form: results from the last FORM_DAYS count as form, and a re-test is due the day a movement family drops
+   out of it. The latest known result keeps counting after that, marked as old. */
 export const FORM_DAYS = 180;
-export const RETEST_DAYS = { speed: 183, explosive: 183, power: 183, strength: 365, upper: 365, aerobic: 365 };
-/* Standardised quarterly battery: one session, conditions recorded once, trended over time.
-   Order follows the usual sequence (least fatiguing first, the 2 km row last). */
-export const BATTERY = ['vjump', 'sljump', 'sprint10', 'sprint30', 'cod505', 'trapbar', 'imtp', 'pullups', 'row2k'];
+/* Standardised quarterly battery, trended over time. One slot = one test, where a slot lists alternatives the first is the
+   default. Every full-weight domain gets a ranked test (squat and bench, flying 10 m, jumps, 5 km or VO2max), so a
+   battery alone can refresh Peak and Balance. Order: least fatiguing first; the rowing and the run belong on another day
+   (BATTERY_OPEN: days a session stays open for the missing tests). */
+export const BATTERY_SLOTS = [['vjump'], ['sljump'], ['sprint10'], ['sprint30'], ['fly10'], ['cod505'], ['squat', 'deadlift', 'trapbar', 'imtp'], ['bench'], ['pullups'], ['pushups'], ['row2k'], ['run5k', 'vo2']];
+export const BATTERY = BATTERY_SLOTS.flat();
+export const BATTERY_OPEN = 14;
 export const BATTERY_DAYS = 91;
 /* Robustness flags (see SOURCES): hop limb symmetry index under 90 %, Nordic force gap of 15 % or more and under
    256 N (professional footballers), ankle knee-to-wall gap of 2 cm or more and hip rotation gap of 10° or more

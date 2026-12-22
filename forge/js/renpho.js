@@ -188,9 +188,14 @@ export function renphoStats(rows) {
      bf % = corrected fat mass ÷ mass, fat-free mass = mass − corrected fat mass, lean = fat-free mass − BMC.
    Between two anchors the bias moves linearly from one to the next; before the first anchor it is backcast
    ("estimated, pre-anchor"). Raw readings are never changed: everything is computed when read.
-   Uncertainty (1 SD, body-fat points): ±1.0 at an anchor, +0.1 per month away from the nearest anchor; pre-anchor
-   estimates start at ±1.5. */
-export const ANCHOR = { days: 7, win: 7, sd0: 1.0, preSd0: 1.5, perMonth: 0.1, massMax: 3 };
+   Several anchors: a DEXA has its own error, so a new scan does not simply overwrite the last calibration. A small
+   Kalman filter carries the bias (kg) and its slope (kg of false fat per kg of weight moved: how far the scale mistakes
+   lean for fat when weight changes). One scan fixes the level; the slope starts at 0 and is learned from the second on.
+   Uncertainty (1 SD, body-fat points), added in squares: the anchor's own (DEXA ±1.5, scale readings ±1 each), the
+   readings behind the estimate, 0.1 a month, and the main one: `perKg` (0.3 kg of fat for every kg of weight moved
+   since the anchor; 0.4 when the scale's fat simply follows weight), which shrinks as the slope is learned. perKg and
+   perMonth are Forge estimates. Pre-anchor estimates carry 1 point more. */
+export const ANCHOR = { days: 7, win: 7, dxaSd: 1.5, readSd: 1.0, sdMin: 1.2, preSd: 1.0, perMonth: 0.1, perKg: 0.3, perKgLock: 0.4, massMax: 3, rescanKg: 4, rescanDays: 183 };
 const MONTH = 30.44;
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const median = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
@@ -200,12 +205,22 @@ export const readingFm = r => r?.fm > 0 ? +r.fm : (r?.w > 0 && r?.bf > 0 ? r.w *
 export function scanParts(s) {
   if (!(s?.bf > 0)) return null;
   const ffm0 = s.lean > 0 ? +s.lean + (+s.bmc || 0) : null;
-  const mass = ffm0 ? ffm0 / (1 - s.bf / 100) : (s.weight > 0 ? +s.weight : null);
-  const fm = mass ? mass * s.bf / 100 : null;
-  return { date: s.date, bf: +s.bf, mass, fm, ffm: mass ? mass - fm : null, lean: s.lean > 0 ? +s.lean : null, bmc: s.bmc > 0 ? +s.bmc : null, scan: s };
+  /* the fat mass printed on the report beats the rounded percentage, and settles what the percentage is a share of */
+  const fm0 = s.fm > 0 && ffm0 ? +s.fm : null;
+  const mass = fm0 ? ffm0 + fm0 : ffm0 ? ffm0 / (1 - s.bf / 100) : (s.weight > 0 ? +s.weight : null);
+  const fm = fm0 || (mass ? mass * s.bf / 100 : null), bf = fm0 ? 100 * fm0 / mass : +s.bf;
+  return { date: s.date, bf, mass, fm, ffm: mass ? mass - fm : null, lean: s.lean > 0 ? +s.lean : null, bmc: s.bmc > 0 ? +s.bmc : null, scan: s };
 }
-/* Uncertainty of the estimate `days` away from an anchor (pre: backcast before the first one). */
-export const bandSd = (days, pre = false) => (pre ? ANCHOR.preSd0 : ANCHOR.sd0) + ANCHOR.perMonth * Math.max(0, Math.abs(days)) / MONTH;
+/* Do the parts of a scan add up? Fat ÷ (fat + lean + bone) against the percentage typed. A gap over 0.3 point means a
+   typing slip, or a report whose percentage leaves bone out. null when there is nothing to compare. */
+export function scanCheck(s) {
+  if (!(s?.fm > 0 && s.lean > 0 && s.bf > 0)) return null;
+  const mass = +s.fm + +s.lean + (+s.bmc || 0), bf = 100 * s.fm / mass;
+  return { bf, mass, ok: Math.abs(bf - s.bf) <= 0.3 };
+}
+/* Uncertainty (1 SD, points) of the estimate: `days` and `dW` kg away from an anchor whose own uncertainty is `base`. */
+export const bandSd = (days, { base = ANCHOR.dxaSd, dW = 0, mass = 80, perKg = ANCHOR.perKg, n = 0, pre = false } = {}) =>
+  Math.hypot(base, ANCHOR.perMonth * Math.abs(days) / MONTH, 100 * perKg * dW / mass, n ? ANCHOR.readSd / Math.sqrt(n) : 0, pre ? ANCHOR.preSd : 0);
 /* Every usable DEXA anchor, oldest first. */
 export function dxaAnchors(rows, scans, maxDays = ANCHOR.days) {
   const out = [];
@@ -220,6 +235,24 @@ export function dxaAnchors(rows, scans, maxDays = ANCHOR.days) {
     out.push({ date: s.date, dxa: P, n: near.length, mode, bias: mode === 'fm' ? rFm - P.fm : null, offset: P.bf - mean(R.map(r => +r.bf)),
       massOff, renphoBf: mean(R.map(r => +r.bf)), renphoFm: rFm, renphoW: rW, renphoFfm: ffms.length ? mean(ffms) : null,
       ffmGap: ffms.length && P.ffm ? mean(ffms) - P.ffm : null });
+  }
+  /* level and slope of the bias, scan by scan: each step uses only the scans up to it */
+  const lock = (renphoStats(rows)?.rWeightFat ?? 0) > 0.9, v0 = (lock ? ANCHOR.perKgLock : ANCHOR.perKg) ** 2;
+  let x = null, prev = null;
+  for (const a of out) {
+    const m = a.dxa.mass || a.renphoW || 80, R = (m / 100) ** 2 * (ANCHOR.dxaSd ** 2 + ANCHOR.readSd ** 2 / a.n);
+    a.biasRaw = a.bias; a.lock = lock;
+    if (a.mode === 'fm' && a.renphoW) {
+      if (!x) x = { b: a.bias, k: 0, P: R, C: 0, V: v0 };
+      else {
+        const dW = a.renphoW - prev.renphoW, Q = (ANCHOR.perMonth * (dn(a.date) - dn(prev.date)) / MONTH * m / 100) ** 2;
+        const b = x.b + x.k * dW, P = x.P + 2 * dW * x.C + dW * dW * x.V + Q, C = x.C + dW * x.V, y = a.bias - b, S = P + R;
+        x = { b: b + P / S * y, k: x.k + C / S * y, P: P - P * P / S, C: C - C * P / S, V: x.V - C * C / S };
+      }
+      a.bias = x.b; prev = a;
+    }
+    a.slope = x ? x.k : 0; a.perKg = x ? Math.sqrt(x.V) : Math.sqrt(v0);
+    a.sd0 = Math.max(ANCHOR.sdMin, 100 * Math.sqrt(x && a.mode === 'fm' && a.renphoW ? x.P : R) / m);
   }
   return out;
 }
@@ -240,21 +273,23 @@ export function compAt(rows, anchors, date, { upTo = null } = {}) {
   const f = A && B ? (x - dn(A.date)) / (dn(B.date) - dn(A.date)) : null, lerp = (a, b) => a + (b - a) * f;
   const pick = k => A && B ? (A[k] != null && B[k] != null ? lerp(A[k], B[k]) : null) : (A || B)[k];
   const near = !A ? B : !B ? A : (x - dn(A.date) <= dn(B.date) - x ? A : B);
-  const days = Math.abs(x - dn(near.date)), sd = bandSd(days, phase === 'pre');
-  const bias = pick('bias'), massOff = pick('massOff') || 0, bmc = near.dxa.bmc ?? (A || B).dxa.bmc;
+  const days = Math.abs(x - dn(near.date)), dW = m.w != null && near.renphoW ? m.w - near.renphoW : 0;
+  const sd = bandSd(days, { base: near.sd0, dW, mass: near.dxa.mass || m.w || 80, perKg: near.perKg, n: m.n, pre: phase === 'pre' });
+  /* after the last scan (and before the first) the bias moves with weight by the learned slope; between two scans it is interpolated */
+  const level = pick('bias'), bias = level != null && phase !== 'between' ? level + near.slope * dW : level, massOff = pick('massOff') || 0, bmc = near.dxa.bmc ?? (A || B).dxa.bmc;
   let bf, fm, mass = m.w != null ? m.w + massOff : null, mode;
-  if (bias != null && m.fm != null && mass) { mode = 'fm'; fm = m.fm - bias; bf = 100 * fm / mass; }
+  if (bias != null && m.fm != null && mass) { mode = 'fm'; fm = Math.max(0.03 * mass, m.fm - bias); bf = 100 * fm / mass; }
   else { mode = 'pct'; bf = m.bf + pick('offset'); fm = mass ? mass * bf / 100 : null; }
   const ffm = mass && fm != null ? mass - fm : null;
   return { date, phase, mode, bf, fm, mass, w: m.w, ffm, lean: ffm != null && bmc ? ffm - bmc : null, bmc, sd, lo: bf - sd, hi: bf + sd,
-    ffmSd: mass ? mass * sd / 100 : null, n: m.n, days, anchor: near.date, raw: { bf: m.bf, fm: m.fm, ffm: m.ffm } };
+    ffmSd: mass ? mass * sd / 100 : null, n: m.n, days, dW, anchor: near.date, raw: { bf: m.bf, fm: m.fm, ffm: m.ffm } };
 }
 /* What the previous anchors predicted on the day of each later DEXA, against what the scan measured. */
 export function anchorDrift(rows, anchors) {
   return (anchors || []).slice(1).map((a, i) => {
     const prevDate = anchors[i].date, est = compAt(rows, anchors.slice(0, i + 1), a.date);
     if (!est) return null;
-    return { date: a.date, prev: prevDate, est: est.bf, estSd: est.sd, dxa: a.dxa.bf, d: a.dxa.bf - est.bf, dFm: est.fm != null && a.dxa.fm != null ? a.dxa.fm - est.fm : null, within: Math.abs(a.dxa.bf - est.bf) <= est.sd };
+    return { date: a.date, prev: prevDate, est: est.bf, estSd: est.sd, dxa: a.dxa.bf, d: a.dxa.bf - est.bf, dFm: est.fm != null && a.dxa.fm != null ? a.dxa.fm - est.fm : null, ...(bar => ({ bar, within: Math.abs(a.dxa.bf - est.bf) <= bar }))(1.645 * Math.hypot(est.sd, ANCHOR.dxaSd)) }; // both the estimate and the new scan carry error: 90 % range of their gap
   }).filter(Boolean);
 }
 /* Summary of the calibration in force, used by the screens. Older fields kept: offset (points), dxaDate, dxaBf,
@@ -263,12 +298,27 @@ export function dxaCalibration(rows, scans, maxDays = ANCHOR.days, asOf = null) 
   const anchors = dxaAnchors(rows, scans, maxDays); if (!anchors.length) return null;
   const a = anchors[anchors.length - 1], lastDay = Object.keys(rows || {}).sort().pop();
   const age = Math.max(0, dn(asOf || lastDay || a.date) - dn(a.date)), drift = anchorDrift(rows, anchors);
-  return { ...a, anchors, offset: a.offset, dxaDate: a.date, dxaBf: a.dxa.bf, dxaFm: a.dxa.fm, dxaFfm: a.dxa.ffm, ageDays: age, sd: bandSd(age), drift: drift[drift.length - 1] || null, drifts: drift };
+  const cur = lastDay ? compAt(rows, anchors, lastDay) : null, dW = cur?.phase === 'post' ? cur.dW : 0;
+  /* time for a new scan: the calibration is only as good as the body it was made on */
+  const rescan = Math.abs(dW) >= ANCHOR.rescanKg ? { k: 'kg', dW } : age >= ANCHOR.rescanDays ? { k: 'days', days: age } : null;
+  return { ...a, anchors, dW, rescan, offset: a.offset, dxaDate: a.date, dxaBf: a.dxa.bf, dxaFm: a.dxa.fm, dxaFfm: a.dxa.ffm, ageDays: age, sd: cur ? cur.sd : bandSd(age, { base: a.sd0 }), drift: drift[drift.length - 1] || null, drifts: drift };
 }
 /* Corrected series for every scale reading (rolling 7-day medians), oldest first: the backcast and the forecast. */
 export function compSeries(rows, anchors) {
   if (!anchors?.length) return [];
   return Object.keys(rows || {}).filter(d => rows[d].bf > 0).sort().map(d => compAt(rows, anchors, d)).filter(Boolean);
+}
+
+/* Does the tape agree with the calibrated scale on the change since the scan? navy: tape → body fat %. Needs a tape within
+   14 days of the anchor and one at least 30 days later, close to the estimate `est`. The level of either method cancels
+   out; a gap over 3 points in the change says that one of them has drifted. */
+export function tapeCheck(tapes, anchor, est, navy) {
+  if (!anchor || !est || est.phase !== 'post') return null;
+  const T = (tapes || []).map(x => ({ x: dn(x.date), v: navy(x) })).filter(x => x.v != null), a = dn(anchor.date), e = dn(est.date);
+  const near = (d, max, ok = () => true) => T.filter(t => Math.abs(t.x - d) <= max && ok(t)).sort((p, q) => Math.abs(p.x - d) - Math.abs(q.x - d))[0];
+  const t0 = near(a, 14), t1 = near(e, 21, t => t0 && t.x - t0.x >= 30); if (!t0 || !t1) return null;
+  const dTape = t1.v - t0.v, dScale = est.bf - anchor.dxa.bf;
+  return { dTape, dScale, gap: dScale - dTape, flag: Math.abs(dScale - dTape) > 3 };
 }
 
 /* Body-fat history from the merged daily view: one reading a day (scale, typed or Apple Health). The scale's

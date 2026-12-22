@@ -186,8 +186,9 @@ export function signals(c) {
   // 9. a level-up within 5 %
   const b = bosses(c.best, 1)[0];
   if (b && b.rel <= 0.05) push('boss', 'good', { id: b.id, target: b.target, level: b.level, tier: b.tier }, { act: 'event', id: b.id }, 28);
-  // 10. re-tests: the quarterly battery, then records past their re-test date (6 months for speed, power and
-  //     explosive events, 12 months for the rest)
+  // 10. a new DEXA when the calibrated scale has moved too far from the last one, then re-tests: the quarterly battery
+  //     and the movement families without a result in the last 180 days
+  if (c.rescan) push(c.rescan.k === 'kg' ? 'rescanKg' : 'rescanDays', 'info', c.rescan, { act: 'tab', tab: 'physique' }, 42);
   if (c.battery && c.battery.due && (c.best && Object.keys(c.best).length)) push('batteryDue', 'info', c.battery.never ? { never: true } : { days: c.battery.days }, { act: 'battery' }, 62);
   if (c.status) {
     const due = Object.entries(c.status).filter(([, s]) => s === 'due').map(([id]) => id);

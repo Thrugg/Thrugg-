@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as C from '../js/calc.js';
 import * as B from '../js/battery.js';
-import { EVENTS, BATTERY, BATTERY_DAYS, ROBUST, FORM_DAYS, RETEST_DAYS } from '../js/data.js';
+import { EVENTS, DOMAINS, BATTERY, BATTERY_SLOTS, BATTERY_DAYS, BATTERY_OPEN, ROBUST, FORM_DAYS } from '../js/data.js';
 import { signals } from '../js/coach.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -59,29 +59,32 @@ t('population lens: trained and general scores, and the conversion between them'
   /* every counted event names its population per domain */
   const A = C.arena([pr('vjump', { cm: 55, method: 'mat' }), pr('sprint100', { time: 12.0, timing: 'electronic' })], man, null, TD);
   assert.deepEqual(A.pops.explosive, ['gen']); assert.deepEqual(A.pops.speed, ['athletes']);
-  assert.ok(A.lt.gen.dom.speed > A.lt.trained.dom.speed, 'a club-athlete grid reads higher against all adults');
+  assert.equal(A.lt.gen.dom.speed, undefined, 'no data on all adults for sprints: left out, not guessed'); assert.equal(A.lt.gen.of, 5);
 });
 
 t('current form: the last 180 days, lifetime best kept apart, re-test flags', () => {
-  assert.equal(FORM_DAYS, 180); assert.equal(RETEST_DAYS.speed, 183); assert.equal(RETEST_DAYS.strength, 365);
+  assert.equal(FORM_DAYS, 180);
   const xs = [pr('sprint100', { time: 11.6, timing: 'electronic' }, 400), pr('sprint100', { time: 12.2, timing: 'electronic' }, 30), pr('squat', { weight: 170, reps: 1 }, 250)];
   const A = C.arena(xs, man, null, TD);
   assert.equal(A.best.sprint100.pr.time, 11.6, 'lifetime best is the old run');
   assert.equal(A.form.sprint100.pr.time, 12.2, 'form is the recent run');
   assert.ok(A.fm.trained.dom.speed < A.lt.trained.dom.speed);
   assert.equal(A.status.sprint100, 'form');
-  assert.equal(A.status.squat, 'history', '250 days: outside form, re-test not due for strength');
-  assert.equal(A.fm.trained.dom.strength, undefined, 'no strength form without a recent lift');
+  assert.equal(A.status.squat, 'due', 'nothing newer in the family after 180 days');
+  assert.equal(A.fm.trained.dom.strength, A.lt.trained.dom.strength, 'the last known level is carried');
+  assert.deepEqual(A.fm.trained.stale.strength, { ids: ['squat'], ago: 250, all: true }); assert.equal(A.fm.trained.stale.speed, undefined);
+  assert.equal(C.arena([...xs, pr('deadlift', { weight: 190, reps: 1 }, 20)], man, null, TD).status.squat, 'history', 'a recent deadlift covers the squat family');
   const A2 = C.arena([pr('sprint60', { time: 7.4, timing: 'electronic' }, 200)], man, null, TD);
   assert.equal(A2.status.sprint60, 'due', 'speed is due after six months');
   /* the coach turns due events into one signal */
   const s = signals({ status: A2.status, best: A2.best, battery: { never: true, due: true } }).map(x => x.k);
   assert.ok(s.includes('retestDue') && s.includes('batteryDue'), JSON.stringify(s));
-  assert.ok(!signals({ status: A.status, best: A.best }).some(x => x.k === 'retestDue'), 'nothing due, no signal');
+  assert.ok(!signals({ status: { bench: 'form', squat: 'history' }, best: A.best }).some(x => x.k === 'retestDue'), 'nothing due, no signal');
 });
 
-t('confidence: recorded weaknesses lower the weight, unrecorded conditions stay neutral', () => {
-  assert.equal(C.prConf(pr('sprint100', { time: 12 })).c, 1);
+t('confidence: weaknesses and unrecorded conditions widen the range, never move a score', () => {
+  const bare = C.prConf(pr('sprint100', { time: 12 }));
+  assert.ok(bare.c < 1 && bare.f.some(f => f.k === 'unrec'), 'nothing recorded is not perfect');
   const clean = C.prConf(pr('sprint100', { time: 12, timing: 'electronic', att: 3, rested: true, surface: 'track', wind: 1.2 }));
   assert.equal(clean.c, 1); assert.equal(clean.level, 'high'); assert.ok(clean.recorded);
   const hand = C.prConf(pr('sprint100', { time: 12, timing: 'hand', att: 1 }));
@@ -90,24 +93,22 @@ t('confidence: recorded weaknesses lower the weight, unrecorded conditions stay 
   assert.ok(C.prConf(pr('vjump', { cm: 50, method: 'reach' })).c < C.prConf(pr('vjump', { cm: 50, method: 'mat' })).c);
   assert.ok(C.prConf(pr('squat', { weight: 140, reps: 8 })).c < C.prConf(pr('squat', { weight: 160, reps: 1 })).c);
   assert.ok(C.prConf(pr('vo2', { method: 'watch', value: 55 })).c <= 0.6);
-  /* a low-confidence record pulls its domain less than a clean one at the same score */
-  const s = (x) => C.arena([pr('bench', { weight: 140, reps: 1 }), pr('squat', { weight: 140, reps: 1, ...x })], man, null, TD).dom.strength;
-  assert.ok(Math.abs(s({ reps: 1 }) - s({})) < 1e-9);
-  const benchHigher = C.arena([pr('bench', { weight: 140, reps: 1 })], man, null, TD).dom.strength > C.arena([pr('squat', { weight: 140, reps: 1 })], man, null, TD).dom.strength;
-  const shaky = C.arena([pr('bench', { weight: 140, reps: 1 }), pr('squat', { weight: 120, reps: 4, rir: 2 })], man, null, TD).dom.strength;
-  const firm = C.arena([pr('bench', { weight: 140, reps: 1 }), pr('squat', { weight: C.e1rm(120, 6).value, reps: 1 })], man, null, TD).dom.strength;
-  assert.ok(benchHigher ? shaky > firm : shaky < firm, 'the weaker shaky squat drags strength down less');
+  /* tagging a weak squat as shaky must not lift strength: it only widens the range */
+  const A = x => C.arena([pr('bench', { weight: 140, reps: 1, att: 3, rested: true }), pr('squat', { weight: 120, reps: 1, ...x })], man, null, TD).fm.trained;
+  const firm = A({ att: 3, rested: true }), shaky = A({ att: 1, rested: false });
+  assert.equal(shaky.dom.strength, firm.dom.strength);
+  assert.ok(shaky.range.strength[0] < firm.range.strength[0] && shaky.range.strength[1] > firm.range.strength[1]);
 });
 
 t('noise and the smallest worthwhile change: 0.01 s is not a PR', () => {
   const a = pr('sprint100', { time: 12.00, timing: 'electronic' }, 60), b = pr('sprint100', { time: 11.99, timing: 'electronic' }, 5);
   assert.equal(C.changeOf('sprint100', a, b, man).verdict, 'noise');
-  const c = pr('sprint100', { time: 11.70, timing: 'electronic' }, 5);
+  const c = pr('sprint100', { time: 11.55, timing: 'electronic' }, 5);
   assert.equal(C.changeOf('sprint100', a, c, man).verdict, 'real');
   assert.equal(C.changeOf('sprint100', c, a, man).verdict, 'drop');
   assert.equal(C.changeOf('sprint100', a, { ...a, id: 'z' }, man).verdict, 'same');
-  /* hand timing widens the band: the same 0.30 s gain is no longer a real one */
-  const h = pr('sprint100', { time: 11.70, timing: 'hand' }, 5);
+  /* hand timing widens the band */
+  const h = pr('sprint100', { time: 11.55, timing: 'hand' }, 5);
   assert.ok(C.changeOf('sprint100', a, h, man).bar > C.changeOf('sprint100', a, c, man).bar);
   assert.ok(C.noiseOf(h, 11.7) > 0.08);
   /* SWC = 0.2 × the reference spread, positive for ranked events, none for tracked ones */
@@ -115,8 +116,8 @@ t('noise and the smallest worthwhile change: 0.01 s is not a PR', () => {
   assert.equal(C.swcOf('sprint10', man), null);
   /* lower is better for times, including tracked times */
   assert.ok(C.lowerBetter('sprint10') && C.lowerBetter('cod505') && C.lowerBetter('row2k') && !C.lowerBetter('vjump') && !C.lowerBetter('yoyo'));
-  const g = C.changeOf('sprint10', pr('sprint10', { time: 1.90 }), pr('sprint10', { time: 1.80 }), man);
-  assert.equal(g.verdict, 'real'); assert.ok(Math.abs(g.d - 0.1) < 1e-9);
+  const g = C.changeOf('sprint10', pr('sprint10', { time: 1.90 }), pr('sprint10', { time: 1.70 }), man);
+  assert.equal(g.verdict, 'real'); assert.ok(Math.abs(g.d - 0.2) < 1e-9);
 });
 
 t('flying 10 m and 2 km row: conversions and plausibility', () => {
@@ -169,7 +170,7 @@ t('quarterly battery: grouping, due date, comparison against noise', () => {
   assert.deepEqual(B.batteryDue([], TD), { never: true, due: true });
   const cond = { surface: 'indoor', timing: 'electronic', att: 3, rested: true };
   const mk = (bat, d, v) => [pr('vjump', { cm: v.j, method: 'mat', bat, cond, ...cond }, d), pr('sprint10', { time: v.s, bat, cond, ...cond }, d), pr('trapbar', { weight: v.t, reps: 1, bat, cond, ...cond }, d)];
-  const prs = [...mk('qa', 98, { j: 58, s: 1.86, t: 200 }), ...mk('qb', 6, { j: 58.5, s: 1.77, t: 215 })];
+  const prs = [...mk('qa', 98, { j: 58, s: 1.86, t: 200 }), ...mk('qb', 6, { j: 58.5, s: 1.70, t: 240 })];
   const L = B.batteries(prs);
   assert.equal(L.length, 2); assert.equal(L[0].id, 'qb'); assert.equal(Object.keys(L[0].prs).length, 3);
   const due = B.batteryDue(prs, TD);
@@ -179,7 +180,7 @@ t('quarterly battery: grouping, due date, comparison against noise', () => {
   const v = Object.fromEntries(cmp.rows.map(r => [r.id, r.ch.verdict]));
   assert.equal(v.vjump, 'noise'); assert.equal(v.sprint10, 'real'); assert.equal(v.trapbar, 'real');
   assert.ok(cmp.rows.every(r => r.fromBattery));
-  assert.equal(cmp.real, 2); assert.equal(cmp.n, BATTERY.length - 1, 'trap bar or IMTP: one slot');
+  assert.equal(cmp.real, 2); assert.equal(cmp.n, BATTERY_SLOTS.length);
   assert.deepEqual(B.batteryTrend(prs, 'vjump').map(x => x.v), [58, 58.5]);
   /* the coach asks for a battery only once there is something to test against, and only when one is due */
   assert.ok(!signals({ battery: { never: true, due: true }, best: {} }).some(x => x.k === 'batteryDue'));
@@ -200,6 +201,80 @@ t('lean mass: per kg of lean mass from the latest DEXA, apart from the scores', 
   assert.deepEqual(B.perLean(prs, man, null), []);
   /* the arena scores do not move with lean mass */
   assert.deepEqual(C.arena(prs, man, null, TD).dom, C.arena(prs, man, 0.9, TD).dom);
+});
+
+/* ---------- the audit of 21 December 2026: one test per finding ---------- */
+const full = d => [pr('squat', { weight: 160, reps: 1 }, d.s ?? 20), pr('bench', { weight: 115, reps: 1 }, 20), pr('sprint60', { time: 7.6, timing: 'electronic' }, 20), pr('row500', { time: 90 }, 20),
+  pr('vjump', { cm: 55, method: 'mat' }, 20), pr('pullups', { reps: 14 }, 20), pr('pushups', { reps: 40 }, 20), pr('run5k', { time: 1700 }, d.r ?? 20)];
+t('ageing never raises a score: a weak run passing 180 days keeps counting', () => {
+  const at = r => C.arena(full({ r }), man, null, TD).fm.trained;
+  const a = at(179), b = at(181), c = at(900);
+  assert.equal(b.balance, a.balance); assert.equal(c.balance, a.balance); assert.equal(b.nDom, 6);
+  assert.equal(a.stale.aerobic, undefined); assert.equal(b.stale.aerobic.ago, 181);
+  /* inside a domain too: a weak squat growing old must not lift strength */
+  for (const d of [179, 181, 400]) assert.equal(C.arena(full({ s: d }), man, null, TD).dom.strength, C.arena(full({}), man, null, TD).dom.strength);
+  /* several results of one event: only the day the newest one was set matters, not today */
+  const xs = [pr('run5k', { time: 1300 }, 170), pr('run5k', { time: 1500 }, 60)], dom = t => C.arena(xs, man, null, t).fm.trained.dom.aerobic;
+  assert.equal(dom(TD), dom(C.addDays(TD, 15))); assert.equal(dom(TD), dom(C.addDays(TD, 200)));
+});
+t('form is the usual level: middle of the last three test days, best try of each day', () => {
+  const j = (cm, d) => pr('vjump', { cm, method: 'mat' }, d);
+  const A = C.arena([j(62, 90), j(54, 60), j(55, 30), j(52, 10), j(56, 10)], man, null, TD);
+  assert.equal(A.now.vjump.r.value, 55); assert.equal(A.now.vjump.n, 3); assert.equal(A.best.vjump.r.value, 62);
+  assert.equal(C.arena([j(50, 40), j(56, 10)], man, null, TD).now.vjump.r.value, 53, 'two days: their mean');
+});
+t('ranges: hold the score, widen with weak data and with untested domains', () => {
+  const F = C.arena(full({}), man, null, TD).fm.trained;
+  for (const d of DOMAINS) assert.ok(F.range[d][0] < F.dom[d] && F.range[d][1] > F.dom[d], d);
+  assert.ok(F.balanceRange[0] < F.balance && F.balance < F.balanceRange[1] && F.peakRange[0] < F.peak && F.peak < F.peakRange[1]);
+  assert.equal(F.provisional, false); assert.equal(F.peakProvisional, false); assert.deepEqual(F.partial, {});
+  /* the two assumptions of the lens dominate the jump range; a barbell lift does not need the lens */
+  assert.ok(F.range.explosive[1] - F.range.explosive[0] > 25); assert.ok(F.range.strength[1] - F.range.strength[0] < 30);
+  const w = xs => { const G = C.arena(xs, man, null, TD).fm.trained; return G.balanceRange[1] - G.balanceRange[0]; };
+  assert.ok(w(full({}).slice(0, 4)) > w(full({})), 'three domains leave Balance wider than six');
+  const P = C.arena([pr('bench', { weight: 130, reps: 1 }), pr('sprint60', { time: 7.6, timing: 'electronic' })], man, null, TD).fm.trained;
+  assert.deepEqual(P.partial.strength, ['lower']); assert.ok(P.peakProvisional && P.provisional);
+  const wide = m => { const r = C.arena([pr('vo2', { method: m, value: 50 })], man, null, TD).fm.trained.range.aerobic; return r[1] - r[0]; };
+  assert.ok(wide('watch') > wide('lab'), 'a watch VO2max is less sure than a lab one');
+});
+t('a battery alone reaches every domain, and can be finished within two weeks', () => {
+  assert.deepEqual([...new Set(BATTERY.filter(id => EVENTS[id].kind !== 'track').map(id => EVENTS[id].domain))].sort(), [...DOMAINS].sort());
+  assert.equal(new Set(BATTERY).size, BATTERY.length);
+  const prs = [pr('vjump', { cm: 58, method: 'mat', bat: 'b' }, 6), pr('deadlift', { weight: 180, reps: 1, bat: 'b' }, 6)], o = B.batteryOpen(prs, TD);
+  assert.equal(o.id, 'b'); assert.equal(o.left.length, BATTERY_SLOTS.length - 2, 'a deadlift fills the squat slot');
+  assert.equal(B.batteryOpen(prs, C.addDays(TD, BATTERY_OPEN - 5)), null); assert.equal(B.batteryOpen([], TD), null);
+});
+t('false alarms stay near their stated rate, against a recent baseline', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const id = 'squat', te = C.noiseOf(pr(id, { weight: 150, reps: 1 }), 150), lift = d => pr(id, { weight: 150 + te * g(), reps: 1 }, d), N = 4000;
+  let up = 0, down = 0, session = 0;
+  for (let i = 0; i < N; i++) { const v = C.changeVs(id, [lift(30), lift(60), lift(90)], lift(1), man).verdict; up += v === 'real'; down += v === 'drop'; }
+  assert.ok(up / N < 0.065 && down / N < 0.065, `gain ${up / N}, drop ${down / N}`);
+  const z = C.sessionZ(12); for (let i = 0; i < N / 4; i++) { let hit = false; for (let j = 0; j < 12; j++) if (C.changeVs(id, [lift(90)], lift(1), man, z).verdict === 'real') hit = true; session += hit; }
+  assert.ok(session / (N / 4) < 0.13, 'whole battery: ' + session / (N / 4));
+  assert.equal(C.sessionZ(1), C.Z_ONE);
+  /* baseline: earlier test days only, same ball weight, newest three */
+  const cur = pr('mbthrow', { meters: 14, ball: 4 }, 1), b = C.baselineOf([cur, pr('mbthrow', { meters: 13, ball: 4 }, 30), pr('mbthrow', { meters: 18, ball: 2 }, 20), pr('mbthrow', { meters: 12, ball: 4 }, 500)], 'mbthrow', cur);
+  assert.equal(b.length, 1);
+});
+t('1RM estimate: reps in reserve stop at ten in total', () => {
+  const v = (reps, rir) => C.prValue(pr('squat', { weight: 100, reps, rir })).value;
+  assert.equal(v(10, 5), v(10, 0)); assert.equal(v(8, 5), v(10, 0)); assert.ok(v(5, 2) > v(5, 0));
+  assert.equal(C.prValue(pr('squat', { weight: 100, reps: 12 })).rankable, false);
+  assert.ok(C.noiseOf(pr('squat', { weight: 100, reps: 10 }), v(10, 0)) / v(10, 0) > C.noiseOf(pr('squat', { weight: 130, reps: 1 }), 130) / 130);
+});
+t('age: a birthday does not move a score, and results are ranked at the age they were set', () => {
+  const p = (age, x = { method: 'lab', value: 45 }) => C.evaluatePR(pr('vo2', x), { ...man, age }).p;
+  assert.ok(Math.abs(p(40.01) - p(39.99)) < 0.005); assert.ok(p(45) > p(35));
+  const J = age => C.evaluatePR(pr('vjump', { cm: 50, method: 'mat' }), { ...man, age }).p; assert.ok(Math.abs(J(30.01) - J(29.99)) < 0.005);
+  const bf = age => C.pctFromAnchors(20, C.bfAnchors('m', age).A); assert.ok(Math.abs(bf(40.01) - bf(39.99)) < 0.005);
+  const who = { ...man, dob: '1980-06-01', age: 46.5 }, at = d => C.evaluatePR({ event: 'vo2', method: 'lab', value: 45, date: d }, who).p;
+  assert.ok(at('2010-06-01') < at('2026-06-01')); assert.equal(C.ageOn({ age: 40 }, TD), 40);
+});
+t('goal advice: a close call is named as one', () => {
+  const o = { sex: 'm', trainingYears: 5, bmiV: 25 };
+  const a = C.recommendMode({ ...o, bf: 14.6, bfSd: 1.8 }); assert.equal(a.mode, 'bulk'); assert.equal(a.near, 15); assert.equal(a.other, 'cut');
+  assert.equal(C.recommendMode({ ...o, bf: 12.5, bfSd: 1.8 }).near, undefined); assert.equal(C.recommendMode({ ...o, bf: 14.6 }).near, undefined);
 });
 
 console.log(`\n${n} groups passed`);

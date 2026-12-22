@@ -300,3 +300,9 @@ details.cond{margin:6px 0 8px}
 .chart .trend.pre{stroke:var(--ember2);opacity:.75}.chart circle.dxa{fill:var(--steel);stroke:var(--bg);stroke-width:2}
 .legend.flow i.lpre{background:repeating-linear-gradient(90deg,var(--ember2) 0 5px,transparent 5px 8px)}.legend.flow i.lband{height:9px;background:color-mix(in srgb,var(--ember) 22%,transparent)}.legend.flow i.ldxa{width:9px;height:9px;border-radius:50%;background:var(--steel)}
 .kv.ffm b{white-space:nowrap}
+
+/* score ranges (22 Dec 2026) */
+.score .rng{margin:2px 0 4px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}.score .tiers{margin:0 0 4px}.tdash{margin:0 3px;color:var(--muted)}.schip.s-due{white-space:normal}
+fieldset.batrow .seg{flex-wrap:wrap}fieldset.batrow .seg label{flex:1 1 40%}
+@media (max-width:430px){.card>.seg:has(>button:nth-child(5)){flex-wrap:wrap;border-radius:22px}.card>.seg:has(>button:nth-child(5))>button{padding:9px 6px;font-size:13px}}
+.btn[hidden]{display:none}
