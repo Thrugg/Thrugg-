@@ -171,15 +171,6 @@ t('overall levels', () => {
   assert.equal(C.scoreTier(87), 4, 'Peak 87 = Spartan'); assert.equal(C.scoreTier(76), 3, 'Balance 76 = Viking');
   assert.equal(C.scoreTier(95), 5); assert.equal(C.scoreTier(4.9), 0); assert.equal(C.scoreTier(null), null);
 });
-t('Assault bike peak watts: arms taken out, ranked like the Wattbike peak', () => {
-  const who = { sex: 'm', kg: 80, age: 32 }, td = C.today(), ab = w => C.evaluatePR({ event: 'ab6', watts: w, bw: 80 }, who), wb = w => C.evaluatePR({ event: 'wb6', watts: w, bw: 80 }, who);
-  near(ab(1370).p, wb(1000).p, 1e-9, '1,370 W with arms = 1,000 W with legs'); assert.ok(ab(1500).p > ab(1300).p); assert.ok(ab(1200).next > 1200); near(ab(ab(1200).next).p, 0.8, 1e-6, 'the next tier starts exactly there');
-  assert.ok(C.evaluatePR({ event: 'ab6', watts: 900, bw: 60 }, { sex: 'f', kg: 60, age: 30 }).p > ab(900).p, 'women have their own table');
-  assert.ok(C.plausible({ event: 'ab6', watts: 1400 }) && C.plausible({ event: 'ab6', watts: 2950 }) && !C.plausible({ event: 'ab6', watts: 4000 }) && !C.plausible({ event: 'ab6', watts: 20 }));
-  const A = (e, w) => C.arena([{ event: e, watts: w, bw: 80, date: td, att: 3, rested: true }], who, null).fm.trained, a = A('ab6', 1370), b = A('wb6', 1000);
-  near(a.dom.explosive, b.dom.explosive, 1e-9); assert.ok(a.range.explosive[1] > b.range.explosive[1] + 3, 'the uncertain ratio widens the range upwards');
-  assert.equal(C.arena([{ event: 'ab6', watts: 1300, date: td }, { event: 'wb6', watts: 1000, date: td }], who, null).lt.trained.fams.explosive, 1, 'both bikes count as one family');
-});
 t('Wattbike max effort ranked through watts', () => {
   near(C.bikeErgTime(202.5), 120, 0.1, 'Concept2: 2:00 per 1,000 m = 202 W');
   near(C.wattbikeEquiv(345, 100.5).time, 100.5, 0.1, 'an effort as long as the equivalent time converts exactly');

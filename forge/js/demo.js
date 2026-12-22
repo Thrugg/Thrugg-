@@ -47,6 +47,9 @@ export function demoState(td = today(), lang = 'en') {
     pr('p9', 'vjump', 54, { cm: 61, method: 'mat' }), pr('p10', 'pullups', 26, { reps: 17, bw: 83.4 }),
     pr('p11', 'vo2', 12, { method: 'watch', value: 53 }), pr('p12', 'run10k', 96, { time: 2615 }), pr('p13', 'grip', 40, { kg: 57 }),
     pr('p14', 'fly10', 30, { time: 0.98, timing: 'electronic', wind: 0.4, surface: 'track', att: 3, rested: true }),
+    /* AssaultBike: personal benchmark, never scored */
+    ...[[70, 1010, 84.4], [35, 1060, 83.6], [5, 1090, 82.6]].map(([ago, value, bw], i) => pr('ab' + i, 'ab10', ago, { protocol: 'peak10', value, device: 'AssaultBike', seat: '7', capture: 'filmed', bw, ffm: 70.5, ffmSrc: 'dxaCal', ffmDate: addDays(td, -ago), att: 2, rested: true })),
+    pr('ab9', 'ab30', 5, { protocol: 'cal30', value: 21.4, device: 'AssaultBike', seat: '7', bw: 82.6, ffm: 70.5, ffmSrc: 'dxaCal', ffmDate: addDays(td, -5), att: 1, rested: true }),
     /* robustness screens: tracked only */
     pr('r1', 'hop', 20, { l: 205, r: 188 }), pr('r2', 'nordic', 20, { l: 345, r: 290 }), pr('r3', 'ankle', 20, { l: 12.5, r: 11.0 }), pr('r4', 'hip', 20, { irl: 38, irr: 31, erl: 45, err: 47 })
   ];

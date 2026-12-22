@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import * as C from '../js/calc.js';
 import * as B from '../js/battery.js';
-import { EVENTS, DOMAINS, BATTERY, BATTERY_SLOTS, BATTERY_DAYS, BATTERY_OPEN, ROBUST, FORM_DAYS } from '../js/data.js';
+import * as AB from '../js/airbike.js';
+import { scanParts } from '../js/renpho.js';
+import { EVENTS, DOMAINS, BATTERY, BATTERY_SLOTS, BATTERY_OPTIONAL, BATTERY_DAYS, BATTERY_OPEN, ROBUST, FORM_DAYS } from '../js/data.js';
 import { signals } from '../js/coach.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -16,7 +18,7 @@ t('every event carries a domain, a family (ranked events) and a test–retest no
     assert.ok(e.domain, id);
     assert.ok(e.te > 0 && e.te < 0.2, id + ' te');
     if (e.domain !== 'robust') assert.ok(e.fam, id + ' fam');
-    if (!['track', 'robust'].includes(e.kind)) assert.ok(['gen', 'trained', 'athletes'].includes(e.pop), id + ' pop');
+    if (!['track', 'robust', 'personal'].includes(e.kind)) assert.ok(['gen', 'trained', 'athletes'].includes(e.pop), id + ' pop');
   }
   /* bench and overhead press share a family, squat and deadlift share another, rowing distances share one */
   assert.equal(EVENTS.bench.fam, EVENTS.ohp.fam); assert.equal(EVENTS.squat.fam, EVENTS.deadlift.fam);
@@ -276,5 +278,92 @@ t('goal advice: a close call is named as one', () => {
   const a = C.recommendMode({ ...o, bf: 14.6, bfSd: 1.8 }); assert.equal(a.mode, 'bulk'); assert.equal(a.near, 15); assert.equal(a.other, 'cut');
   assert.equal(C.recommendMode({ ...o, bf: 12.5, bfSd: 1.8 }).near, undefined); assert.equal(C.recommendMode({ ...o, bf: 14.6 }).near, undefined);
 });
+
+/* ---------- AssaultBike: provisional personal benchmark ---------- */
+const ab = (event, value, d, x = {}) => pr(event, { value, device: 'AssaultBike', seat: '7', ...(event === 'ab10' ? { capture: 'filmed' } : {}), att: 3, rested: true, ...x }, d);
+
+t('AssaultBike: W/kg of fat-free mass and of bodyweight, hidden when not known', () => {
+  const p = ab('ab10', 1050, 5, { bw: 84, ffm: 70 });
+  assert.equal(AB.ratios(p).ffm, 15); assert.equal(AB.ratios(p).bw, 12.5);
+  assert.deepEqual(AB.ratios({ ...p, ffm: null }), { ffm: null, bw: 12.5 });
+  assert.deepEqual(AB.ratios(ab('ab30', 21, 5, { bw: 84, ffm: 70 })), { ffm: null, bw: null }); // calories never become watts
+});
+
+t('AssaultBike: the body snapshot is that of the test date and DEXA-anchored, or absent', () => {
+  const series = [{ date: ago(40), trend: 86 }, { date: ago(5), trend: 84 }];
+  const scan = { method: 'dxa', date: ago(30), kg: 85, bf: 16, lean: 68, bmc: 3.4, fat: 13.6 };
+  const s = AB.snapshotAt(ago(5), { series, scans: [scan] });
+  assert.equal(s.bw, 84); assert.equal(s.ffmSrc, 'dxa'); assert.equal(s.ffmDate, ago(30)); assert.equal(s.ffm, Math.round(scanParts(scan).ffm * 100) / 100);
+  assert.equal(AB.snapshotAt(ago(40), { series, scans: [scan] }).bw, 86);
+  assert.equal(AB.snapshotAt(ago(5), { series, scans: [{ ...scan, method: 'bia' }] }).ffm, null);
+  assert.equal(AB.snapshotAt(ago(5), { series, rows: { [ago(5)]: { kg: 84, bf: 15 } } }).ffm, null); // scale body fat without a DEXA
+  assert.equal(AB.snapshotAt(TD, { series, scans: [{ ...scan, date: ago(200) }] }).ffm, null); // too old
+  assert.deepEqual(AB.snapshotAt(TD), { bw: null, ffm: null, ffmSrc: null, ffmDate: null });
+});
+
+t('AssaultBike: adding entries changes nothing in the Arena result (Peak, Balance, areas, coverage)', () => {
+  const base = [pr('bench', { weight: 100, reps: 1, bw: 82 }), pr('vjump', { cm: 50, method: 'mat' }), pr('row2k', { time: 430 }), pr('sprint100', { time: 12.5, timing: 'electronic', surface: 'track', wind: 0 })];
+  const extra = [ab('ab10', 1800, 1), ab('ab30', 40, 1), pr('ab6', { watts: 1900, bw: 82 }, 1)];
+  const data = x => JSON.parse(JSON.stringify(x)); // every number in the result; its scale functions are new objects on each call
+  assert.deepEqual(data(C.arena([...base, ...extra], man)), data(C.arena(base, man)));
+  const A = C.arena(base, man); assert.ok(A.fm.trained.peak != null || A.fm.trained.dom.strength != null); // the comparison is not empty
+  const none = C.arena(extra, man), empty = C.arena([], man); assert.deepEqual(data(none), data(empty));
+  for (const id of ['ab10', 'ab30', 'ab6']) {
+    assert.ok(!DOMAINS.includes(EVENTS[id].domain)); assert.equal(C.swcOf(id, man), null);
+    const r = C.evaluatePR(extra.find(p => p.event === id), man); assert.equal(r.rankable, false); assert.equal(r.tier, undefined); assert.equal(r.p, undefined);
+  }
+});
+
+t('AssaultBike: one trend per device and per protocol, never merged', () => {
+  const L = [ab('ab10', 1000, 40), ab('ab10', 1010, 20), ab('ab10', 1400, 10, { device: 'Echo Bike' }), ab('ab30', 20, 5), pr('ab6', { watts: 1300, bw: 82 }, 30)];
+  const T = AB.trends(L, 'ab10', man); assert.deepEqual(T.map(x => x.device), ['Echo Bike', 'AssaultBike']);
+  assert.equal(T[0].form, 1400); assert.equal(T[0].ch, null); // first test on that bike: nothing to compare with
+  assert.equal(T[1].form, 1005); assert.equal(T[1].ch.v0, 1000);
+  assert.equal(AB.trends([...L, ab('ab10', 1020, 1, { device: ' assault bike ' })], 'ab10', man).length, 2); // spelling does not split a trend
+  assert.equal(AB.trends(L, 'ab30', man)[0].form, 20); assert.equal(AB.trends(L, 'ab6', man)[0].form, 1300);
+  const other = ab('ab10', 1500, 0, { device: 'Echo Bike' }); assert.deepEqual(C.baselineOf(L, 'ab10', other).map(p => p.value), [1400]);
+});
+
+t('AssaultBike: form is the median of the last three test days', () => {
+  const L = [ab('ab10', 1500, 60), ab('ab10', 1000, 30), ab('ab10', 1040, 20), ab('ab10', 990, 10), ab('ab10', 1020, 10)];
+  const T = AB.trends(L, 'ab10', man)[0]; assert.equal(T.n, 3); assert.equal(T.form, 1020); // days 1020, 1040, 1000; the old 1500 is history
+  assert.equal(AB.trends(L.slice(1, 3), 'ab10', man)[0].form, 1020); // two days: their mean
+  const old = AB.trends([ab('ab10', 1500, FORM_DAYS + 20), ab('ab10', 1000, 5)], 'ab10', man)[0]; assert.equal(old.n, 1); assert.equal(old.form, 1000);
+  const same = AB.trends([ab('ab10', 1000, 5), ab('ab10', 1300, 5, { capture: 'eyeballed' })], 'ab10', man)[0]; assert.equal(same.form, 1000); // filmed wins the day
+});
+
+t('AssaultBike: noise thresholds, wider when the peak was read by eye or nobody noted how', () => {
+  const bar = (id, v0, v1, x) => C.changeVs(id, [ab(id, v0, 30, x)], ab(id, v1, 1, x), man);
+  const film = bar('ab10', 1000, 1130), eye = bar('ab10', 1000, 1130, { capture: 'eyeballed' }), unk = bar('ab10', 1000, 1130, { capture: undefined });
+  assert.equal(film.verdict, 'real'); assert.equal(eye.verdict, 'noise'); assert.ok(Math.abs(eye.bar / film.bar - 2) < 1e-9); assert.equal(unk.bar, eye.bar);
+  assert.equal(bar('ab10', 1000, 1100).verdict, 'noise');
+  assert.equal(bar('ab30', 20, 22).verdict, 'noise'); assert.equal(bar('ab30', 20, 23.5).verdict, 'real');
+  assert.ok(C.plausible(ab('ab10', 1500, 1), 'm') && !C.plausible(ab('ab10', 9000, 1), 'm') && !C.plausible(ab('ab30', 200, 1), 'm'));
+});
+
+t('AssaultBike: optional in the battery; skipping it leaves nothing open, doing it alone starts nothing', () => {
+  const full = BATTERY_SLOTS.map(s => pr(s[0], { bat: 'b1' }, 5)), some = full.slice(0, 5), opt = ab('ab10', 1000, 3, { bat: 'b1' });
+  assert.ok(!BATTERY_OPTIONAL.some(id => BATTERY.includes(id)));
+  assert.equal(B.batteryOpen(full, TD), null); // complete without it
+  assert.deepEqual(B.batteryOpen([...some, opt], TD), B.batteryOpen(some, TD)); assert.deepEqual(B.batteryDue([...full, opt], TD), B.batteryDue(full, TD));
+  assert.equal(B.batteries([ab('ab10', 1000, 3, { bat: 'lone' })]).length, 0); assert.equal(B.batteryDue([ab('ab10', 1000, 3, { bat: 'lone' })], TD).never, true);
+  assert.equal(B.batteryFor(full, 'ab10', ago(0)), 'b1'); assert.equal(B.batteryFor([...full, opt], 'ab10', ago(0)), null);
+  assert.equal(B.batteryFor(full, 'ab10', C.addDays(TD, BATTERY_OPEN)), null); assert.equal(B.batteryFor(full, 'ab10', ago(9)), null);
+  const jump = (cm, bat, d) => pr('vjump', { cm, method: 'mat', bat }, d), two = [jump(48, 'a', 100), jump(50, 'b', 5)];
+  const a = B.batteryCompare(two, man), b = B.batteryCompare([...two, ab('ab10', 900, 99, { bat: 'a', device: 'Echo Bike' }), ab('ab10', 1300, 4, { bat: 'b' })], man);
+  assert.equal(b.n, a.n); assert.equal(b.rows.length, a.rows.length); assert.equal(b.opt.length, 1); assert.equal(b.opt[0].ch, null); // other device last time
+});
+
+{
+  const old = { v: 2, profile: { sex: 'm' }, prs: [{ id: 'o1', event: 'ab6', date: ago(3), watts: 1200, bw: 80 }, { id: 'o2', event: 'wb6', date: ago(9), watts: 900, bw: 80 }] }, copy = structuredClone(old);
+  const mem = { 'forge.v1': JSON.stringify(old) }; globalThis.localStorage = { getItem: x => mem[x] ?? null, setItem: (x, v) => { mem[x] = v; } }; globalThis.window ??= { dispatchEvent() {} };
+  const st = await import('../js/store.js');
+  st.load(); assert.deepEqual(st.S.prs, copy.prs);
+  st.replaceAll(structuredClone(old)); assert.deepEqual(st.S.prs, copy.prs); // the path a synced copy or a backup takes
+  const x = AB.trends(st.S.prs, 'ab6', man)[0]; assert.equal(x.form, 1200); assert.equal(x.device, 'AssaultBike'); assert.deepEqual(AB.ratios(x.last), { ffm: null, bw: 15 });
+  assert.equal(AB.trends(st.S.prs, 'ab10', man).length, 0); assert.ok(C.arena(st.S.prs, man).best.wb6); assert.ok(!C.arena(st.S.prs, man).best.ab6);
+  st.upsert('prs', { ...ab('ab10', 1100, 1), id: 'new1' }); st.save(true); st.load(); assert.equal(st.S.prs.length, 3); assert.deepEqual(st.S.prs.find(p => p.id === 'o1'), copy.prs[0]);
+  n++; console.log('ok Data saved before this benchmark loads unchanged, the short-lived graded record included');
+}
 
 console.log(`\n${n} groups passed`);

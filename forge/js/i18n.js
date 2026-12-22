@@ -1086,24 +1086,51 @@ const FR7 = {
 };
 deep(EN, EN7); deep(FR, FR7);
 
-/* Assault bike peak watts (22 Dec 2026) */
-EN.new.items.unshift(['Assault bike peak watts', 'New in Explosive power: enter the highest watts of a short all-out sprint. No ranking of Assault bike users exists, so it is an estimate and counts half.']);
-FR.new.items.unshift(['Pic de watts sur Assault bike', 'Nouveau en Puissance explosive : saisis les watts les plus hauts d’un sprint court à fond. Aucun classement d’utilisateurs n’existe : c’est une estimation, qui compte moitié.']);
+/* AssaultBike: provisional personal benchmark (22 Dec 2026) */
+EN.new.items.unshift(['AssaultBike, compared with yourself only', 'Fan-bike watts are not standardised, so the ranking added earlier is gone: no tier, no percentile, nothing in Peak or Balance. Two tests instead: 10-second peak watts and 30-second calories.']);
+FR.new.items.unshift(['AssaultBike, face à toi-même uniquement', 'Les watts des vélos à air ne sont pas standardisés : le classement ajouté plus tôt disparaît. Ni rang, ni centile, rien dans le Pic ou l’Équilibre. À la place, deux tests : pic de watts sur 10 secondes et calories sur 30 secondes.']);
 deep(EN, { arena: {
-  ev: { ab6: 'Assault bike peak watts' },
-  ab6Rank: '{wkg} W/kg ≈ {leg} W with the legs alone ≈ a BikeErg 1,000 m in {t} ({w} W). Estimated, counts half in Explosive power.',
-  ab6Std: 'No public ranking of peak watts exists for this bike. Arms and legs push together, so Forge divides your watts by 1.37 (the same people reached 426 W on an AssaultBike and 311 W on a leg-only bike) and ranks the result like a Wattbike 6-second peak. Another study puts the gap nearer 1.15: if that fits sprints better, your real rank is higher, and the range shows it.',
-  how: { ab6: 'Warm up 10 minutes with two or three short sprints. From a slow roll, go all-out for 6 to 10 seconds, pushing and pulling with the arms too. The WATTS box shows live power and falls to 0 when you stop, so film the screen and enter the highest number. Best of two or three, three minutes apart. Air bikes differ: compare results from the same model only.' },
-  tips: { ab6: ['Sprint fresh: 4–6 all-out efforts of 6–10 s with 3 min of rest, once or twice a week.', 'Use the arms: push and pull hard from the first turn, with the trunk braced.', 'Fan resistance climbs steeply with speed, so a few more RPM at the top are worth many watts.'] }
+  ev: { ab10: 'AssaultBike 10 s peak watts', ab30: 'AssaultBike 30 s calories', ab6: 'AssaultBike earlier test (6–10 s, rolling start)' },
+  how: {
+    ab10: 'Warm up 10 minutes with two or three short sprints. Film the console. From a dead stop, go all-out for 10 seconds with arms and legs. Enter the highest number shown in the WATTS box, frame by frame. Same bike and same seat height every time.',
+    ab30: 'Reset the console to 0 and film it. From a dead stop, go all-out for 30 seconds. Enter the calorie total at the 30-second mark, not after the fan has run down. Same bike and same seat height every time.',
+    ab6: 'Saved while Forge still ranked this bike. That test allowed a slow roll and 6 to 10 seconds, so it is kept apart from the 10-second test from a dead stop, and closed to new entries.'
+  },
+  ab: {
+    title: 'AssaultBike', label: 'provisional — personal benchmark',
+    lead: 'You against yourself on the same bike. No tier and no percentile, never part of Peak, Balance or any area, and no replacement for a sprint test.',
+    why: 'Watts and calories differ from one fan bike to the next, and no reliable population figures exist. So there is no ranking here, only your own trend on one device.',
+    seat: 'Seat height (number on the post)', seatN: 'seat {s}', device: 'Device', cals: 'Calories in 30 s (console)', capture: 'Peak read from',
+    cap: { filmed: 'filmed', eyeballed: 'read by eye', none: 'reading method not recorded' }, need: 'Add the seat height and, for peak watts, whether you filmed the console or read it by eye.',
+    formN: 'current form: middle of the last {n} test days', form1: 'current form: one test so far', latest: 'Latest {v} on {d}',
+    perFfm: '{v} W/kg fat-free mass ({k}, {s}, {d})', perBw: '{v} W/kg bodyweight ({k})', src: { dxa: 'DEXA', dxaCal: 'DEXA-calibrated' },
+    devices: 'Each device has its own trend. They are never merged or compared.',
+    noiseW: 'Assumed error of one test: ±{te} % filmed, ±{te2} % read by eye. These are Forge estimates, not published data. To count as real, a change must reach about {a} % against one earlier test and {b} % against three (by eye: {a2} % and {b2} %), more if you did not note the conditions.',
+    noiseC: 'Assumed error of one test: ±{te} % and ±{abs} cal for the moment of reading. These are Forge estimates, not published data. To count as real, a change must reach at least {a} % against one earlier test and {b} % against three, more if you did not note the conditions.',
+    batOpt: 'Optional: AssaultBike', batLead: 'Skip it freely: the battery is complete without it. Rest fully first, or leave it for another day within the two weeks.'
+  }
 } });
 deep(FR, { arena: {
-  ev: { ab6: 'Assault bike pic de watts' },
-  ab6Rank: '{wkg} W/kg ≈ {leg} W avec les jambes seules ≈ un 1 000 m BikeErg en {t} ({w} W). Estimé, compte moitié en Puissance explosive.',
-  ab6Std: 'Aucun classement public des pics de watts n’existe pour ce vélo. Bras et jambes poussent ensemble : Forge divise tes watts par 1,37 (les mêmes personnes ont atteint 426 W sur un AssaultBike et 311 W sur un vélo jambes seules) et classe le résultat comme un pic Wattbike sur 6 secondes. Une autre étude situe l’écart plutôt vers 1,15 : si cela convient mieux aux sprints, ton vrai rang est plus haut, et la fourchette le montre.',
-  how: { ab6: 'Échauffe-toi 10 minutes avec deux ou trois sprints courts. Lancé doucement, pars à fond 6 à 10 secondes, en poussant et tirant aussi avec les bras. La case WATTS affiche la puissance en direct et retombe à 0 à l’arrêt : filme l’écran et saisis le chiffre le plus haut. Meilleur de deux ou trois essais, à trois minutes d’intervalle. Les vélos à air diffèrent : ne compare que des résultats du même modèle.' },
-  tips: { ab6: ['Sprinte frais : 4 à 6 efforts maximaux de 6–10 s avec 3 min de repos, une ou deux fois par semaine.', 'Sers-toi des bras : pousse et tire fort dès le premier tour, tronc gainé.', 'La résistance du ventilateur grimpe très vite avec la vitesse : quelques tours/min de plus au sommet valent beaucoup de watts.'] }
+  ev: { ab10: 'AssaultBike pic de watts 10 s', ab30: 'AssaultBike calories 30 s', ab6: 'AssaultBike ancien test (6–10 s, départ lancé)' },
+  how: {
+    ab10: 'Échauffe-toi 10 minutes avec deux ou trois sprints courts. Filme la console. Départ arrêté, à fond pendant 10 secondes, bras et jambes. Saisis le chiffre le plus haut de la case WATTS, image par image. Même vélo et même hauteur de selle à chaque fois.',
+    ab30: 'Remets la console à 0 et filme-la. Départ arrêté, à fond pendant 30 secondes. Saisis le total de calories à la 30e seconde, pas après l’arrêt du ventilateur. Même vélo et même hauteur de selle à chaque fois.',
+    ab6: 'Enregistré quand Forge classait encore ce vélo. Ce test permettait un départ lancé et 6 à 10 secondes : il reste séparé du test de 10 secondes départ arrêté, et n’accepte plus de saisie.'
+  },
+  ab: {
+    title: 'AssaultBike', label: 'provisoire — repère personnel',
+    lead: 'Toi face à toi-même, sur le même vélo. Ni rang ni centile, jamais dans le Pic, l’Équilibre ou un domaine, et ne remplace pas un test de sprint.',
+    why: 'Watts et calories varient d’un vélo à air à l’autre, et aucun chiffre de population fiable n’existe. Il n’y a donc pas de classement ici, seulement ta propre évolution sur un appareil.',
+    seat: 'Hauteur de selle (numéro sur la tige)', seatN: 'selle {s}', device: 'Appareil', cals: 'Calories en 30 s (console)', capture: 'Pic relevé',
+    cap: { filmed: 'filmé', eyeballed: 'lu à l’œil', none: 'méthode de relevé non notée' }, need: 'Ajoute la hauteur de selle et, pour le pic de watts, si tu as filmé la console ou lu à l’œil.',
+    formN: 'forme actuelle : milieu des {n} derniers jours de test', form1: 'forme actuelle : un seul test pour l’instant', latest: 'Dernier : {v} le {d}',
+    perFfm: '{v} W/kg de masse non grasse ({k}, {s}, {d})', perBw: '{v} W/kg de poids de corps ({k})', src: { dxa: 'DEXA', dxaCal: 'calibré DEXA' },
+    devices: 'Chaque appareil a sa propre évolution. Elles ne sont jamais fusionnées ni comparées.',
+    noiseW: 'Erreur supposée d’un test : ±{te} % filmé, ±{te2} % lu à l’œil. Ce sont des estimations de Forge, pas des données publiées. Pour être réel, un changement doit atteindre environ {a} % face à un seul test antérieur et {b} % face à trois (à l’œil : {a2} % et {b2} %), davantage si tu n’as pas noté les conditions.',
+    noiseC: 'Erreur supposée d’un test : ±{te} % et ±{abs} cal pour l’instant de lecture. Ce sont des estimations de Forge, pas des données publiées. Pour être réel, un changement doit atteindre au moins {a} % face à un seul test antérieur et {b} % face à trois, davantage si tu n’as pas noté les conditions.',
+    batOpt: 'Facultatif : AssaultBike', batLead: 'Tu peux le sauter : la batterie est complète sans lui. Récupère entièrement avant, ou garde-le pour un autre jour dans les deux semaines.'
+  }
 } });
-
 
 const DICT = { en: EN, fr: FR };
 let lang = 'en';
