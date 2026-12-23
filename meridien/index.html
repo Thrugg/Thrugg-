@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<title>Méridien</title>
+<meta name="description" content="The Earth in your hand: real day and night, every country with its figures, regions and departments with their codes, true-scale comparison and quizzes. Works offline.">
+<meta name="theme-color" content="#04060b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Méridien">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="data/countries.json" as="fetch" crossorigin>
+<link rel="preload" href="fonts/marcellus-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script src="../cloud.js"></script>
+</head>
+<body data-mode="home">
+<canvas id="globe" role="application" data-i18n-aria="shell.globe" tabindex="0"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="top">
+  <a class="brand" href="../apps/" data-i18n-aria="shell.home">Méridien</a>
+  <button class="ib" data-act="about" data-i18n-aria="shell.about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.4v.2"/></svg></button>
+</header>
+<div id="prompt" role="status" aria-live="polite" hidden></div>
+<main id="sheet" aria-live="off" hidden>
+  <div class="neat" aria-hidden="true"></div>
+  <button class="grab" data-act="grow" data-i18n-aria="shell.more"><i></i></button>
+  <div id="body"></div>
+  <footer id="acts"></footer>
+</main>
+<nav id="dock">
+  <div class="row"><p id="sun"></p><button class="pill" data-act="compare" data-i18n="shell.compare"></button><button class="pill" data-act="quiz" data-i18n="shell.quiz"></button></div>
+  <form id="find" role="search" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="q" type="search" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-ph="shell.search" data-i18n-aria="shell.search"><button type="button" class="x" data-act="search-close" data-i18n-aria="shell.close" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="notice" role="status" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
