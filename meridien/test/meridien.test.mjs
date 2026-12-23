@@ -74,6 +74,7 @@ test('subdivisions: any country listed in data/sub/index.json is complete (addin
     }
   }
 });
+test('subdivisions add up to their country, within the years between two counts', () => { for (const s of subs) for (const l of s.levels) { const us = s.units[l.id]; assert.ok(us.every(u => u.pop), s.id); near(us.reduce((n, u) => n + u.pop[0], 0) / row.get(s.id).pop[0], 1, .05, s.id + ' ' + l.id); if (s.id !== 'USA') near(us.reduce((n, u) => n + u.area[0], 0) / row.get(s.id).area[0], 1, .03, s.id + ' area'); } });
 test('nothing in the app names a drill-down country except for display habits', () => { for (const f of ['stage.js', 'mesh.js', 'geo.js', 'app.js', 'search.js']) assert.doesNotMatch(read('js/' + f), /'(DEU|POL|USA)'/, f); });
 
 /* ---------- search ---------- */

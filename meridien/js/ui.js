@@ -5,7 +5,7 @@ import { A, $, $$, flag, ib, sheet, closeSheet, setMode, free, toast, shellText,
 import { search } from './search.js';
 import { num, short, density, dens, km2, money, ratio, times, the, The, gen, into, many, scaleFact, unitFact, source, locale } from './facts.js';
 import { subsolar } from './sun.js';
-import { at, areaKm2 } from './geo.js';
+import { at } from './geo.js';
 import { quizMenu, leavePlay } from './play.js';
 
 const V = { id: null, unit: null, level: null, cmp: null, pickFor: null, back: null };
@@ -106,15 +106,15 @@ export function scaleLine(X, Y, l = L()) {
 }
 function compareHtml(X, Y) {
   const l = L(), row = (k, vx, vy, fmt, sx, sy) => { const q = ratio(vx, vy), tag = i => q && q.big === i && q.n >= 1.05 ? `<em>${esc(t('c.times', { n: times(q.n, l) }))}</em>` : ''; return `<tr><th colspan="2" scope="rowgroup">${esc(k)}</th></tr><tr><td>${vx == null ? '—' : esc(fmt(vx))}${tag(0)}${sx || ''}</td><td>${vy == null ? '—' : esc(fmt(vy))}${tag(1)}${sy || ''}</td></tr>`; };
-  const s = f => f ? `<small>${esc(source(f))}</small>` : '', dx = density(X), dy = density(Y), per = r => r.gdp && r.pop ? r.gdp[0] * 1e6 / r.pop[0] : null, part = r => { const st = A.stage; if (!st) return false; const m = st.m[st.base], f = st.ix[st.base].get(r.id); return st.m.over === undefined ? false : f !== undefined && r.area && areaKm2(st.m.over, 0) < .97 * areaKm2(m, f); };
-  void part; return `<div class="pair"><button data-act="cmp-pick" data-slot="0" aria-label="${esc(name(X))}. ${esc(t('c.change'))}">${flag(X)}<span>${esc(name(X))}</span></button><button data-act="cmp-pick" data-slot="1" aria-label="${esc(name(Y))}. ${esc(t('c.change'))}">${flag(Y)}<span>${esc(name(Y))}</span></button></div>
-  <p class="big">${rich(scaleLine(X, Y, l))}</p><p class="under">${esc(t('c.drag'))}</p>
+  const s = f => f ? `<small>${esc(source(f))}</small>` : '', dx = density(X), dy = density(Y), per = r => r.gdp && r.pop ? r.gdp[0] * 1e6 / r.pop[0] : null;
+  return `<div class="pair"><button data-act="cmp-pick" data-slot="0" aria-label="${esc(name(X))}. ${esc(t('c.change'))}">${flag(X)}<span>${esc(name(X))}</span></button><button data-act="cmp-pick" data-slot="1" aria-label="${esc(name(Y))}. ${esc(t('c.change'))}">${flag(Y)}<span>${esc(name(Y))}</span></button></div>
+  <p class="big">${rich(scaleLine(X, Y, l))}</p><p class="under">${esc([...[X, Y].filter(far).map(r => t('c.main', { x: gen(r, l) })), t('c.drag')].join(' '))}</p>
   <table class="cmp">${row(t('f.area'), X.area?.[0], Y.area?.[0], v => km2(v, l), s(X.area), s(Y.area))}${row(t('f.pop'), X.pop?.[0], Y.pop?.[0], v => short(v, l), s(X.pop), s(Y.pop))}${row(t('f.density'), dx, dy, v => dens(v, l) + ' ' + t('f.perkm'))}${row(t('f.gdp'), X.gdp?.[0], Y.gdp?.[0], v => money(v, l), s(X.gdp), s(Y.gdp))}${sameYears(X, Y) ? row(t('f.gdpHead'), per(X), per(Y), v => num(v, l) + ' $') : ''}</table>
-  <p class="note">${esc(t('c.gdpNote'))}${far(X) ? ' ' + esc(t('c.main', { x: gen(X, l) })) : ''}</p>`;
+  <p class="note">${esc(t('c.gdpNote'))}</p>`;
 }
 /* GDP per person is only shown when both figures of both countries are of about the same year */
 const sameYears = (...r) => r.every(x => x.gdp && x.pop && Math.abs(x.gdp[1] - x.pop[1]) <= 1);
-/* countries drawn without territories more than 50° away (stage.js, subset) */
+/* countries with territories more than 50° away: outside the outline that is moved (stage.js, subset) and off the screen */
 const far = r => ['FRA', 'NLD'].includes(r.id);
 
 /* ---------- about and settings ---------- */
@@ -123,7 +123,7 @@ export function about() {
   setMode('about'); $('#prompt').hidden = true; blurSearch(); const l = L(), D = A.data, wb = !!D.src.wb, date = d => new Date(d + 'T12:00:00').toLocaleDateString(locale(l), { day: 'numeric', month: 'long', year: 'numeric' }), p = (h, k, v) => `<h3>${esc(t('a.' + h))}</h3><p>${rich(t('a.' + k, v))}</p>`;
   sheet(`<div class="txt"><h2>${esc(t('a.h'))}</h2><p>${esc(t('a.asof', { d: date(D.built) }))} ${esc(t('a.offline'))}</p>
   <h3>${esc(t('a.lang'))}</h3><div class="seg" role="group" style="margin-top:6px"><button data-act="lang" data-l="fr" aria-pressed="${l === 'fr'}" lang="fr">Français</button><button data-act="lang" data-l="en" aria-pressed="${l === 'en'}" lang="en">English</button></div>
-  ${p('borders', 'borders.p', { v: D.src.ne.v })}${p('pop', 'pop.p', { src: t(wb ? 'a.popWb' : 'a.popWd') })}${p('sub', 'sub.p', { y: D.src.insee.year, de: D.src.gus && D.src.laender ? listOf([t('src.laender'), t('src.gus')]) : t('a.subWd') })}${p('gdp', 'gdp.p', { src: t(wb ? 'src.wb' : 'src.ne') })}${p('sun', 'sun.p')}${p('pics', 'pics.p', { v: D.src.cldr.v })}${p('quiz', 'quiz.p')}
+  ${p('borders', 'borders.p', { v: D.src.ne.v })}${p('pop', 'pop.p', { src: t(wb ? 'a.popWb' : 'a.popWd') })}${p('sub', 'sub.p', { y: D.src.insee.year, de: t(D.src.laender ? 'src.laender' : 'src.wd'), pl: t(D.src.gus ? 'src.gus' : 'a.plWd') })}${p('gdp', 'gdp.p', { src: t(wb ? 'src.wb' : 'src.ne') })}${p('sun', 'sun.p')}${p('pics', 'pics.p', { v: D.src.cldr.v })}${p('quiz', 'quiz.p')}
   <h3>${esc(t('a.detail'))}</h3><p>${esc(t('a.q' + (A.stage?.tier || 0)))}. ${esc(t('a.detail.p'))}</p>
   <h3>${esc(t('a.scores'))}</h3><p>${esc(t(window.Cloud?.status === 'ok' ? 'a.synced' : 'a.sync'))}</p>${window.Cloud?.configured() ? `<button class="btn" data-act="sync">${esc(t('a.signin'))}</button> ` : ''}<button class="btn" data-act="reset">${esc(t('a.reset'))}</button></div>`, `<button class="btn main" data-act="about-close">${esc(t('shell.close'))}</button>`);
   $('#sheet').classList.add('full');

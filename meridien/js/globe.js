@@ -106,7 +106,7 @@ const I3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
 export class Globe {
   constructor(canvas) {
-    const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl) throw new Error('webgl2');
     this.canvas = canvas; this.meshes = {}; this.tex = {}; this.init();
   }
@@ -183,10 +183,12 @@ export class Globe {
   land(key, one = -1, o = {}) {
     const gl = this.gl, x = this.meshes[key]; if (!x) return; const u = this.use(this.P.land), m = x.m; this.light(u); gl.disable(gl.DEPTH_TEST);
     gl.bindTexture(gl.TEXTURE_2D, x.tint); gl.uniform1i(u.uTint, 0); gl.uniform1f(u.uLift, o.lift || 0); gl.uniform1f(u.uAlpha, o.alpha ?? 1); gl.uniform1f(u.uPlain, o.plain ? 1 : 0); gl.uniform1f(u.uCity, this.S.city ?? 1); gl.uniform4fv(u.uFlat, o.flat || [0, 0, 0, -1]); if (o.M) gl.uniformMatrix3fv(u.uM, false, o.M);
+    /* a see-through shape paints each pixel once: needle-thin triangles may overlap by a hair, which would show as a bright scratch */
+    const once = (o.alpha ?? 1) < 1; if (once) { gl.enable(gl.STENCIL_TEST); gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); }
     gl.bindVertexArray(x.vao); let s = 0, n = 0; const go = () => { if (n) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, s * 4); n = 0; };
-    if (one >= 0) { s = m.tri[2 * one]; n = m.tri[2 * one + 1]; go(); return; }
-    for (let f = 0; f < m.ids.length; f++) { if ((o.skip && o.skip.has(f)) || !this.seen(m.caps, 4 * f, m.caps[4 * f + 3])) { go(); continue; } const a = m.tri[2 * f]; if (!n) s = a; n += m.tri[2 * f + 1]; }
-    go();
+    if (one >= 0) { s = m.tri[2 * one]; n = m.tri[2 * one + 1]; }
+    else for (let f = 0; f < m.ids.length; f++) { if ((o.skip && o.skip.has(f)) || !this.seen(m.caps, 4 * f, m.caps[4 * f + 3])) { go(); continue; } const a = m.tri[2 * f]; if (!n) s = a; n += m.tri[2 * f + 1]; }
+    go(); if (once) gl.disable(gl.STENCIL_TEST);
   }
   segs(buffer, start, n) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 24, start * 24); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 24, start * 24 + 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
   lineSet(c, w, o) { const gl = this.gl, u = this.use(this.P.line); gl.disable(gl.DEPTH_TEST); gl.uniform4fv(u.uC, c); gl.uniform4fv(u.uN, o.night || c); gl.uniform3fv(u.uSun, this.S.sun); gl.uniform1f(u.uNight, this.S.night); gl.uniform1f(u.uW, w * this.dpr); gl.uniform1f(u.uLift, o.lift || 0); gl.uniform1f(u.uGlow, o.glow ? 1 : 0); if (o.M) gl.uniformMatrix3fv(u.uM, false, o.M); if (o.glow) gl.blendEquation(gl.MAX); gl.bindVertexArray(this.segVao); }

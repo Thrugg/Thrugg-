@@ -1,7 +1,7 @@
 /* Downloads the open sources once, and keeps the small answers as snapshots in tools/snapshot (committed, so the build can
    be repeated without network and every figure can be traced). Usage:
      node fetch.mjs            everything
-     node fetch.mjs worldbank  only that step (natural-earth | wd-countries | wd-population | wd-units | wd-france | worldbank | laender | gus) */
+     node fetch.mjs worldbank  only that step (natural-earth | wd-countries | wd-population | wd-units | wd-france | worldbank | regions | laender | gus) */
 import { mkdirSync, existsSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
@@ -75,18 +75,40 @@ function worldbank() {
     const [meta, rows] = JSON.parse(curl(`https://api.worldbank.org/v2/country/all/indicator/${ind}?format=json&per_page=20000&mrnev=1`).toString());
     return { updated: meta.lastupdated, rows: Object.fromEntries(rows.filter(r => r.countryiso3code && r.value != null).map(r => [r.countryiso3code, [r.value, +r.date]])) };
   };
-  save('worldbank', { asOf: today, pop: get('SP.POP.TOTL'), gdp: get('NY.GDP.MKTP.CD'), area: get('AG.SRF.TOTL.K2') });
+  save('worldbank', { asOf: today, pop: get('SP.POP.TOTL'), gdp: get('NY.GDP.MKTP.CD') });
+}
+/* the bank's older table of regions (last updated 2017), only for gaps: keyed by the HASC code Natural Earth also carries (PL.MZ) */
+function regions() {
+  const base = 'https://api.worldbank.org/v2/sources/50/country', ids = JSON.parse(curl(base + '?format=json&per_page=5000').toString()).source[0].concept[0].variable.map(v => v.id), out = {};
+  for (const [k, c] of Object.entries(DRILL)) {
+    const mine = ids.filter(i => i.startsWith(c.id + '_')); if (!mine.length) continue;
+    for (const r of JSON.parse(curl(`${base}/${mine.map(encodeURIComponent).join(';')}/series/SP.POP.TOTL/time/all?format=json&per_page=20000`).toString()).source.data) {
+      const v = Object.fromEntries(r.variable.map(x => [x.concept, x])), h = k + '.' + (/_[A-Z]{2}\.([A-Z]{2})_/.exec(v.Country.id) || [])[1], y = +v.Time.value; if (r.value != null && (!out[h] || out[h][1] < y)) out[h] = [r.value, y];
+    }
+  }
+  save('wb-regions', { asOf: today, rows: out });
 }
 
 /* ---------- German Länder: Statistische Ämter des Bundes und der Länder ---------- */
-function laender() { writeFileSync(join(CACHE, 'laender.html'), curl('https://www.statistikportal.de/de/bevoelkerung/flaeche-und-bevoelkerung')); console.log('laender page saved, parsed by facts.mjs'); }
+function laender() {
+  const page = curl('https://www.statistikportal.de/de/bevoelkerung/flaeche-und-bevoelkerung').toString(), text = h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
+  const cells = [...page.matchAll(/<table[\s\S]*?<\/table>/g)].map(m => [...m[0].matchAll(/<tr[\s\S]*?<\/tr>/g)].map(r => [...r[0].matchAll(/<t[hd][\s\S]*?<\/t[hd]>/g)].map(c => text(c[0]))));
+  const read = head => {   // the first table with this heading and sixteen Länder
+    for (const t of cells) { const y = t.flat().find(c => /^20\d\d$/.test(c)), rows = t.filter(r => r.length > 1 && /^\d[\d\s.,]*$/.test(r[1]) && !/^(Deutschland|Bundesländer|Insgesamt)$/.test(r[0])); if (y && rows.length === 16 && t.flat().some(c => head.test(c))) return { year: +y, rows: Object.fromEntries(rows.map(r => [r[0], +r[1].replace(/[\s.]/g, '').replace(',', '.')])) }; }
+    throw new Error('the page has changed: no table for ' + head);
+  };
+  const pop = read(/Bevölkerungsstand/), area = read(/Gebietsfläche/); save('laender', { asOf: today, year: pop.year, areaYear: area.year, rows: Object.entries(pop.rows).map(([n, v]) => [n, area.rows[n], v]) });
+}
 /* ---------- Polish voivodeships: GUS, Local Data Bank API ---------- */
 function gus() {
-  const one = v => { for (let y = new Date().getFullYear(); y > 2018; y--) { const r = JSON.parse(curl(`https://bdl.stat.gov.pl/api/v1/data/by-variable/${v}?format=json&unit-level=2&year=${y}&page-size=20`).toString()); if (r.results && r.results.length === 16) return { year: y, rows: r.results.map(x => [x.id, x.name, x.values[0].val]) }; } throw new Error('no data for ' + v); };
+  /* two questions only: the years on offer, then the last of them. The API allows 1,000 a day or so per address and answers 429
+     beyond that; its Retry-After header says how long to wait */
+  const ask = path => JSON.parse(curl('https://bdl.stat.gov.pl/api/v1/' + path).toString());
+  const one = v => { const m = ask(`variables/${v}?format=json&lang=en`), y = Math.max(...m.years), r = ask(`data/by-variable/${v}?format=json&unit-level=2&year=${y}&page-size=20`); if (r.results?.length !== 16) throw new Error('no data for ' + v); return { year: y, rows: r.results.map(x => [x.id, x.name, x.values[0].val]) }; };
   save('gus', { asOf: today, pop: one(72305) });
 }
 
-const STEPS = { 'natural-earth': naturalEarth, ...Object.fromEntries(Object.entries(WD).map(([k, f]) => [k, () => save(k, { asOf: today, ...f() })])), worldbank, laender, gus };
+const STEPS = { 'natural-earth': naturalEarth, ...Object.fromEntries(Object.entries(WD).map(([k, f]) => [k, () => save(k, { asOf: today, ...f() })])), worldbank, regions, laender, gus };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const want = process.argv.slice(2); let bad = 0;
   for (const [k, f] of Object.entries(STEPS)) if (!want.length || want.includes(k)) try { f(); } catch (e) { bad++; console.error(k + ': ' + String(e.message).split('\n')[0]); }

@@ -110,13 +110,13 @@ rows.sort((a, b) => a.id.localeCompare(b.id));
 rows.filter(r => r.k !== 'x').forEach((r, i) => { r.fl = i; });
 
 /* ---------- subdivisions ---------- */
-const U = snap('wd-units'), F = snap('wd-france'), GUS = snap('gus');
+const U = snap('wd-units'), F = snap('wd-france'), GUS = snap('gus'), WBR = snap('wb-regions');
 const uName = new Map(U.name.map(x => [x.i, x])), uPop = group(U.pop), uCap = group(U.cap), uArea = group(U.area), uPlace = new Map(U.place.map(x => [x.i, x])), uSeat = group(U.seat);
 const cog = p => lib(`@etalab/decoupage-administratif/data/${p}.json`), communes = cog('communes').filter(c => c.type === 'commune-actuelle'), commune = new Map(communes.map(c => [c.code, c]));
 const seatFR = new Map(F.seat.map(x => [x.insee, co(x.co)]));
 const INSEE_YEAR = 2023;   // "Populations de référence 2023", in force since 1 January 2026
 /* the statistical offices' joint table: name, km², population */
-const LAND = (() => { const f = join(CACHE, 'laender.html'); if (!existsSync(f)) return null; return J(join(HERE, 'snapshot/laender.json')); })();
+const LAND = snap('laender');
 const { unitCode } = await import('./units.mjs');
 const admin1 = csv('admin1'), index = [];
 for (const [k, c] of Object.entries(DRILL)) {
@@ -125,6 +125,7 @@ for (const [k, c] of Object.entries(DRILL)) {
     const code = unitCode(k, x.iso_3166_2), q = x.wikidataid, nm = uName.get(q) || {}, g = geo[fine].get(code), u = { c: code };
     const wdp = latest(uPop.get(q)), a = areaOf(uArea.get(q), x.KM2);
     u.pop = wdp ? [Math.round(+wdp.v), +wdp.date.slice(0, 4), 'wd'] : null; u.area = a ? [a, null, 'wd'] : [Math.round(x.KM2), null, 'geo'];
+    if (!u.pop && WBR?.rows[x.code_hasc]) u.pop = [...WBR.rows[x.code_hasc], 'wb'];
     if (k === 'FR') {
       const d = cog('departements').find(y => y.code === code), here = communes.filter(y => y.departement === code), seat = commune.get(d.chefLieu);
       u.n = { en: { 973: 'French Guiana', 974: 'Réunion' }[code] || d.nom, fr: d.nom }; u.up = d.region;
