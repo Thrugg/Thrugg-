@@ -20,7 +20,7 @@ Every figure in the app shows its year and its source. Where no source gives a f
 | French regions and departments | Insee: official codes, chefs-lieux and reference populations 2023, through `@etalab/decoupage-administratif` 6.1.0; Mayotte: Insee's 2024 estimate, read on Wikidata |
 | US states | 2020 census, read on Wikidata |
 | German Länder | Statistische Ämter des Bundes und der Länder, population 2025 (census 2022 base), area 2023 |
-| Polish voivodeships | Wikidata where it has a figure (7), else the World Bank's regional table of 2016 (9), so the years differ. `npm run fetch gus` then `npm run build` replaces them all with Statistics Poland's latest year; its service refused on the build day (daily limit reached) |
+| Polish voivodeships | Statistics Poland (GUS), Local Data Bank, population 2025; areas from Wikidata |
 | Flags | [flag-icons](https://github.com/lipis/flag-icons) 7.9.0 (MIT) |
 | City lights, relief | NASA Black Marble (public domain) and Natural Earth shaded relief |
 
