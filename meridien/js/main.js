@@ -1,7 +1,7 @@
 /* Méridien — entry point: the figures and a light globe first, then the full shapes; sync, links and the offline copy. */
 import { load, flush, saveUi, KEY, S } from './store.js';
 import { setLang, t } from './i18n.js';
-import { A, $, useData, shellText, free, freeRect, loadSub } from './app.js';
+import { A, $, useData, shellText, free, freeRect, loadSub, landed, seedHistory } from './app.js';
 import { ACT, onPick, route, results, openSearch, choose, sunLine } from './ui.js';
 import { PLAY, tapped, playing } from './play.js';
 import { Stage } from './stage.js';
@@ -15,14 +15,19 @@ function bar(msg, action, fn) {
 window.addEventListener('app:savefail', () => bar(t('shell.saveFail')));
 const json = async u => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 
+/* the opening card (index.html) goes when the globe has drawn its first real picture */
+function ready() { const el = $('#load'); if (!el || el.classList.contains('off')) return; document.body.classList.add('lit'); el.classList.add('off'); setTimeout(() => el.remove(), 800); }
+/* the sheet of styles loads beside the card, not before it; nothing is measured until it is there */
+const styled = () => new Promise(ok => { const l = $('#css'); if (l.media === 'all') return ok(); l.addEventListener('load', ok, { once: true }); l.addEventListener('error', ok, { once: true }); });
 async function boot() {
+  await styled();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let gl = true;
-  if (!A.stage) try { A.stage = new Stage({ canvas: $('#globe'), labels: $('#labels'), reduced: calm, tier: S.ui.tier || 0, onPick: (h, p) => { playing() && !playing().over ? tapped(h, p) : onPick(h, p); }, onTouch: () => { if (document.activeElement === $('#q')) $('#q').blur(); } }); A.stage.lang = S.lang; A.stage.onTier = n => { S.ui.tier = n; saveUi(); }; } catch (e) { gl = false; A.stage = null; }
+  if (!A.stage) try { A.stage = new Stage({ canvas: $('#globe'), labels: $('#labels'), reduced: calm, tier: S.ui.tier || 0, onPick: (h, p) => { playing() && !playing().over ? tapped(h, p) : onPick(h, p); }, onTouch: () => { if (document.activeElement === $('#q')) $('#q').blur(); } }); A.stage.lang = S.lang; A.stage.onFirst = ready; A.stage.onTier = n => { S.ui.tier = n; saveUi(); }; } catch (e) { gl = false; A.stage = null; }
   const st = A.stage;
   try { const [d, ix] = await Promise.all([json('data/countries.json'), json('data/sub/index.json'), st && st.loadWorld('lite', 'data/world-lite.json')]); useData(d); A.subIndex = ix; }
-  catch (e) { bar(t('shell.dataFail'), t('shell.retry'), () => { $('#notice').hidden = true; boot(); }); return; }
+  catch (e) { $('#load').classList.add('still'); bar(t('shell.dataFail'), t('shell.retry'), () => { $('#notice').hidden = true; $('#load').classList.remove('still'); boot(); }); return; }
   if (st) { st.setRows(A.rows); st.setFree(freeRect()); st.cam.c.ox = st.cam.off.x; st.cam.c.oy = st.cam.off.y; const c = st.cam.c, home = c.d; c.lon = lon0(); if (!calm && !location.hash) { c.d = home * 1.3; c.lon += 34; st.cam.fly({ lon: c.lon - 34, lat: 18, d: home, ox: c.ox, oy: c.oy }); } st.dots(); }
-  document.body.classList.add('lit'); if (!gl) bar(t('shell.noGL')); route(false);
+  if (!gl) { ready(); bar(t('shell.noGL')); } seedHistory(); route(false);
   /* then, behind the scenes: the full shapes, light and relief, and the subdivisions for the search */
   if (st) { await Promise.allSettled([st.image('lights', 'img/lights.webp'), st.image('relief', 'img/relief.webp')]); if (!(navigator.connection?.saveData)) await st.loadWorld('world', 'data/world.json').catch(() => { }); else st.tier = Math.max(st.tier, 1); }
   for (const x of A.subIndex) await loadSub(x.id).catch(() => null); sync();
@@ -53,7 +58,7 @@ document.addEventListener('keydown', e => {
 
 const vv = window.visualViewport; if (vv) { const kb = () => { document.documentElement.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px'); }; vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); }
 addEventListener('resize', () => { free(); });
-addEventListener('popstate', () => route(false)); addEventListener('hashchange', () => { });
+addEventListener('popstate', () => { if (landed()) route(false); }); addEventListener('hashchange', () => { });
 window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (A.mode === 'home' && A.rows.length) sunLine(); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

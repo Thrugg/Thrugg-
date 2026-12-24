@@ -13,7 +13,7 @@ export function typo(a, b, max) {
 }
 /* entries: { key, names: [[text, weight 0–1]], boost } → an index */
 export function makeIndex(entries) {
-  return entries.map(e => ({ e, names: e.names.filter(n => n[0]).map(([s, w]) => { const f = fold(s).replace(ART, ''); return { f, full: fold(s), w: w ?? 1, words: f.split(' ') }; }) }));
+  return entries.map(e => ({ e, names: e.names.filter(n => n[0]).map(([s, w, cap]) => { const f = fold(s).replace(ART, ''); return { f, full: fold(s), w: w ?? 1, cap, words: f.split(' ') }; }) }));
 }
 function score(q, n) {
   const f = n.f; if (f === q || n.full === q) return 100; if (f.startsWith(q) || n.full.startsWith(q)) return 84 - Math.min(10, (f.length - q.length) * .5);
@@ -24,13 +24,14 @@ function score(q, n) {
 }
 export function search(index, text, limit = 8) {
   const q = fold(text).replace(ART, ''); if (!q) return []; const out = [];
-  for (const { e, names } of index) { let best = 0, by = null; for (const n of names) { const s = score(q, n) * n.w; if (s > best) { best = s; by = n; } } if (best > 0) out.push({ key: e.key, e, s: best + (e.boost || 0), by: by.full }); }
-  return out.sort((a, b) => b.s - a.s || (a.key < b.key ? -1 : 1)).slice(0, limit);
+  for (const { e, names } of index) { let best = 0, by = null; for (const n of names) { const s = score(q, n) * n.w; if (s > best) { best = s; by = n; } } if (best > 0) out.push({ key: e.key, e, s: best + (e.boost || 0), by: by.full, x: names.some(n => !n.cap && (n.f === q || n.full === q)) ? e.r ? 2 : 1 : 0 }); }
+  /* a name or a code typed in full comes first, countries before subdivisions; then the best partial matches */
+  return out.sort((a, b) => b.x - a.x || b.s - a.s || (a.key < b.key ? -1 : 1)).slice(0, limit);
 }
 /* what can be searched: countries (both languages, other names, codes), their capitals, and subdivisions with their codes */
 export function entries(rows, subs = []) {
   const o = [], size = r => r.pop ? Math.log10(Math.max(1, r.pop[0])) : 0;
-  for (const r of rows) o.push({ key: 'c:' + r.id, r, names: [[r.n.en], [r.n.fr], ...(r.alt || []).map(a => [a, .97]), [r.a2, .9], [/^[A-Z]{3}$/.test(r.id) ? r.id : '', .9], ...(r.cap || []).flatMap(c => [[c.en, .86], [c.fr, .86]])], boost: size(r) * .55 + (r.k === 'c' ? 3 : r.k === 'x' ? -6 : 0) });
-  for (const s of subs) for (const [lv, us] of Object.entries(s.units)) for (const u of us) o.push({ key: `u:${s.id}:${lv}:${u.c}`, u, sub: s, lv, names: [[u.n.en, .95], [u.n.fr, .95], [u.loc, .93], ...((lv === s.levels.at(-1).id) ? [[u.c, 1.02]] : []), ...(u.cap || []).flatMap(c => [[c.en || c.fr, .8]])], boost: size(u) * .4 });
+  for (const r of rows) o.push({ key: 'c:' + r.id, r, names: [[r.n.en], [r.n.fr], ...(r.alt || []).map(a => [a, .97]), [r.a2, .9], [/^[A-Z]{3}$/.test(r.id) ? r.id : '', .9], ...(r.cap || []).flatMap(c => [[c.en, .86, true], [c.fr, .86, true]])], boost: size(r) * .55 + (r.k === 'c' ? 3 : r.k === 'x' ? -6 : 0) });
+  for (const s of subs) for (const [lv, us] of Object.entries(s.units)) for (const u of us) o.push({ key: `u:${s.id}:${lv}:${u.c}`, u, sub: s, lv, names: [[u.n.en, .95], [u.n.fr, .95], [u.loc, .93], ...((lv === s.levels.at(-1).id) ? [[u.c, 1.02]] : []), ...(u.cap || []).flatMap(c => [[c.en || c.fr, .8, true]])], boost: size(u) * .4 });
   return o;
 }

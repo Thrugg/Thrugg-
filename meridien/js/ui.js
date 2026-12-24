@@ -1,14 +1,14 @@
 /* Méridien — the screens: home, search, a country, a subdivision, the comparison, about. The quizzes are in play.js. */
 import { S, save, saveUi, remember, reset } from './store.js';
 import { t, L, setLang, esc, rich } from './i18n.js';
-import { A, $, $$, flag, ib, sheet, closeSheet, setMode, free, toast, shellText, name, url, loadSub, subMesh, canOpen, reindex } from './app.js';
+import { A, $, $$, flag, ib, sheet, closeSheet, setMode, free, toast, shellText, name, url, loadSub, subMesh, canOpen, reindex, unwind, strips } from './app.js';
 import { search } from './search.js';
 import { num, short, density, dens, km2, money, ratio, times, the, The, gen, into, many, scaleFact, unitFact, source, locale } from './facts.js';
 import { subsolar } from './sun.js';
 import { at } from './geo.js';
 import { quizMenu, leavePlay } from './play.js';
 
-const V = { id: null, unit: null, level: null, cmp: null, pickFor: null, back: null };
+const V = { id: null, unit: null, level: null, cmp: null, pickFor: null, back: null, seen: null };
 export const view = V;
 const small = f => f ? `<small>${esc(source(f))}</small>` : `<small>${esc(t('f.none'))}</small>`;
 const cell = (k, v, sub = '', wide) => `<div${wide ? ' class="w"' : ''}><dt>${esc(k)}</dt><dd>${v}${sub}</dd></div>`;
@@ -16,7 +16,7 @@ const listOf = a => new Intl.ListFormat(locale(L()), { type: 'conjunction' }).fo
 
 /* ---------- home ---------- */
 export function home(o = {}) {
-  V.id = V.unit = V.level = V.cmp = null; setMode('home'); closeSheet(); $('#prompt').hidden = true; blurSearch(); url('', o.push); document.title = 'Méridien'; if (A.stage) { A.stage.endCompare(); A.stage.setSub(null); A.stage.home(o); } sunLine();
+  V.id = V.unit = V.level = V.cmp = V.seen = null; setMode('home'); closeSheet(); $('#prompt').hidden = true; blurSearch(); url('', o.push); document.title = 'Méridien'; if (A.stage) { A.stage.endCompare(); A.stage.setSub(null); A.stage.home(o); } sunLine();
 }
 /* where the Sun stands straight overhead at this moment */
 export function sunLine() {
@@ -49,18 +49,20 @@ function insideHtml(id) {
   const lv = V.level || s.levels[0].id; return `<div class="seg" role="group">${s.levels.map(x => `<button data-act="level" data-l="${x.id}" aria-pressed="${x.id === lv}">${ix.n[x.id]} ${esc(lname(x, 2).toLocaleLowerCase(L()) === 'länder' ? 'Länder' : lname(x, 2).toLowerCase())}</button>`).join('')}</div>${strip(s, lv, s.units[lv])}`;
 }
 const inCodes = us => us.slice().sort((a, b) => a.c.localeCompare(b.c, 'en', { numeric: false }));
-const strip = (s, lv, us) => { const codes = s.id === 'FRA' && lv === 'dep', l = L(); return `<div class="strip">${(codes ? inCodes(us) : us.slice().sort((a, b) => a.n[l].localeCompare(b.n[l], l))).map(u => `<button data-act="unit" data-u="${u.c}" data-l="${lv}">${codes ? `<b>${u.c}</b> ` : ''}${esc(u.n[l])}</button>`).join('')}</div>`; };
+const strip = (s, lv, us) => { const codes = s.id === 'FRA' && lv === 'dep', l = L(); return `<div class="strip">${(codes ? inCodes(us) : us.slice().sort((a, b) => a.n[l].localeCompare(b.n[l], l))).map(u => `<button data-act="unit" data-u="${u.c}" data-l="${lv}"${V.seen?.id === s.id && V.seen[lv] === u.c ? ' aria-current="true"' : ''}>${codes ? `<b>${u.c}</b> ` : ''}${esc(u.n[l])}</button>`).join('')}</div>`; };
 async function openInside(id, level) {
-  let s; try { s = await loadSub(id); } catch (e) { return; } if (V.id !== id) return; V.subOf = id; V.level = level || V.level || s.levels[0].id; const box = $('#inside'); if (box && !V.unit) { box.innerHTML = insideHtml(id); free(); }
+  let s; try { s = await loadSub(id); } catch (e) { return; } if (V.id !== id) return; V.subOf = id; V.level = level || V.level || s.levels[0].id; const box = $('#inside'); if (box && !V.unit) { box.innerHTML = insideHtml(id); strips(box); free(); }
   if (!A.stage) return; const lv = V.level, mesh = await subMesh(s, lv); if (V.id !== id || V.level !== lv || V.cmp) return; A.stage.setSub({ id, mesh, list: s.units[lv], codes: id === 'FRA' && lv === 'dep' }); return s;
 }
 export async function openUnit(id, level, code, o = {}) {
   if (V.id !== id || V.cmp) { V.id = id; V.cmp = null; V.unit = code; if (A.stage) { A.stage.endCompare(); A.stage.sel = { id }; } } V.unit = code; blurSearch();
   let s; try { s = await loadSub(id); } catch (e) { s = null; } if (V.id !== id) return; const lv = level && s?.by[level] ? level : s?.levels.at(-1).id, u = s?.by[lv]?.get(code); if (!u) return openCountry(id, o);
-  V.unit = code; V.level = lv; setMode('country'); $('#prompt').hidden = true; sheet(unitHtml(s, lv, u), unitActs(s, u)); url(`c=${id}/${lv}/${code}`, o.push !== false); document.title = u.n[L()] + ' · Méridien'; remember(`u:${id}:${lv}:${code}`);
+  V.unit = code; V.level = lv; V.subOf = id; saw(s, lv, u); setMode('country'); $('#prompt').hidden = true; sheet(unitHtml(s, lv, u), unitActs(s, u)); url(`c=${id}/${lv}/${code}`, o.push !== false); document.title = u.n[L()] + ' · Méridien'; remember(`u:${id}:${lv}:${code}`);
   if (A.stage) { if (A.stage.sub?.id !== id || A.stage.sub.level !== lv) { const mesh = await subMesh(s, lv); if (V.unit !== code || V.id !== id) return; A.stage.setSub({ id, level: lv, mesh, list: s.units[lv], codes: id === 'FRA' && lv === 'dep' }); } A.stage.sel = { id }; A.stage.selectUnit(u); }
 }
-const unitActs = (s, u) => ib('up', 'up', t('shell.back')) + ib('search', 'find', t('shell.search')) + `<button class="btn grow" data-act="country" data-id="${s.id}">${esc(name(A.row.get(s.id)))}</button>` + ib('home', 'x', t('shell.close'));
+/* the subdivisions last looked at stay marked in their rows of chips; a department only as long as its region is the one on screen */
+function saw(s, lv, u) { const old = V.seen?.id === s.id ? V.seen : { id: s.id }, below = s.levels[s.levels.findIndex(x => x.id === lv) + 1]?.id; if (below && !u.sub?.includes(old[below])) delete old[below]; V.seen = { ...old, [lv]: u.c }; }
+const unitActs = (s, u) => ib('home', 'up', t('shell.back')) + ib('search', 'find', t('shell.search')) + `<button class="btn grow" data-act="country" data-id="${s.id}">${esc(name(A.row.get(s.id)))}</button>` + ib('home', 'x', t('shell.close'));
 function unitHtml(s, lv, u) {
   const l = L(), i = s.levels.findIndex(x => x.id === lv), L0 = s.levels[i], up = u.up && s.levels[i - 1] && s.by[s.levels[i - 1].id].get(u.up), kids = u.sub && s.levels[i + 1], fact = unitFact(u, A.rows, s.id, l), caps = u.cap || [], home = name(A.row.get(s.id)), showCode = u.c && !(s.id === 'POL');
   return `<div class="hd">${showCode ? `<span class="badge">${esc(u.c)}</span>` : ''}<div><h1${u.n[l].length > 19 ? ' class="long"' : ''}>${esc(u.n[l])}</h1><p class="under">${esc(u.x ? home : `${lname(L0, 1)}, ${up ? up.n[l] : home}`)}</p></div></div>
@@ -87,7 +89,8 @@ export function results() {
   if (q) { hits = search(A.index, q, 24).filter(h => !only || (h.key[0] === 'c' && h.key !== 'c:' + only.id && h.e.r.area)).slice(0, 7); html = hits.length ? `<ul class="res">${hits.map((h, i) => hitHtml(h.key, !i, h.by)).join('')}</ul>` : `<p class="none">${esc(t('se.none'))}</p>`; }
   else {
     hits = []; const rec = S.recent.filter(k => !only || k[0] === 'c' && k !== 'c:' + only.id).slice(0, only ? 4 : 3), open = only ? ['USA', 'FRA', 'BRA', 'RUS', 'AUS', 'DEU'].filter(x => x !== only.id && !rec.includes('c:' + x)).slice(0, 5 - rec.length) : A.subIndex.map(s => s.id).filter(x => !rec.includes('c:' + x));
-    html = `${only ? '' : `<div class="strip" style="margin:4px 0 0;padding:2px 14px 8px"><button data-act="lucky">${esc(t('se.lucky'))}</button></div>`}<ul class="res">${[...rec, ...open.map(x => 'c:' + x)].map(k => hitHtml(k)).join('')}</ul><p class="sub">${esc(only ? (only.id ? t('se.with', { x: the(A.row.get(only.id)) }) : t('se.first')) + ' ' : '')}${only ? `(${esc(t('se.tapGlobe'))})` : ''}</p>`;
+    const tip = only && `<p class="sub">${esc((only.id ? t('se.with', { x: the(A.row.get(only.id)) }) : t('se.first')) + ' ')}(${esc(t('se.tapGlobe'))})</p>`;
+    html = `${only ? '' : `<div class="strip" style="margin:4px 0 0;padding:2px 14px 8px"><button data-act="lucky">${esc(t('se.lucky'))}</button></div>`}${only ? tip : ''}<ul class="res">${[...rec, ...open.map(x => 'c:' + x)].map(k => hitHtml(k)).join('')}</ul>`;
   }
   sheet(html, '', true); $('#sheet').classList.remove('full'); const b = $('#body'); b.scrollTop = 0;
 }
@@ -108,7 +111,7 @@ function compareHtml(X, Y) {
   const l = L(), row = (k, vx, vy, fmt, sx, sy) => { const q = ratio(vx, vy), tag = i => q && q.big === i && q.n >= 1.05 ? `<em>${esc(t('c.times', { n: times(q.n, l) }))}</em>` : ''; return `<tr><th colspan="2" scope="rowgroup">${esc(k)}</th></tr><tr><td>${vx == null ? '—' : esc(fmt(vx))}${tag(0)}${sx || ''}</td><td>${vy == null ? '—' : esc(fmt(vy))}${tag(1)}${sy || ''}</td></tr>`; };
   const s = f => f ? `<small>${esc(source(f))}</small>` : '', dx = density(X), dy = density(Y), per = r => r.gdp && r.pop ? r.gdp[0] * 1e6 / r.pop[0] : null;
   return `<div class="pair"><button data-act="cmp-pick" data-slot="0" aria-label="${esc(name(X))}. ${esc(t('c.change'))}">${flag(X)}<span>${esc(name(X))}</span></button><button data-act="cmp-pick" data-slot="1" aria-label="${esc(name(Y))}. ${esc(t('c.change'))}">${flag(Y)}<span>${esc(name(Y))}</span></button></div>
-  <p class="big">${rich(scaleLine(X, Y, l))}</p><p class="under">${esc([...[X, Y].filter(far).map(r => t('c.main', { x: gen(r, l) })), t('c.drag')].join(' '))}</p>
+  <p class="big">${rich(scaleLine(X, Y, l))}</p>${A.stage ? `<p class="under">${esc(t('c.drag'))}</p>` : ''}${[X, Y].filter(far).map(r => `<p class="under">${esc(t('c.main', { x: gen(r, l) }))}</p>`).join('')}
   <table class="cmp">${row(t('f.area'), X.area?.[0], Y.area?.[0], v => km2(v, l), s(X.area), s(Y.area))}${row(t('f.pop'), X.pop?.[0], Y.pop?.[0], v => short(v, l), s(X.pop), s(Y.pop))}${row(t('f.density'), dx, dy, v => dens(v, l) + ' ' + t('f.perkm'))}${row(t('f.gdp'), X.gdp?.[0], Y.gdp?.[0], v => money(v, l), s(X.gdp), s(Y.gdp))}${sameYears(X, Y) ? row(t('f.gdpHead'), per(X), per(Y), v => num(v, l) + ' $') : ''}</table>
   <p class="note">${esc(t('c.gdpNote'))}</p>`;
 }
@@ -131,9 +134,9 @@ export function about() {
 
 /* ---------- taps ---------- */
 export const ACT = {
-  about, home: () => home({ push: true }), quiz: () => quizMenu(), search: () => openSearch(), 'search-close': closeSearch, lucky: () => { const c = A.rows.filter(r => r.k === 'c'); openCountry(c[Math.floor(Math.random() * c.length)].id); },
+  about, home: () => unwind() || (V.unit ? openCountry(V.id) : home({ push: true })), quiz: () => quizMenu(), search: () => openSearch(), 'search-close': closeSearch, lucky: () => { const c = A.rows.filter(r => r.k === 'c'); openCountry(c[Math.floor(Math.random() * c.length)].id); },
   compare: () => openSearch({ id: null }), 'compare-with': e => openSearch({ id: e.dataset.id }), 'cmp-pick': e => { const k = +e.dataset.slot; openSearch({ id: V.cmp[1 - k], slot: k === 0 ? 0 : 1 }); }, swap: () => compare(V.cmp[1], V.cmp[0]),
-  country: e => openCountry(e.dataset.id), hit: e => choose(e.dataset.k), unit: e => openUnit(V.id, e.dataset.l, e.dataset.u), up: () => { const s = A.subs.get(V.id), i = s.levels.findIndex(x => x.id === V.level), u = s.by[V.level].get(V.unit); i > 0 && u.up ? openUnit(V.id, s.levels[i - 1].id, u.up) : openCountry(V.id); },
+  country: e => V.unit && e.dataset.id === V.id ? ACT.home() : openCountry(e.dataset.id), hit: e => choose(e.dataset.k), unit: e => openUnit(V.id, e.dataset.l, e.dataset.u),
   level: e => { V.level = e.dataset.l; openInside(V.id, V.level); },
   grow: () => { const s = $('#sheet'); s.classList.toggle('full'); if (!s.classList.contains('full')) { $('#body').scrollTop = 0; free(); } },
   'about-close': () => { $('#sheet').classList.remove('full'); route(true); },
@@ -144,7 +147,7 @@ export const ACT = {
 /* a tap on the globe outside the games */
 export function onPick(hit) {
   if (A.mode === 'search') { if (V.pickFor && hit?.id) return choose('c:' + hit.id); $('#q').blur(); if (hit?.id) { V.back = null; V.pickFor = null; return openCountry(hit.id); } return closeSearch(); }
-  if (!hit?.id) { if (A.mode === 'home' || A.mode === 'about') return; return A.mode === 'compare' ? undefined : V.unit ? openCountry(V.id) : home({ push: true, stay: true }); }
+  if (!hit?.id) { if (A.mode === 'home' || A.mode === 'about') return; return A.mode === 'country' ? ACT.home() : undefined; }
   if (A.mode === 'compare') return; if (hit.unit) return V.unit === hit.unit ? undefined : openUnit(hit.id, V.level, hit.unit); if (hit.id === V.id && !V.unit) return; openCountry(hit.id);
 }
 /* open what the address says */

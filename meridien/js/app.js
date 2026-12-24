@@ -2,6 +2,8 @@
 import { S } from './store.js';
 import { t, L, esc } from './i18n.js';
 import { entries, makeIndex } from './search.js';
+import { level, steps, landing } from './nav.js';
+import { openRect } from './view.js';
 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const A = { data: null, rows: [], row: new Map(), subs: new Map(), subIndex: [], index: [], stage: null, mode: 'home', flagRows: 15 };
@@ -24,21 +26,37 @@ export const ib = (act, icon, label, extra = '') => `<button class="btn sq" data
 export function setMode(m) { A.mode = m; document.body.dataset.mode = m; }
 export function sheet(html, acts = '', keep) {
   const el = $('#sheet'), was = el.hidden; $('#body').innerHTML = html; $('#acts').innerHTML = acts; if (!keep) { el.classList.remove('full'); $('#body').scrollTop = 0; }
-  if (was || !keep) { el.hidden = true; void el.offsetWidth; el.hidden = false; } free();
+  if (was || !keep) { el.hidden = true; void el.offsetWidth; el.hidden = false; } strips(el); free();
 }
 export function closeSheet() { $('#sheet').hidden = true; $('#body').innerHTML = ''; $('#acts').innerHTML = ''; free(); }
 /* the rectangle nothing covers, in screen pixels */
+const isWide = () => matchMedia('(min-width: 860px), (orientation: landscape) and (max-height: 520px)').matches;
 export function freeRect() {
-  const W = innerWidth, H = innerHeight, s = $('#sheet'), wide = matchMedia('(min-width: 860px), (orientation: landscape) and (max-height: 520px)').matches, dock = $('#dock').offsetHeight || 0, play = A.mode === 'play', top = play ? ($('#prompt').offsetHeight || 0) + $('#prompt').offsetTop + 6 : 54 + ($('#top').offsetTop || 0);
-  if (wide) { const x = s.hidden && A.mode !== 'home' ? 0 : s.offsetLeft + s.offsetWidth || 394; return { x: x + 10, y: top, w: W - x - 24, h: H - top - 20 }; }
-  const h = s.hidden || A.mode === 'search' ? dock + 14 : s.offsetHeight; return { x: 0, y: top, w: W, h: Math.max(120, H - top - h - 8) };
+  const W = innerWidth, H = innerHeight, s = $('#sheet'), wide = isWide(), dock = $('#dock').offsetHeight || 0, play = A.mode === 'play', top = play ? ($('#prompt').offsetHeight || 0) + $('#prompt').offsetTop + 6 : 54 + ($('#top').offsetTop || 0);
+  return openRect(W, H, top, { wide, side: s.hidden ? 0 : s.offsetLeft + s.offsetWidth, below: s.hidden || A.mode === 'search' ? dock + 14 : s.offsetHeight });
 }
-export function free() { if (!A.stage || A.mode === 'search' || $('#sheet').classList.contains('full') && innerWidth < 860) return; A.stage.setFree(freeRect()); }
+export function free() { if (!A.stage || !isWide() && (A.mode === 'search' || $('#sheet').classList.contains('full'))) return; A.stage.setFree(freeRect()); }
 
 let tt; export function toast(s) { const el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2600); }
 export function shellText() { for (const e of $$('[data-i18n]')) e.textContent = t(e.dataset.i18n); for (const e of $$('[data-i18n-aria]')) e.setAttribute('aria-label', t(e.dataset.i18nAria)); for (const e of $$('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh); }
 export const buzz = p => { try { navigator.vibrate?.(p); } catch (e) { } };
 export const name = r => r.n[L()] || r.n.en || r.n.fr;
-/* the address says what is on screen, so a link opens the same thing */
-export function url(h, push) { const u = h ? '#' + h : location.pathname + location.search; if (('#' + (h || '')) === (location.hash || '#')) return; history[push ? 'pushState' : 'replaceState'](null, '', u); }
+/* the address says what is on screen, so a link opens the same thing; nav.js decides what lies under it for the way back */
+const here = () => location.hash === '#' ? '' : location.hash, at_ = () => history.state?.i || 0; let last = '', lastI = 0;
+const write = (how, h) => { history[how + 'State']({ i: at_() + (how === 'push' ? 1 : 0) }, '', h || location.pathname + location.search); last = here(); lastI = at_(); };
+export function url(h, push) { h = h ? '#' + h : ''; if (h === here()) return; if (push) for (const [how, to] of steps(here(), h)) write(how, to); else write('replace', h); }
+/* a page opened from a link gets the levels above it, so that Back leads to the country, then the globe */
+export function seedHistory() { const h = here(); if (!history.state && level(h)) { write('replace', ''); for (const [how, to] of steps('', h)) write(how, to); } else write('replace', h); }
+/* one level up: the subdivision's country, or the globe. False when there is nothing of ours to go back to */
+export function unwind() { if (!level(here()) || !at_()) return false; history.back(); return true; }
+/* after the browser's own Back or Forward; true when the page should show the address */
+export function landed() {
+  if (!history.state) { history.replaceState({ i: lastI + 1 }, '', location.href); last = here(); lastI = at_(); return true; }      // an address typed by hand
+  const i = at_(), back = i < lastI, [what, to] = back ? landing(last, here()) : ['show', here()]; if (what === 'back' && i) { lastI = i; history.back(); return false; }
+  if (what === 'replace') write('replace', to); last = here(); lastI = i; return true;
+}
+/* rows of chips: faded where more is hidden, and the chosen one in view */
+export function strips(root = document) {
+  for (const s of $$('.strip', root)) { const on = $('[aria-current]', s), mark = () => { s.classList.toggle('more-l', s.scrollLeft > 4); s.classList.toggle('more-r', s.scrollLeft + s.clientWidth < s.scrollWidth - 4); }; if (on) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; mark(); s.onscroll = mark; }
+}
 export { S };

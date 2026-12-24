@@ -51,7 +51,14 @@ export function fit(points, at, W, H, rect, opts = {}) {
   return c;
 }
 
-/* how high a chosen country rises, for a camera at distance d: the same share of the screen at every zoom */
-export const liftOf = d => .042 * Math.min(d, .75);
+/* how high a chosen country rises, for a camera at distance d: a few pixels, the same at every zoom */
+export const liftOf = d => .013 * Math.min(d, .75);
+/* the part of the screen left for the globe. wide: the paper is at the left (side = where it ends, 0 when no panel is open);
+   otherwise it is at the bottom (below = its height) */
+export const openRect = (W, H, top, { wide, side = 0, below = 0 }) => !wide ? { x: 0, y: top, w: W, h: Math.max(120, H - top - below - 8) } : side ? { x: side + 10, y: top, w: W - side - 24, h: H - top - 20 } : { x: 0, y: top, w: W, h: H - top - 20 };
+/* how far round the globe a point is from the camera: 0 right below it, 1 on the limb, more behind */
+export const round = (v, p) => { const n = Math.hypot(...v.eye); return Math.acos(clamp(dot(p, v.eye) / n, -1, 1)) / Math.acos(1 / n); };
+/* names fade as they near the limb, and are gone before it */
+export const limbFade = (v, p) => 1 - smooth(.70, .85, round(v, p));
 /* frame something that will rise: fitted flat, then again at its raised height */
 export function frame(points, at, W, H, rect, o = {}) { const p = { pad: .09, min: .0032, max: homeD(W, H), ...o }, c = fit(points, at, W, H, rect, p); return fit(points, at, W, H, rect, { ...p, lift: 1 + liftOf(c.d) }); }

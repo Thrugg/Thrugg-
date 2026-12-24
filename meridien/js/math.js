@@ -30,3 +30,8 @@ export function carry(from, to) {
 export const apply = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
 /* area of a closed lon/lat ring, km² */
 export function ringKm2(r) { let s = 0; for (let i = 0; i < r.length - 1; i++) s += (r[i + 1][0] - r[i][0]) * RAD * (2 + Math.sin(r[i][1] * RAD) + Math.sin(r[i + 1][1] * RAD)); return Math.abs(s * EARTH_KM * EARTH_KM / 2); }
+/* slide a shape over the sphere: where its heart goes so that the point `grip` of the shape (as it lies at `from`) comes under the
+   point `to`. North stays up; the turn is rigid, so the shape keeps its true size wherever it goes */
+export function slide(from, at, grip, to, max = 80) {
+  const want = lonlat(to); let a = at; for (let i = 0; i < 8; i++) { const now = lonlat(apply(carry(from, a), grip)); a = [wrap(a[0] + wrap(want[0] - now[0])), Math.max(-max, Math.min(max, a[1] + want[1] - now[1]))]; } return a;
+}

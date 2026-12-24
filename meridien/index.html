@@ -16,10 +16,21 @@
 <link rel="preload" href="data/countries.json" as="fetch" crossorigin>
 <link rel="preload" href="fonts/marcellus-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css">
-<script src="../cloud.js"></script>
+<style>
+/* the opening card: drawn at once, before the styles and the scripts arrive (js/main.js, ready) */
+html,body{margin:0;background:#04060b}
+#load{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:22px;background:#04060b;color:#f5edda;font:400 27px/1.2 Marcellus,Georgia,serif;transition:opacity .7s ease-out}
+#load svg{width:132px;height:132px;fill:none;stroke:#f5edda;stroke-width:1;overflow:visible;animation:load 2.2s ease-in-out infinite}
+#load .m{stroke:#ff2f92;stroke-width:1.8}
+#load.off{opacity:0;pointer-events:none}#load.off svg,#load.still svg{animation:none}
+@keyframes load{0%,100%{opacity:.35;transform:scale(.97)}50%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#load svg{animation:none}}
+</style>
+<link rel="stylesheet" href="app.css" id="css" media="print" onload="this.media='all'" onerror="this.media='all'">
+<script src="../cloud.js" defer></script>
 </head>
 <body data-mode="home">
+<div id="load" role="status" aria-label="Méridien, chargement / loading"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48"/><path opacity=".45" d="M2 50h96M9.5 24h81M9.5 76h81M50 2c-36 26-36 70 0 96M50 2v96"/><path class="m" d="M50 2c36 26 36 70 0 96"/></svg><span aria-hidden="true">Méridien</span></div>
 <canvas id="globe" role="application" data-i18n-aria="shell.globe" tabindex="0"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <header id="top">
