@@ -37,7 +37,7 @@ A text is `["English", "French"]`. A name is one string, or a pair when the two 
 | `groups` | other headings for the kinds, for instance *kami* instead of *gods* |
 | `intro`, `evidence`, `gap` | opening lines; what the knowledge rests on; what is missing here |
 | `today`, `care` | who lives the tradition now (required if `living`); what is left out on purpose |
-| `sources` | `key: { a: author, t: title, y: date, k: voice, u: https link }`; `a` and `u` are optional |
+| `sources` | `key: { a: author, t: title, y: date, k: voice, u: https link }`; `a` and `u` are optional. The date is written once, in English (`c. 1890`, `late 5th c. BCE`, `since 2002`); the app reads it in French, and the check names any word it does not know |
 | `beings`, `stories`, `journeys` | below |
 
 **A figure:** `id`; `m` size, 1 to 3; `n`; `alt` other names, shown; `also` search words, not shown; `o` name in its own script; `k` kind (`first`, `elder`, `god`, `spirit`, `hero`, `beast`); `d` what it is about, first one gives the colour; `r` one line; `x` text; `v` other versions; `rel` ties; `s` sources, `"key"` or `"key chapter.line"`.

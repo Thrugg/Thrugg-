@@ -4,7 +4,7 @@ An atlas of the world's gods, spirits and stories, each kept with its own people
 
 Live: https://thrugg.github.io/Thrugg-/firmament/ · Checks: `node --test firmament/test/firmament.test.mjs`
 
-No framework and no build step: plain JavaScript modules, WebGL 2, one small library (earcut, to cut outlines into triangles). A first visit downloads about 920 KB, everything included.
+No framework and no build step: plain JavaScript modules, WebGL 2, one small library (earcut, to cut outlines into triangles). A first visit downloads about 925 KB, everything included.
 
 ## The three tiers
 
