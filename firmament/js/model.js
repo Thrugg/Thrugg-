@@ -33,10 +33,10 @@ export const colonialOnly = (sources, refs) => { const v = voices(sources, refs)
 export function prepare(t) {
   t.by = new Map(t.beings.map(b => [b.id, b])); t.links = []; const have = new Set();
   for (const b of t.beings) { b.ties = []; b.t = t; b.flag = colonialOnly(t.sources, b.s); }
-  for (const b of t.beings) for (const [ty, id, label] of b.rel || []) {
+  for (const b of t.beings) for (const [ty, id, label, back] of b.rel || []) {
     const type = ty.replace('?', ''), o = t.by.get(id); if (!o || !TIES.includes(type)) continue; const maybe = ty.endsWith('?') || undefined;
     const k = type === 'child' ? 'child:' + b.id + ':' + id : type + ':' + [b.id, id].sort().join(':'); if (have.has(k)) continue; have.add(k);
-    t.links.push({ a: b.id, b: id, type, label, maybe }); b.ties.push({ to: id, type, out: true, label, maybe }); o.ties.push({ to: b.id, type, out: false, label, maybe });
+    t.links.push({ a: b.id, b: id, type, maybe }); b.ties.push({ to: id, type, out: true, label, maybe }); o.ties.push({ to: b.id, type, out: false, label: back, maybe });
   }
   /* children of the same parents are brothers and sisters without anyone having to write it */
   t.stories = t.stories || []; t.journeys = t.journeys || []; t.sby = new Map(t.stories.map(s => [s.id, s])); t.jby = new Map(t.journeys.map(j => [j.id, j]));
@@ -90,7 +90,7 @@ export function check(t) {
     names(b, say, `${who}: `); if (!label(b.n)) say(`${who}: name`); if (!text(b.r)) say(`${who}: role not in both languages`); if (!text(b.x)) say(`${who}: text not in both languages`); if (b.v && !text(b.v)) say(`${who}: variant not in both languages`);
     if (!KINDS.includes(b.k)) say(`${who}: kind "${b.k}"`); if (!b.d?.length || b.d.some(d => !DOMAINS[d])) say(`${who}: domains ${b.d}`); if (![1, 2, 3].includes(b.m)) say(`${who}: size m is 1, 2 or 3`); cite(b.s, who);
   }
-  for (const b of t.beings || []) for (const r of b.rel || []) { if (!TIES.includes(String(r[0]).replace('?', ''))) say(`being ${b.id}: tie "${r[0]}"`); if (!ids.has(r[1])) say(`being ${b.id}: tied to unknown "${r[1]}"`); if (r[1] === b.id) say(`being ${b.id}: tied to itself`); if (r[2] && !text(r[2])) say(`being ${b.id}: label of the tie with ${r[1]}`); }
+  for (const b of t.beings || []) for (const r of b.rel || []) { if (!TIES.includes(String(r[0]).replace('?', ''))) say(`being ${b.id}: tie "${r[0]}"`); if (!ids.has(r[1])) say(`being ${b.id}: tied to unknown "${r[1]}"`); if (r[1] === b.id) say(`being ${b.id}: tied to itself`); if (r.length > 2 && !(text(r[2]) && text(r[3]))) say(`being ${b.id}: the tie with ${r[1]} needs its words for both directions, each in both languages`); }
   const seen = new Set();
   for (const x of t.stories || []) { const who = `story ${x.id}`; if (seen.has(x.id) || ids.has(x.id)) say(`${who}: id already used`); seen.add(x.id); if (!label(x.n) || !text(x.x)) say(`${who}: name or text`); cite(x.s, who); for (const w of x.w || []) if (!ids.has(w)) say(`${who}: unknown being "${w}"`); }
   for (const j of t.journeys || []) {

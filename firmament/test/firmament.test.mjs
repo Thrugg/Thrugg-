@@ -13,7 +13,7 @@ import { Camera } from '../js/camera.js';
 import { meet, apart } from '../js/labels.js';
 import { build, lines } from '../js/mesh.js';
 import { S } from '../js/store.js';
-import { dateFr, thin, say, DOM, REALMN, PARTN, KINDN, VOICEN, LIFEN, PLACEDN, TIEN, keys } from '../js/i18n.js';
+import { dateFr, thin, say, DOM, REALMN, PARTN, KINDN, VOICEN, LIFEN, PLACEDN, TIEN, tieWords, keys } from '../js/i18n.js';
 
 const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8'), json = p => JSON.parse(read(p));
 const IX = json('data/index.json'), RAW = IX.traditions.map(id => json(`data/traditions/${id}.json`)), T = IX.traditions.map(id => prepare(json(`data/traditions/${id}.json`))), C = prepareCreatures(json('data/creatures.json')), G = json('data/gaps.json');
@@ -82,6 +82,12 @@ test('dates of sources read as French', () => {
 test('ties read from both ends; children of one parent are siblings', () => {
   const g = by.get('greek'); assert.ok(folks(g, 'athena').includes('zeus')); assert.ok(kids(g, 'zeus').includes('athena')); assert.ok(siblings(g, 'zeus').includes('poseidon') && siblings(g, 'zeus').includes('hera')); assert.ok(!siblings(g, 'zeus').includes('zeus'));
   for (const t of T) for (const l of t.links) { assert.ok(t.by.get(l.a).ties.some(x => x.to === l.b && x.type === l.type), `${t.id} ${l.a}`); assert.ok(t.by.get(l.b).ties.some(x => x.to === l.a && x.type === l.type), `${t.id} ${l.b}`); }
+});
+test('the words of a tie read right from both ends, in both languages', () => {
+  const said = (t, from, to, lang) => { S.lang = lang; const b = by.get(t).by.get(from), x = b.ties.find(x => x.to === to); return tieWords(x.label || TIEN[x.type][x.out ? 0 : 1], say(by.get(t).by.get(to).n)).join(''); }, was = S.lang;
+  assert.equal(said('greek', 'theseus', 'minotaur', 'en'), 'kills the Minotaur'); assert.equal(said('greek', 'minotaur', 'theseus', 'en'), 'killed by Theseus'); assert.equal(said('greek', 'theseus', 'minotaur', 'fr'), 'tue le Minotaure'); assert.equal(said('greek', 'medusa', 'perseus', 'fr'), 'tuée par Persée');
+  assert.equal(said('chinese', 'zaojun', 'jade', 'fr'), 'rend compte à l’Empereur de Jade'); assert.equal(said('mongolian', 'khormusta', 'ninetynine', 'fr'), 'chef des quatre-vingt-dix-neuf tengri'); assert.equal(said('greek', 'aphrodite', 'ares', 'fr'), 'amante d’Arès'); assert.equal(said('shinto', 'amaterasu', 'izanami', 'fr'), 'Izanami, dans une version');
+  for (const lang of ['en', 'fr']) { S.lang = lang; for (const t of T) for (const b of t.beings) for (const x of b.ties) { const s = tieWords(x.label || TIEN[x.type][x.out ? 0 : 1], say(t.by.get(x.to).n)).join(''); assert.doesNotMatch(s, /…|  | $|^ /, `${t.id}: ${s}`); if (lang === 'fr') assert.doesNotMatch(s, /(?:^| )(?:de|à) les? |(?:^| )(?:de|que) [aeiouéèêâîôœ]/i, `${t.id}: ${s}`); } } S.lang = was;
 });
 test('nobody is their own ancestor, unless the tradition is unsure', () => {
   const bad = []; for (const t of T) { const up = new Map(t.beings.map(b => [b.id, t.links.filter(l => l.type === 'child' && !l.maybe && l.a === b.id).map(l => l.b)])), loop = (i, seen) => up.get(i).some(p => seen.has(p) || loop(p, new Set([...seen, p]))); for (const b of t.beings) if (loop(b.id, new Set([b.id]))) bad.push(`${t.id}/${b.id}`); } assert.deepEqual(bad, []);

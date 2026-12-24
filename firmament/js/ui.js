@@ -1,6 +1,6 @@
 /* Firmament — every screen. route() reads the address and shows it; nothing here knows any tradition by name. */
 import { A, $, S, sheet, closeSheet, setMode, free, url, here, icon, ib, toast, shellText } from './app.js';
-import { t, L, D, say, esc, DOM, REALMN, PARTN, KINDN, TIEN, TIEH, VOICEN, LIFEN, PLACEDN } from './i18n.js';
+import { t, L, D, say, esc, DOM, REALMN, PARTN, KINDN, TIEN, TIEH, tieWords, VOICEN, LIFEN, PLACEDN } from './i18n.js';
 import { DOMAINS, KINDS, PARTS, REALMS, VOICES, counts, siblings, sizeOf, keyOf } from './model.js';
 import { REALM, colourOf } from './sky.js';
 import { search } from './search.js';
@@ -79,10 +79,11 @@ function legend() {
 /* ---------- one being ---------- */
 const TIED = { child: ['parents', 'children'], wed: ['partners', 'partners'], sib: ['siblings', 'siblings'], made: ['made', 'made'], form: ['form', 'form'], aide: ['aide', 'aide'], kin: ['aide', 'aide'], foe: ['foe', 'foe'] };
 function being(T, b) {
-  setMode('being', true); remember(`#t=${T.id}/${b.id}`); heaven(T, b.id); const G = new Map(), put = (g, id, note) => { if (!G.has(g)) G.set(g, new Map()); const m = G.get(g); m.set(id, [...(m.get(id) || []), note].filter(Boolean)); };
-  for (const x of b.ties) { const g = TIED[x.type][x.out ? 0 : 1], w = x.label ? say(x.label) : ['parents', 'children', 'partners', 'siblings', 'foe'].includes(g) ? '' : L(TIEN[x.type][x.out ? 0 : 1]); put(g, x.to, (w && x.maybe ? '? ' : x.maybe ? '?' : '') + w); }
-  for (const id of siblings(T, b.id)) if (!G.get('siblings')?.has(id)) put('siblings', id, '');
-  const ties = Object.keys(TIEH).filter(g => G.has(g)).map(g => `<dt>${L(TIEH[g])}</dt><dd>${[...G.get(g)].map(([id, w]) => { const o = T.by.get(id); return chip(`#t=${T.id}/${id}`, `${dotOf(o.k, colourOf(o))}<span>${nameOf(o)}${w.length ? ` <small>${esc(w.join(', '))}</small>` : ''}</span>`); }).join('')}</dd>`).join('');
+  setMode('being', true); remember(`#t=${T.id}/${b.id}`); heaven(T, b.id); const G = new Map(), put = (g, id, words, maybe) => { if (!G.has(g)) G.set(g, []); G.get(g).push([id, words, maybe]); };
+  for (const x of b.ties) { const g = TIED[x.type][x.out ? 0 : 1]; put(g, x.to, x.label || (['parents', 'children', 'partners', 'siblings', 'foe'].includes(g) ? '' : TIEN[x.type][x.out ? 0 : 1]), x.maybe && !x.label); }
+  for (const id of siblings(T, b.id)) if (!G.get('siblings')?.some(e => e[0] === id)) put('siblings', id, '');
+  const small = s => s && `<small>${esc(s)}</small>`, tie = ([id, words, maybe]) => { const o = T.by.get(id), [a, n, z] = tieWords(words, say(o.n)); return chip(`#t=${T.id}/${id}`, `${dotOf(o.k, colourOf(o))}<span>${small(a)}${esc(n)}${small(z)}${maybe ? small(` (${t('maybe')})`) : ''}</span>`); };
+  const ties = Object.keys(TIEH).filter(g => G.has(g)).map(g => `<dt>${L(TIEH[g])}</dt><dd>${G.get(g).map(tie).join('')}</dd>`).join('');
   const S_ = [...T.stories, ...T.journeys].filter(x => x.w?.includes(b.id));
   sheet(`${head(nameOf(b), `<span class="tag">${dotOf(b.k, colourOf(b))}${L(T.n)} · ${L(T.groups?.[b.k] || KINDN[b.k])}</span>`, [L(b.r), alts(b)].filter(Boolean).join('<br>'))}<p class="lede">${L(b.x)}</p>${b.v ? sec(t('variants'), para(b.v)) : ''}${flagBox(b)}${ties ? `<dl class="ties">${ties}</dl>` : ''}
   ${S_.length ? sec(t('inStories'), `<div class="chips">${S_.map(s => chip(`#t=${T.id}/${s.id}`, nameOf(s))).join('')}</div>`) : ''}${sec(t('about_'), `<div class="chips">${b.d.map(d => chip('#d=' + d, L(DOM[d]))).join('')}</div>`)}${sec(t('sources'), cites(T.sources, b.s))}`, `<button class="btn main" data-go="#t=${T.id}/sky">${t('whole')}</button>${ib('up', 'x', t('close'))}`);

@@ -116,7 +116,7 @@ export class Sky {
     /* what the ties of the chosen one are, written on their lines where there is room */
     if (this.sel) {
       const a = P.by.get(this.sel), all = a.b.ties, plain = all.filter(t => !t.label).length < 8, kept = names.filter(q => q.on).map(q => q.b); c.font = `italic 400 13.5px ${FONT}`; c.lineWidth = 5; c.globalAlpha = dim;
-      for (const t of all) { const b = P.by.get(t.to), ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y); if (Math.hypot(ax - bx, ay - by) < 74 || !plain && !t.label && t.type !== 'form' && t.type !== 'foe') continue; const s = (t.label?.[this.lang] || TIEN[t.type][t.out ? 0 : 1][this.lang]) + (t.maybe ? '?' : ''), w = c.measureText(s).width, mx = ax + (bx - ax) * .54, my = ay + (by - ay) * .54, q = [mx - w / 2, my - 8, mx + w / 2, my + 8]; if (kept.some(o => meet(q, o, 2))) continue; kept.push(q); c.strokeStyle = SOOT; c.strokeText(s, mx, my); c.fillStyle = '#e8cfa6'; c.fillText(s, mx, my); }
+      for (const t of all) { const b = P.by.get(t.to), ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y); if (Math.hypot(ax - bx, ay - by) < 74 || !plain && !t.label && t.type !== 'form' && t.type !== 'foe') continue; const s = (t.label || TIEN[t.type][t.out ? 0 : 1])[this.lang].replace(/…,.*/, '…').replace(/d’…$/, 'de').replace(/,? ?…/, '').trim() + (t.maybe && !t.label ? ' ?' : ''), w = c.measureText(s).width, mx = ax + (bx - ax) * .54, my = ay + (by - ay) * .54, q = [mx - w / 2, my - 8, mx + w / 2, my + 8]; if (kept.some(o => meet(q, o, 2))) continue; kept.push(q); c.strokeStyle = SOOT; c.strokeText(s, mx, my); c.fillStyle = '#e8cfa6'; c.fillText(s, mx, my); }
     }
     c.globalAlpha = 1;
   }
