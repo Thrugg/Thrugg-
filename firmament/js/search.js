@@ -14,19 +14,22 @@ export function typo(a, b, max) {
   }
   return Math.min(...p);
 }
+/* the letters a word holds, as bits: a word that lacks more of the typed letters than slips are allowed is not compared further */
+const bits = s => { let m = 0; for (let i = 0; i < s.length; i++) { const k = s.charCodeAt(i); if (k > 47) m |= 1 << (k > 96 ? k - 97 : 26 + k % 6); } return m; }, count = n => { let c = 0; while (n) { n &= n - 1; c++; } return c; };
 /* entries: { key, names: [[text, weight 0–1]], boost } → an index */
-export const makeIndex = entries => entries.map(e => ({ e, names: e.names.filter(n => n[0]).map(([s, w, soft]) => { const full = fold(s), f = full.replace(ART, ''); return { f, full, raw: other(s) ? raw(s) : '', w: w ?? 1, soft, words: f.split(' ') }; }) }));
-function score(q, n) {
+export const makeIndex = entries => entries.map(e => ({ e, names: e.names.filter(n => n[0]).map(([s, w, soft]) => { const full = fold(s), f = full.replace(ART, ''); return { f, full, raw: other(s) ? raw(s) : '', w: w ?? 1, soft, words: f.split(' '), m: bits(f), ms: f.split(' ').map(bits) }; }) }));
+function score(q, n, m) {
   const f = n.f; if (!f) return 0; if (f === q || n.full === q) return 100; if (f.startsWith(q) || n.full.startsWith(q)) return 84 - Math.min(10, (f.length - q.length) * .5);
   if (n.words.some(w => w.startsWith(q))) return 66 - Math.min(8, (f.length - q.length) * .3); if (q.includes(' ')) { const w = q.split(' '); if (w.every(x => n.words.some(y => y.startsWith(x)))) return 62; }
   if (q.length >= 3 && f.includes(q)) return 48; if (q.length < 4) return 0; const max = q.length >= 8 ? 2 : 1;
-  let d = typo(q, f, max), whole = Math.abs(f.length - q.length) <= max; if (d > max) for (const w of n.words) if (w.length >= 4) { const k = typo(q, w, max); if (k < d) { d = k; whole = Math.abs(w.length - q.length) <= max; } }
+  if (count(m & ~n.m) > max) return 0;
+  let d = typo(q, f, max), whole = Math.abs(f.length - q.length) <= max; if (d > max) for (let i = 0; i < n.words.length; i++) { const w = n.words[i]; if (w.length < 4 || count(m & ~n.ms[i]) > max) continue; const k = typo(q, w, max); if (k < d) { d = k; whole = Math.abs(w.length - q.length) <= max; } }
   return d <= max ? 44 - 9 * d + (whole ? 8 : 0) : 0;
 }
 export function search(index, text, limit = 24) {
-  const q = fold(text).replace(ART, ''), out = [];
+  const q = fold(text).replace(ART, ''), m = bits(q), out = [];
   if (!q || other(text)) { const r = raw(text); if (!r) return []; for (const { e, names } of index) { const hit = names.find(n => n.raw && n.raw.includes(r)); if (hit) out.push({ e, s: hit.raw === r ? 100 : 60, x: hit.raw === r ? 1 : 0 }); } }
-  else for (const { e, names } of index) { let best = 0; for (const n of names) { const s = score(q, n) * n.w; if (s > best) best = s; } if (best > 0) out.push({ e, s: best + (e.boost || 0), x: names.some(n => !n.soft && n.f && (n.f === q || n.full === q)) ? 1 : 0 }); }
+  else for (const { e, names } of index) { let best = 0; for (const n of names) { const s = score(q, n, m) * n.w; if (s > best) best = s; } if (best > 0) out.push({ e, s: best + (e.boost || 0), x: names.some(n => !n.soft && n.f && (n.f === q || n.full === q)) ? 1 : 0 }); }
   /* a name typed in full comes first; then the best partial matches */
   return out.sort((a, b) => b.x - a.x || b.s - a.s || (a.e.key < b.e.key ? -1 : 1)).slice(0, limit).map(o => o.e);
 }

@@ -1,0 +1,69 @@
+# Firmament — maintenance notes
+
+First version built 24 December 2026.
+
+## What is where
+
+| File | What it does |
+|------|--------------|
+| `data/index.json` | The list of traditions, in the order they load, and the date shown in About. |
+| `data/traditions/<id>.json` | One tradition: facts, sources, figures with their ties, stories, journeys. |
+| `data/creatures.json`, `data/gaps.json` | Tier 3, with its own sources; the known gaps of the coverage map. |
+| `data/land.json` | Coastlines and rivers from Natural Earth. Written by `tools/land.sh`; not edited by hand. |
+| `js/model.js` | The data model: what a file must hold, ties readable from both ends, siblings worked out, the colonial-era mark, counts. Pure. |
+| `js/layout.js` | Where each star of a constellation goes: ancestors above descendants, room for the names. Pure, and always the same for the same file. |
+| `js/sky.js` | Draws a constellation, follows the finger, places the names. |
+| `js/globe.js`, `js/stage.js` | All WebGL; then globe, camera and finger put together: which stars show, what is lit, where the view goes. |
+| `js/flight.js`, `js/camera.js`, `js/view.js`, `js/math.js`, `js/mesh.js`, `js/worker.js` | The flight, the camera, the projection and framing, vectors, outlines cut into triangles off the main thread. Shared ancestry with Méridien. |
+| `js/labels.js` | Names on the globe: below, beside or above their star, never on each other, faded near the limb. |
+| `js/search.js`, `js/nav.js` | Search in any spelling; what lies under each address for the Back button. Pure. |
+| `js/ui.js`, `js/coverage.js`, `js/app.js`, `js/main.js` | Every page, the coverage map, what the pages share, start-up. |
+| `js/i18n.js`, `js/store.js` | The interface in French and English, French dates of sources; what is remembered on the device (`firmament.v1`: language, last pages). |
+| `tools/check.mjs` | Checks the data and counts it. `tools/fonts.py` rebuilds the typeface subset. |
+
+## The fields
+
+A text is `["English", "French"]`. A name is one string, or a pair when the two languages differ. Quotes are typographic (“ ” « » ’); the checks refuse the straight ones.
+
+**A tradition**
+
+| Field | Meaning |
+|---|---|
+| `id`, `tier`, `part`, `life` | lower-case id, same as the file name; 1 or 2; part of the world; `living`, `historic` or `revived` |
+| `n`, `also` | name; words that only help the search |
+| `people`, `region`, `when` | who, where, since when |
+| `at`, `place`, `spots` | position of the star `[lat, lon]` and its name; the regions that light up, `[lat, lon, radius in km]` |
+| `call` | the people's own word: `[word, meaning in English, meaning in French]` |
+| `groups` | other headings for the kinds, for instance *kami* instead of *gods* |
+| `intro`, `evidence`, `gap` | opening lines; what the knowledge rests on; what is missing here |
+| `today`, `care` | who lives the tradition now (required if `living`); what is left out on purpose |
+| `sources` | `key: { a: author, t: title, y: date, k: voice, u: https link }`; `a` and `u` are optional |
+| `beings`, `stories`, `journeys` | below |
+
+**A figure:** `id`; `m` size, 1 to 3; `n`; `alt` other names, shown; `also` search words, not shown; `o` name in its own script; `k` kind (`first`, `elder`, `god`, `spirit`, `hero`, `beast`); `d` what it is about, first one gives the colour; `r` one line; `x` text; `v` other versions; `rel` ties; `s` sources, `"key"` or `"key chapter.line"`.
+
+**A tie** is `["type", "other id"]`, with an optional label `["English", "French"]`; a `?` after the type marks it as uncertain and draws it fainter. Write it once, from either side, except `child`, which points to the parent. Types: `child`, `wed`, `sib`, `made`, `form` (another form of), `aide`, `kin`, `foe`. Children of the same parents become siblings by themselves.
+
+**A story:** `id`, `n`, `w` who is in it, `x`, `v`, `s`. **A journey:** the same plus `stops`, at least three: `n`, `at`, `c` (`sure` known place, `trad` place by tradition, `open` unknown or debated, the only kind that may go without `at`), `x`, `s`.
+
+**A creature:** `id`, `n`, `alt`, `also`, `o`, `of` whose it is, `t` id of a tradition page if there is one, `part`, `region`, `r`, `x`, `v` variants (required), `d`, `life`, `pins` `[lat, lon, place]`, `s`.
+
+**A gap:** `n`, `why`, `at`, `part`.
+
+## Rules worth knowing
+
+- **Change `V` in `sw.js` with every change**, or phones keep the old files. Traditions are picked up from `data/index.json`; a new file in `js/`, `img/` or `fonts/` must be added to `CORE`, and a check fails if it is not.
+- **No entry without a source, and no fact from memory.** If the sources do not say, the entry does not either. Give the chapter or line when there is one. Put a link (`u`) only to a page that was opened.
+- **The voice of a source decides the mark.** Be strict: a collector paid by a colonial government is `colonial`, even a careful one; the teller they name is `told`. `study` never clears a flag.
+- **People, not continents.** One page per people; a page that joins two (Fon and Ewe) says so and names which of the two each figure belongs to.
+- **Care.** Initiation knowledge, ceremonies in detail, restricted Aboriginal stories, Haudenosaunee medicine masks and Diné witchcraft stay out. When a community has asked for something not to be shown, say in `care` that it is left out. No pictures of deities.
+- **Living traditions** are written in the present tense, and `today` says who practises them now.
+- **A letter missing from the typeface** falls back to the phone's own font. To add letters, extend the list in `tools/fonts.py` and run it. The subset is renamed because the font licence reserves the name Gentium.
+- **The shape of a sky** follows the window: wide families are stretched upwards on an upright phone (`fit` in `js/sky.js`). The layout itself does not change.
+- **The way back** is figure → sky → tradition → globe, one level at a time, for Back, Escape, the cross and a swipe down. A link that opens a figure directly gets the levels above it.
+- **Picture sharpness** steps down by itself when frames run late (`pace` in `js/stage.js`), and nothing is drawn while nothing moves.
+- **`#sheet { opacity: .999 }`** is deliberate, as in Méridien: with an opaque panel, headless Chromium stopped painting a strip of the canvas behind it.
+
+## What to re-check once a year
+
+Sentences that name a living practice, a recognition or a number (`today`, UNESCO listings, court decisions, counts of followers or shrines), and the links in `sources`.

@@ -106,7 +106,7 @@ function journey(T, j, n) {
 function creature(c) {
   setMode('creature'); earth(); remember('#c=' + c.id); const T = c.t && A.by.get(c.t);
   sheet(`${head(nameOf(c), tier(3) + (c.life === 'living' ? life('living') : ''), [L(c.r), alts(c)].filter(Boolean).join('<br>'))}<p class="lede">${L(c.x)}</p>${sec(t('variants'), para(c.v))}${flagBox(c)}
-  <dl class="facts"><div><dt>${t('tradition')}</dt><dd>${L(c.of)}</dd></div><div><dt>${t('region')}</dt><dd>${L(c.region)}</dd></div></dl>${sec(t('where'), `<ul class="pins">${c.pins.map(p => `<li>${mark(3)}${L(p[2])}</li>`).join('')}</ul>`)}${sec(t('about_'), `<div class="chips">${c.d.map(d => chip('#d=' + d, L(DOM[d]))).join('')}</div>`)}${sec(t('sources'), cites(A.C.sources, c.s))}`, `${T ? `<button class="btn main" data-go="#t=${T.id}">${L(T.n)}: ${t('belongs').toLowerCase()}</button>` : ''}${ib('home', 'x', t('close'), T ? '' : 'style="margin-left:auto"')}`);
+  <dl class="facts"><div><dt>${t('tradition')}</dt><dd>${L(c.of)}</dd></div><div><dt>${t('region')}</dt><dd>${L(c.region)}</dd></div></dl>${sec(t('where'), `<ul class="pins">${c.pins.map(p => `<li>${mark(3)}${L(p[2])}</li>`).join('')}</ul>`)}${sec(t('about_'), `<div class="chips">${c.d.map(d => chip('#d=' + d, L(DOM[d]))).join('')}</div>`)}${sec(t('sources'), cites(A.C.sources, c.s))}`, `${T ? `<button class="btn main" data-go="#t=${T.id}">${L([`${say(T.n)}: ${t('belongs').toLowerCase()}`, `${say(T.n)} : ${t('belongs').toLowerCase()}`])}</button>` : ''}${ib('home', 'x', t('close'), T ? '' : 'style="margin-left:auto"')}`);
   A.stage?.select('#c=' + c.id, T ? ['#t=' + T.id] : []);
 }
 
