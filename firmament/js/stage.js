@@ -38,11 +38,13 @@ export class Stage {
 
   /* ---------- what there is: { key, tier, at: [lat, lon], n: [en, fr], spots: [[lat, lon, km]…] } ---------- */
   setPlaces(list) { this.places = list.map(p => ({ ...p, v: placeVec(p.at) })); this.glow(); this.restar(); this.dirty = true; }
+  /* a quiz asks for a place: no star, no name, no light on the land gives it away; only what is chosen shows */
+  blind(on) { if (!!this.hidden === !!on) return; this.hidden = !!on; this.glow(); this.restar(); }
   setShow(tiers) { this.show = new Set(tiers); this.glow(); this.restar(); this.dirty = true; }
   /* the light over everything covered, as a small map of the world; on the timeline, over what is alive in that year */
   glow() {
     const age = this.lit?.light, Z = age ? 1 : 2, W = 360 * Z, H = 180 * Z, px = new Uint8Array(W * H); this.dirty = true;
-    for (const p of this.places) if (age ? age.get(p.key) : this.show.has(p.tier)) for (const [la, lo, r] of p.spots || [[...p.at, 210]]) {
+    for (const p of this.places) if (this.hidden ? false : age ? age.get(p.key) : this.show.has(p.tier)) for (const [la, lo, r] of p.spots || [[...p.at, 210]]) {
       const c = vec(lo, la), R = r / KM, up = R * 1.35 / RAD, k = age ? age.get(p.key) : p.tier === 3 ? .55 : 1, y0 = Math.max(0, Math.floor((90 - la - up) * Z)), y1 = Math.min(H - 1, Math.ceil((90 - la + up) * Z));
       for (let y = y0; y <= y1; y++) { const lat = 90 - (y + .5) / Z, w = Math.min(180, up / Math.max(.02, Math.cos(lat * RAD))), x0 = Math.floor((lo - w + 180) * Z), x1 = Math.ceil((lo + w + 180) * Z); for (let x = x0; x <= x1 && x < x0 + W; x++) { const X = (x % W + W) % W, a = Math.hypot(...vec((X + .5) / Z - 180, lat).map((q, i) => q - c[i])) / R, f = 255 * k * falloff(a); if (f > px[y * W + X]) px[y * W + X] = f; } }
     }
@@ -115,7 +117,7 @@ export class Stage {
   restar() {
     if (this.trip) { const { stops, i } = this.trip; this.stars = stops.map((s, k) => s.at && { key: 'stop:' + k, v: placeVec(s.at), n: s.n, k, r: k === i ? 13 : 5.6, tier: 0, hot: k === i, shape: k === i ? 0 : s.c === 'sure' ? 3 : 4, c: k === i ? TURQ : k < i ? GOLD : BONE, a: k <= i ? 1 : .8 }).filter(Boolean); this.push(); return; }
     const E = this.lit, v = this.cam.view(), px = v.f / v.d, near = 1 + .28 * (1 - smooth(.25, 2.4, this.cam.c.d)), kept = [], out = []; this.starAt = this.cam.c.d;
-    const L = E ? this.places.filter(p => E.light.has(p.key)).sort((a, b) => (b.key === E.at) - (a.key === E.at) || E.light.get(b.key) - E.light.get(a.key) || a.tier - b.tier) : this.places.filter(p => this.show.has(p.tier) || p.key === this.sel?.key).sort((a, b) => (b.key === this.sel?.key) - (a.key === this.sel?.key) || a.tier - b.tier);
+    const L = E ? this.places.filter(p => E.light.has(p.key)).sort((a, b) => (b.key === E.at) - (a.key === E.at) || E.light.get(b.key) - E.light.get(a.key) || a.tier - b.tier) : this.places.filter(p => p.key === this.sel?.key || !this.hidden && this.show.has(p.tier)).sort((a, b) => (b.key === this.sel?.key) - (a.key === this.sel?.key) || a.tier - b.tier);
     if (E) { for (const p of L) { const f = E.light.get(p.key), hot = p.key === E.at, r = SIZE[p.tier] * near * (.62 + .38 * f) * (hot ? 1.2 : 1); if (!f && kept.some(q => Math.acos(clamp(dot(q.v, p.v), -1, 1)) < (r + q.r) * .6 / px)) continue; kept.push({ v: p.v, r }); const c = hot ? TURQ : p.tier === 1 ? GOLD : BONE; out.push({ ...p, r, shape: SHAPE[p.tier], hot, c: f ? c : [.62, .42, .33, 1], a: f ? .4 + .6 * f : .5, f, sub: E.sub.get(p.key) }); } this.stars = out; this.push(); return; }
     for (const p of L) {
       const hot = p.key === this.sel?.key, kin = this.sel?.kin.has(p.key), r = SIZE[p.tier] * near * (hot ? 1 + .25 * this.pop : 1), min = q => (r + q.r) * (p.tier === 3 && q.tier === 3 ? 1.15 : .74) / px;
@@ -155,9 +157,9 @@ export class Stage {
 
   nameThings(now = performance.now()) {
     this.namedAt = now; const v = this.v || this.cam.view(), a = this.area(), items = [], F = 'Firmament Serif, Georgia, serif';
-    if (this.trip) { const i = this.trip.i, L = [...this.stars].sort((x, y) => Math.abs(x.k - i) - Math.abs(y.k - i)); for (const s of L) items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: s.hot ? 'hot' : '', size: s.hot ? 18 : 14, font: F, weight: s.hot ? 800 : 400, r: s.r * (s.hot ? 1.15 : 1), must: s.hot }); this.labels.choose(items, v, 20, a, [...this.dots(v), ...this.trace(v)]); return; }
-    if (this.lit) { for (const s of [...this.stars].sort((x, y) => !!y.hot - !!x.hot || !!y.sub - !!x.sub || x.tier - y.tier)) if (s.f || s.hot) items.push({ key: s.key, text: s.n[this.lang], sub: s.sub?.[this.lang], v: s.v, cls: (s.hot ? 'hot' : `t${s.tier}`) + (s.sub ? ' said' : ''), size: s.hot ? 18 : [0, 16, 14.5][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, tier: s.tier, must: s.hot }); this.labels.choose(items, v, 18, a, this.dots(v)); return; }
-    const seen = new Set(); for (const s of this.stars) { if (seen.has(s.key)) continue; seen.add(s.key); items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: `t${s.tier}` + (s.hot ? ' hot' : s.low ? ' low' : ''), size: s.hot ? 19 : [0, 16, 14.5, 13][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, tier: s.tier, must: s.hot || s.tier === 1 }); }
+    if (this.trip) { const i = this.trip.i, L = [...this.stars].sort((x, y) => Math.abs(x.k - i) - Math.abs(y.k - i)); for (const s of L) items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: s.hot ? 'hot' : '', size: s.hot ? 18 : 14, font: F, weight: s.hot ? 800 : 400, r: s.r * (s.hot ? 1.15 : 1), must: s.hot ? 2 : 0 }); this.labels.choose(items, v, 20, a, [...this.dots(v), ...this.trace(v)]); return; }
+    if (this.lit) { for (const s of [...this.stars].sort((x, y) => !!y.hot - !!x.hot || !!y.sub - !!x.sub || x.tier - y.tier)) if (s.f || s.hot) items.push({ key: s.key, text: s.n[this.lang], sub: s.sub?.[this.lang], v: s.v, cls: (s.hot ? 'hot' : `t${s.tier}`) + (s.sub ? ' said' : ''), size: s.hot ? 18 : [0, 16, 14.5][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, tier: s.tier, must: s.hot ? 2 : 0 }); this.labels.choose(items, v, 18, a, this.dots(v)); return; }
+    const seen = new Set(); for (const s of this.stars) { if (seen.has(s.key)) continue; seen.add(s.key); items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: `t${s.tier}` + (s.hot ? ' hot' : s.low ? ' low' : ''), size: s.hot ? 19 : [0, 16, 14.5, 13][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, tier: s.tier, must: s.hot ? 2 : s.tier === 1 ? 1 : 0 }); }
     this.labels.choose(items, v, this.W < 700 ? (this.sel ? 9 : 16) : 40, a, this.dots(v)); this.veil(v);
   }
 
@@ -167,13 +169,13 @@ export class Stage {
   trace(v) { const k = Math.max(1, Math.round(9 / (.012 * v.f / v.d))), o = []; (this.trip.line || []).forEach((p, i) => { if (p && i % k === 0) { const q = project(v, p); if (q[2]) o.push({ p: q, r: 2, soft: true }); } }); return o; }
 
   /* ---------- the finger ---------- */
-  /* the star under it, or the tradition whose land it touched */
+  /* the star under it, or the tradition whose land it touched; and the point itself, at: [lon, lat] */
   pick(x, y, reach = 1) {
     const v = this.cam.view(); let hit = null, best = 1e9;
     for (const s of this.stars) { const p = project(v, s.v); if (!p[2]) continue; const d = Math.hypot(p[0] - x, p[1] - y) - s.r * .5, lim = (s.tier === 3 ? 17 : 22) * reach; if (d < lim && d < best) { best = d; hit = s; } }
-    if (hit) return { key: hit.key }; const q = unproject(v, x, y); if (!q) return null; if (this.trip) return {}; let near = null, k = 1;
+    const q = unproject(v, x, y), at = q && lonlat(q); if (hit) return { key: hit.key, at }; if (!q) return null; if (this.trip || this.hidden) return { at }; let near = null, k = 1;
     for (const p of this.places) if (p.tier < 3 && (this.lit || this.show.has(p.tier))) for (const [la, lo, r] of p.spots) { const a = angle(vec(lo, la), q) * KM / r; if (a < k) { k = a; near = p; } }
-    return near ? { key: near.key } : {};
+    return near ? { key: near.key, at } : { at };
   }
   input() {
     const el = this.canvas, P = new Map(); let pinch = null, t0 = 0, last = 0, multi = false; const XY = e => [e.clientX - (this.box?.left || 0), e.clientY - (this.box?.top || 0)], touch = () => { this.touched = performance.now(); this.dirty = true; };

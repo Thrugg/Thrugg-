@@ -13,12 +13,16 @@ export const SIDES = [(r, w, s) => [0, r * .8 + s * .5 + 4], (r, w) => [r + 4 + 
 export function presence(view, v, p, w) { let f = limbFade(view, v); for (const s of [-.5, .5]) { if (f <= 0) return 0; const q = unproject(view, p[0] + s * w, p[1]); f = Math.min(f, q ? limbFade(view, q) : 0); } return f; }
 
 /* what a name would cover: a star of its own rank or above counts for much more than a smaller one or the line of a route */
-const HARD = 1000, GHOST = .3, NEAR = 30, SUB = 14;
+const HARD = 1000, STRAY = 1e5, GHOST = .3, NEAR = 30, SUB = 14;
 export const cost = (b, it, dots) => dots.reduce((s, d) => s + (d.key !== it.key && b[0] < d.p[0] + d.r && b[2] > d.p[0] - d.r && b[1] < d.p[1] + d.r && b[3] > d.p[1] - d.r ? d.r + (d.soft || (d.tier || 0) > (it.tier || 0) ? 0 : HARD) : 0), 0);
+
+/* does a name stand nearer to another star than to its own? The reader would take it for the other one's */
+const away = (b, q, r) => Math.hypot(Math.max(b[0] - q[0], 0, q[0] - b[2]), Math.max(b[1] - q[1], 0, q[1] - b[3])) - r * .7;
+export const strays = (b, it, p, dots) => { const own = away(b, p, it.r || 0); return dots.some(d => { if (d.soft || d.key === it.key || (d.tier || 0) > (it.tier || 0)) return false; const o = away(b, d.p, d.r); return o < 9 && o < own - 1; }); };
 
 /* items: { key, text, v: [x,y,z], lift, cls, size, font, weight, r (of the star it names), tier, must } — the most important first.
    A name stands below its star, or beside or above it when another name or another star is in the way; if there is no free
-   side it is left out, unless it must be there. dots: every star on the globe, { key, p: [x, y], r, tier, soft }. A star of a
+   side it is left out, unless it must be there (must: 1 may cover a star, 2 is the chosen one and always shows). dots: every star on the globe, { key, p: [x, y], r, tier, soft }. A star of a
    lower tier (or a soft one, the line of a route) is only avoided: it never costs a higher tier its name. A name that would be
    half gone at the limb is left out, so that it takes no room from one that can be read. Where a tradition finds no room, no
    creature is named right beside its star either: the reader would take the one for the other.
@@ -32,9 +36,9 @@ export function arrange(items, view, max, area, dots = [], width = () => 60, was
     for (const sub of it.sub ? [it.sub, ''] : ['']) { if (best && least < HARD) break; it.sub = sub; best = null; least = 1e9; const w = it.w = Math.max(name, sub ? width(sub, `italic 400 ${SUB}px ${it.font}`) : 0), sides = SIDES.map((f, i) => [i, ...f(it.r || 0, w, sub ? it.size * 2.1 : it.size)]); if (on >= 0) sides.sort((a, b) => (b[0] === on) - (a[0] === on)); for (let [side, dx, dy] of sides) {
       if (!dx) dx = Math.min(Math.max(p[0], w / 2 + 6), Math.max(w / 2 + 6, view.W - w / 2 - 6)) - p[0];              // under or over its star, but never cut by the edge
       const q = [p[0] + dx, p[1]]; if (presence(view, it.v, q, w) < GHOST) continue; const b = boxOf({ ...it, dx, dy }, p); if (b[1] < area.y - 12 || b[0] < 6 || b[2] > view.W - 6) continue; if (kept.some(o => meet(b, o, 6)) || lost.some(o => o.tier < it.tier && meet(b, o.box, 0))) continue;
-      const n = cost(b, it, dots); if (n < least) { least = n; best = { side, dx, dy, b }; } if (!n) break;
+      const n = cost(b, it, dots) + (strays(b, it, p, dots) ? STRAY : 0); if (n < least) { least = n; best = { side, dx, dy, b }; } if (!n) break;
     } }
-    if (!best || least >= HARD && !it.must) { if (it.tier) lost.push({ tier: it.tier, box: [p[0] - NEAR, p[1] - NEAR * .6, p[0] + NEAR, p[1] + NEAR * .6] }); continue; } Object.assign(it, { side: best.side, dx: best.dx, dy: best.dy, rank: keep.size }); kept.push(best.b); keep.set(it.key, it);
+    if (!best || least >= HARD && !it.must || least >= STRAY && it.must !== 2) { if (it.tier) lost.push({ tier: it.tier, box: [p[0] - NEAR, p[1] - NEAR * .6, p[0] + NEAR, p[1] + NEAR * .6] }); continue; } Object.assign(it, { side: best.side, dx: best.dx, dy: best.dy, rank: keep.size }); kept.push(best.b); keep.set(it.key, it);
   }
   return keep;
 }

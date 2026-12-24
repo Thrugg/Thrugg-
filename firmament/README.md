@@ -1,10 +1,10 @@
 # Firmament
 
-An atlas of the world's gods, spirits and stories, each kept with its own people and its sources. **On the Earth**, every star is a tradition and stands where its people tell it; light falls on the regions the atlas covers, and the dark land is what is still missing. **In the sky**, each tradition has its own constellation: one star per figure, one line per tie, and you tap your way from relative to relative. Journeys go from stop to stop on the globe, with an honest mark on each place: known, traditional, or debated. French and English. Works offline once opened.
+An atlas of the world's gods, spirits and stories, each kept with its own people and its sources. **On the Earth**, every star is a tradition and stands where its people tell it; light falls on the regions the atlas covers, and the dark land is what is still missing. **In the sky**, each tradition has its own constellation: one star per figure, one line per tie, and you tap your way from relative to relative. Journeys go from stop to stop on the globe, by hand or playing by themselves, with an honest mark on each place: known, traditional, or debated. A **timeline** from 3000 BCE to today lights each tradition from its first records on, with 107 key texts at their dates. Three **quizzes** (whose symbol, which figure, where is it told) are drawn from the entries, with a challenge of the day, and every answer names its source. French and English. Works offline once opened.
 
 Live: https://thrugg.github.io/Thrugg-/firmament/ · Checks: `node --test firmament/test/firmament.test.mjs`
 
-No framework and no build step: plain JavaScript modules, WebGL 2, one small library (earcut, to cut outlines into triangles). A browser without WebGL 2 gets a flat map and the full list instead of the globe; everything else works the same. A first visit downloads about 930 KB, everything included.
+No framework and no build step: plain JavaScript modules, WebGL 2, one small library (earcut, to cut outlines into triangles). A browser without WebGL 2 gets a flat map and the full list instead of the globe; everything else works the same. A first visit downloads about 970 KB, everything included.
 
 ## The three tiers
 
@@ -14,7 +14,7 @@ No framework and no build step: plain JavaScript modules, WebGL 2, one small lib
 | 2, regional | 18 traditions: main figures and key stories | four-pointed star |
 | 3, creatures and spirits | 79 entries, each pinned where it is told, with its tradition, region, sources and variants | diamond |
 
-`node firmament/tools/check.mjs --table` prints the count of every tradition. The full list, the coverage map and the 35 known gaps, each with its reason, are in the app under **About**.
+`node firmament/tools/check.mjs --table` prints the count of every tradition. The full list, the coverage map and the 36 known gaps, each with its reason, are in the app under **About**.
 
 ## Where the content comes from
 
@@ -33,7 +33,7 @@ A source with a link (`u`) was opened: it leads to a free edition, often an old 
 
 An entry that rests only on `told` and `colonial` sources (with or without later research) carries the mark **Colonial-era sources only**. The app works this out from the sources; nobody has to remember to set it.
 
-Rules the content follows: peoples are named, never merged into a continent; living traditions are written in the present tense; sacred or restricted knowledge is left out, and the page says so; no deity is pictured; where sources disagree, both versions are given; where there is no source, there is no entry.
+Rules the content follows: peoples are named, never merged into a continent; living traditions are written in the present tense; sacred or restricted knowledge is left out, and the page says so; no deity is pictured; where sources disagree, both versions are given; where there is no source, there is no entry; no quiz question puts a living tradition in the past tense.
 
 Coastlines, rivers and relief: [Natural Earth](https://www.naturalearthdata.com) (public domain). Typeface: Gentium 7 by SIL Global, subset and renamed as the [SIL Open Font Licence](fonts/OFL.txt) asks.
 

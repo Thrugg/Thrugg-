@@ -9,6 +9,7 @@ import { drawCoverage } from './coverage.js';
 import { hub } from './nav.js';
 import { timeline, pickTime, leaveTime, halt, TIMES } from './time.js';
 import { journey, hold, leave, TRAVEL } from './travel.js';
+import { quiz, quizMenu, drop, tapped, PLAY } from './play.js';
 
 /* ---------- small pieces ---------- */
 const P4 = 'M12 0C12.8 7.4 16.6 11.2 24 12 16.6 12.8 12.8 16.6 12 24 11.2 16.6 7.4 12.8 0 12 7.4 11.2 11.2 7.4 12 0Z';
@@ -144,13 +145,14 @@ function endSearch() { $('.x[data-act=search-close]').hidden = true; $('#q').val
 
 /* ---------- about, with the coverage map ---------- */
 function about() {
-  setMode('about'); earth(); const n = counts(A.T, A.C.creatures), G = A.G.gaps, list = k => PARTS.map(p => { const l = A.T.filter(T => T.tier === k && T.part === p); return l.map(T => { const z = sizeOf(T); return row('#t=' + T.id, mark(k), nameOf(T), `${L(PARTN[p])} · ${t('aRow', z.beings, z.stories, z.journeys)}`); }).join(''); }).join('');
+  setMode('about'); earth(); const n = counts(A.T, A.C.creatures), G = A.G.gaps, mong = A.T.find(T => T.id === 'mongolian'), by = mong && sizeOf(mong), list = k => PARTS.map(p => { const l = A.T.filter(T => T.tier === k && T.part === p); return l.map(T => { const z = sizeOf(T); return row('#t=' + T.id, mark(k), nameOf(T), `${L(PARTN[p])} · ${t('aRow', z.beings, z.stories, z.journeys)}`); }).join(''); }).join('');
   sheet(`<div class="hd"><h1>${t('aTitle')}</h1></div><div class="seg" role="group" aria-label="${esc(t('aLang'))}"><button data-act="lang" data-l="fr" aria-pressed="${S.lang === 'fr'}" lang="fr">Français</button><button data-act="lang" data-l="en" aria-pressed="${S.lang === 'en'}" lang="en">English</button></div><p class="lede">${t('aLead')}</p>
   ${sec(t('aMap'), `<div class="pan"><canvas id="cover" role="img" aria-label="${esc(t('aMapAlt', n[1].traditions, n[2].traditions, n[3].total, G.length))}"></canvas></div><p id="covered" aria-live="polite">${t('aMapTap')}</p><p class="key"><span>${mark(1)}${t('tier1')}</span><span>${mark(2)}${t('tier2')}</span><span>${mark(3)}${t('tier3s')}</span><span><svg class="mk ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg>${t('aGapKey')}</span></p>`)}
   <section><h3>${t('aIn')}</h3><h4>${mark(1)}${tierName(1)}</h4><p>${t('aT1', n[1].traditions, n[1].total)}</p><ul class="rows">${list(1)}</ul><h4>${mark(2)}${tierName(2)}</h4><p>${t('aT2', n[2].traditions, n[2].total)}</p><ul class="rows">${list(2)}</ul><h4>${mark(3)}${tierName(3)}</h4><p>${t('aT3', n[3].total)}</p><div class="chips">${[...A.C.creatures].sort(byName).map(c => chip('#c=' + c.id, nameOf(c))).join('')}</div></section>
   ${sec(t('aGaps'), `<p>${t('aGapsX')}</p>${PARTS.map(p => { const l = G.filter(g => g.part === p); return l.length ? `<h4>${L(PARTN[p])}</h4><dl class="gaps">${l.map(g => `<dt>${nameOf(g)}</dt><dd>${L(g.why)}</dd>`).join('')}</dl>` : ''; }).join('')}`)}
+  ${by ? sec(t('aMong'), `<p>${t('aMongX', by.beings, by.stories)}</p>`) : ''}
   ${sec(t('aVoice'), `<p>${t('aVoiceX')}</p><dl class="gaps">${[['own', 'vOwn'], ['community', 'vCom'], ['near', 'vNear'], ['told', 'vTold'], ['colonial', 'vCol'], ['study', 'vStu']].map(([k, w]) => `<dt>${L(VOICEN[k])}</dt><dd>${t(w)}</dd>`).join('')}</dl><p class="flagged">${flagMark({ flag: true })}<span>${t('aFlag')}</span></p>`)}
-  ${sec(t('aCheck'), `<p>${t('aCheckX')}</p>`)}${sec(t('aLiving'), `<p>${t('aLivingX')}</p>`)}${sec(t('aWrong'), `<p>${t('aWrongX')}</p>`)}
+  ${sec(t('aCheck'), `<p>${t('aCheckX')}</p>`)}${sec(t('aTime'), `<p>${t('aTimeX')}</p>`)}${sec(t('aQuiz'), `<p>${t('aQuizX')}</p>`)}${sec(t('aLiving'), `<p>${t('aLivingX')}</p>`)}${sec(t('aWrong'), `<p>${t('aWrongX')}</p>`)}
   ${sec(t('aData'), `<p>${t('aDataX')}</p><p>${t('aDate', A.updated && new Date(A.updated + 'T12:00').toLocaleDateString(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`)}`, ib('up', 'x', t('close'), 'style="margin-left:auto"'), { full: true });
   cover(G);
 }
@@ -166,8 +168,9 @@ function cover(G) {
 
 /* ---------- the address → a screen ---------- */
 export function route() {
-  const h = here(); let m; if (!h.startsWith('#time')) leaveTime(); if (A.mode === 'tradition') { kept.top = $('#body').scrollTop; kept.full = $('#sheet').classList.contains('full'); } if (A.mode === 'search') endSearch(); const isNew = fresh === h; fresh = null; leave(h);
+  const h = here(); let m; if (!h.startsWith('#time')) leaveTime(); if (!h.startsWith('#q')) drop(); if (A.mode === 'tradition') { kept.top = $('#body').scrollTop; kept.full = $('#sheet').classList.contains('full'); } if (A.mode === 'search') endSearch(); const isNew = fresh === h; fresh = null; leave(h);
   if (!h) return home(); if (h === '#about') return about(); if ((m = /^#time(?:=(-?\d+))?$/.exec(h))) return timeline(m[1] === undefined ? NaN : +m[1]);
+  if (h === '#q') return quizMenu(); if (h.startsWith('#q=')) return quiz(h);
   if ((m = /^#d=(\w+)$/.exec(h)) && DOM[m[1]]) return theme(m[1]);
   if ((m = /^#c=([\w-]+)$/.exec(h)) && A.C.by.has(m[1])) return creature(A.C.by.get(m[1]));
   if ((m = /^#t=([\w-]+)(?:\/([\w-]+)(?:\.(\d+))?)?$/.exec(h)) && A.by.has(m[1])) { const T = A.by.get(m[1]), x = m[2]; if (!x) return tradition(T, { fresh: isNew }); if (x === 'sky') return skyOf(T); if (T.by.has(x)) return being(T, T.by.get(x)); if (T.sby.has(x)) return story(T, T.sby.get(x)); if (T.jby.has(x)) { const j = T.jby.get(x); return journey(T, j, Math.max(0, Math.min(j.stops.length, +m[3] || 0))); } }
@@ -176,14 +179,14 @@ export function route() {
 /* a finger on the globe */
 export function onGlobe() { hold(); halt(); }
 /* a tap on the globe */
-export function onPick(p) { if (A.mode === 'search') { ACT['search-close'](); return; } if (A.mode === 'time') { if (p) pickTime(p.key); return; } if (p?.key?.startsWith('stop:')) { const m = /^(#t=[\w-]+\/[\w-]+)/.exec(here()); return go(m[1] + '.' + (+p.key.slice(5) + 1), false); } if (p?.key) { if (p.key !== here()) go(p.key); } else if (A.mode === 'home' && !S.ui.hint && p) { S.ui.hint = 1; save(); toast(t('hint')); } }
+export function onPick(p) { if (A.mode === 'search') { ACT['search-close'](); return; } if (A.mode === 'time') { if (p) pickTime(p.key); return; } if (A.mode === 'play') return tapped(p); if (A.mode === 'quiz') return; if (p?.key?.startsWith('stop:')) { const m = /^(#t=[\w-]+\/[\w-]+)/.exec(here()); return go(m[1] + '.' + (+p.key.slice(5) + 1), false); } if (p?.key) { if (p.key !== here()) go(p.key); } else if (A.mode === 'home' && !S.ui.hint && p) { S.ui.hint = 1; save(); toast(t('hint')); } }
 /* a tap on the sky */
 export function onStar(id) { const T = A.sky.t; if (id) go(`#t=${T.id}/${id}`); else if (A.mode === 'being' || A.mode === 'story') go(`#t=${T.id}/sky`); }
 /* one level up: from a being to its sky or its tradition, from there to the globe */
 const up = () => { const h = here(), u = history.state?.u; if (history.state?.i && u !== undefined) return history.back(); const k = h.indexOf('/'); go(k > 0 ? h.slice(0, k) : '', false); };
 
 export const ACT = {
-  home: () => { if (hub(history.state?.u || '')) history.back(); else go(''); }, up, find: openSearch, key: () => { const open = $('#key').hidden; S.ui.key = 1; save(); key(open); }, ...TRAVEL, ...TIMES, about: () => go('#about'), legend: b => { const el = $('.legend'); if (el) el.remove(); else legend(); $('#sheet').classList.toggle('tall', !el); b.setAttribute('aria-expanded', !el); free(); },
+  home: () => { if (hub(history.state?.u || '')) history.back(); else go(''); }, up, find: openSearch, key: () => { const open = $('#key').hidden; S.ui.key = 1; save(); key(open); }, ...TRAVEL, ...TIMES, ...PLAY, about: () => go('#about'), legend: b => { const el = $('.legend'); if (el) el.remove(); else legend(); $('#sheet').classList.toggle('tall', !el); b.setAttribute('aria-expanded', !el); free(); },
   tab: b => tradition(A.by.get(kept.id), { tab: b.dataset.tab }), theme: b => go('#d=' + b.dataset.d), 'search-close': () => { endSearch(); route(); },
   tier: b => { const n = +b.dataset.n, s = new Set(shown()); if (s.has(n) && s.size === 1) [1, 2, 3].forEach(k => s.add(k)); else if (s.has(n)) s.delete(n); else s.add(n); A.show = s; A.stage?.setShow(s); tiers(); },
   lang: b => { S.lang = b.dataset.l; save(); shellText(); tiers(); const y = $('#body').scrollTop; about(); $('#body').scrollTop = y; },

@@ -5,12 +5,13 @@
    #q the quizzes, #q=symbol.k3x9 one round */
 export const level = h => !h ? 0 : /^#[tcd]=[a-z0-9-]+$/.test(h) || /^#time(=-?\d+)?$/.test(h) || h === '#q' ? 1 : /^#q=[a-z]+(\.[a-z0-9-]+)?$/.test(h) ? 2 : /^#t=[a-z0-9-]+\/sky$/.test(h) ? 2 : /^#t=[a-z0-9-]+\/[a-z0-9-]+(\.\d+)?$/.test(h) ? 3 : null;
 export const root = h => h.startsWith('#q') ? '#q' : h.startsWith('#time') ? '#time' : h.replace(/\/.*$/, '');
-/* the timeline and the quizzes are places one comes back to: what is opened from them lies on top of them, not in their stead */
+/* the timeline and the quizzes are places one comes back to: what is opened from them lies right on top of them, so that one step
+   back leads to the same year or the same answer */
 export const hub = h => /^#(time|q)(=|$)/.test(h);
 /* going to an address: the list of history steps, so that a tradition always lies under its beings and the globe under it */
 export function steps(from, to) {
   const a = level(from), b = level(to), up = root(to), on = a >= 1 && a !== null;
-  if (!b) return [['push', to]]; if (hub(from) && !hub(to)) return b === 1 ? [['push', to]] : [['push', up], ['push', to]];
+  if (!b) return [['push', to]]; if (hub(from) && !hub(to)) return [['push', to]];
   if (b === 1) return [[on ? 'replace' : 'push', to]];
   if (on && root(from) === up) return [[a < b ? 'push' : 'replace', to]];
   return [[on ? 'replace' : 'push', up], ['push', to]];
