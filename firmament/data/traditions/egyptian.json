@@ -15,10 +15,10 @@
 "ct": { "t": ["Coffin Texts", "Textes des Sarcophages"], "y": "c. 2100–1700 BCE", "k": "own" },
 "bd": { "t": ["Book of Going Forth by Day (Book of the Dead)", "Livre pour sortir au jour (Livre des Morts)"], "y": "from c. 1550 BCE", "k": "own" },
 "am": { "t": ["Amduat, the book of the hidden chamber", "Amdouat, le livre de la chambre cachée"], "y": "c. 1450 BCE", "k": "own" },
-"hc": { "t": ["Book of the Heavenly Cow", "Livre de la Vache du Ciel"], "y": "c. 1320 BCE", "k": "own" },
+"hc": { "t": ["Book of the Heavenly Cow", "Livre de la Vache du Ciel"], "y": "c. 1320 BCE", "k": "own", "u": "https://www.gutenberg.org/ebooks/9411" },
 "os": { "t": ["Hymn to Osiris, stela of Amenmose (Louvre C 286)", "Hymne à Osiris, stèle d’Aménmosé (Louvre C 286)"], "y": "c. 1400 BCE", "k": "own" },
 "hs": { "t": ["The Contendings of Horus and Seth, Papyrus Chester Beatty I", "Les Aventures d’Horus et Seth, Papyrus Chester Beatty I"], "y": "c. 1150 BCE", "k": "own" },
-"rn": { "t": ["Isis and the secret name of Ra, Turin papyrus 1993", "Isis et le nom secret de Rê, papyrus Turin 1993"], "y": "c. 1250 BCE", "k": "own" },
+"rn": { "t": ["Isis and the secret name of Ra, Turin papyrus 1993", "Isis et le nom secret de Rê, papyrus Turin 1993"], "y": "c. 1250 BCE", "k": "own", "u": "https://www.gutenberg.org/ebooks/9411" },
 "at": { "t": ["Great Hymn to the Aten, tomb of Ay, Amarna", "Grand Hymne à Aton, tombe d’Aÿ, Amarna"], "y": "c. 1340 BCE", "k": "own" },
 "mt": { "t": ["Memphite Theology, Shabaka Stone", "Théologie memphite, pierre de Chabaka"], "y": "c. 710 BCE", "k": "own" },
 "br": { "t": ["Papyrus Bremner-Rhind", "Papyrus Bremner-Rhind"], "y": "c. 305 BCE", "k": "own" },
@@ -26,7 +26,7 @@
 "ph": { "t": ["Texts of the temples of Philae and Dendera", "Textes des temples de Philae et de Dendéra"], "y": "3rd c. BCE to 1st c. CE", "k": "own" },
 "fa": { "t": ["Famine Stela, Sehel", "Stèle de la Famine, Séhel"], "y": "2nd c. BCE", "k": "own" },
 "he": { "a": ["Herodotus", "Hérodote"], "t": ["Histories", "Histoires"], "y": "c. 430 BCE", "k": "near" },
-"pl": { "a": ["Plutarch", "Plutarque"], "t": ["On Isis and Osiris", "Sur Isis et Osiris"], "y": "c. 100 CE", "k": "near" },
+"pl": { "a": ["Plutarch", "Plutarque"], "t": ["On Isis and Osiris", "Sur Isis et Osiris"], "y": "c. 100 CE", "k": "near", "u": "https://www.gutenberg.org/ebooks/9411" },
 "wi": { "a": "Richard H. Wilkinson", "t": ["The Complete Gods and Goddesses of Ancient Egypt", "The Complete Gods and Goddesses of Ancient Egypt"], "y": "2003", "k": "study" }
 },
 "beings": [

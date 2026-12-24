@@ -17,7 +17,7 @@
 "op": { "a": "Kofi Asare Opoku", "t": ["West African Traditional Religion", "West African Traditional Religion"], "y": "1978", "k": "own" },
 "gy": { "a": "Kwame Gyekye", "t": ["An Essay on African Philosophical Thought: The Akan Conceptual Scheme", "An Essay on African Philosophical Thought: The Akan Conceptual Scheme"], "y": "1987", "k": "own" },
 "pr": { "a": "Agyeman Prempeh I", "t": ["The History of Ashanti Kings and the Whole Country Itself", "The History of Ashanti Kings and the Whole Country Itself"], "y": "1907", "k": "told" },
-"rt": { "a": ["Asante tellers, recorded by R. S. Rattray", "Conteurs asante, recueillis par R. S. Rattray"], "t": ["Akan-Ashanti Folk-Tales", "Akan-Ashanti Folk-Tales"], "y": "1930", "k": "told" },
+"rt": { "a": ["Asante tellers, recorded by R. S. Rattray", "Conteurs asante, recueillis par R. S. Rattray"], "t": ["Akan-Ashanti Folk-Tales", "Akan-Ashanti Folk-Tales"], "y": "1930", "k": "told", "u": "https://archive.org/details/akanashantifolkt0000ratt" },
 "dq": { "a": "J. B. Danquah", "t": ["The Akan Doctrine of God", "The Akan Doctrine of God"], "y": "1944", "k": "told" },
 "rr": { "a": "R. S. Rattray", "t": ["Ashanti; Religion and Art in Ashanti", "Ashanti; Religion and Art in Ashanti"], "y": "1923–1927", "k": "colonial" }
 },

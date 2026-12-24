@@ -17,7 +17,7 @@
 "bm": { "a": ["Rock Point Community School", "École communautaire de Rock Point"], "t": ["Between Sacred Mountains: Navajo Stories and Lessons from the Land", "Between Sacred Mountains: Navajo Stories and Lessons from the Land"], "y": "1982", "k": "own" },
 "nn": { "a": ["Navajo Nation Council", "Conseil de la nation navajo"], "t": ["Diné Bi Beenahazʼáanii, Fundamental Laws of the Diné", "Diné Bi Beenahazʼáanii, lois fondamentales des Diné"], "y": "2002", "k": "community" },
 "zb": { "a": "Paul G. Zolbrod", "t": ["Diné Bahaneʼ: The Navajo Creation Story", "Diné Bahaneʼ: The Navajo Creation Story"], "y": "1984", "k": "study" },
-"wm": { "a": "Washington Matthews", "t": ["Navaho Legends", "Navaho Legends"], "y": "1897", "k": "colonial" }
+"wm": { "a": "Washington Matthews", "t": ["Navaho Legends", "Navaho Legends"], "y": "1897", "k": "colonial", "u": "https://archive.org/details/navaholegends00mattrich" }
 },
 "beings": [
 { "id": "firstman", "m": 2, "n": ["First Man", "Premier Homme"], "o": "Áłtsé Hastiin", "k": "first", "d": ["earth", "wisdom", "mountain"], "r": ["He came up through the lower worlds", "Il monta à travers les mondes d’en bas"], "x": ["Made together with a perfect ear of white corn. He brought soil from the world below, and with it the mountains were built again up here.", "Fait en même temps qu’un épi parfait de maïs blanc. Il rapporta de la terre du monde d’en bas, et l’on en refit ici les montagnes."], "rel": [["wed", "firstwoman"]], "s": ["yz", "bm", "wm"] },

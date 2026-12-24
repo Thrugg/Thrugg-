@@ -149,7 +149,7 @@ function about() {
   <section><h3>${t('aIn')}</h3><h4>${mark(1)}${tierName(1)}</h4><p>${t('aT1', n[1].traditions, n[1].total)}</p><ul class="rows">${list(1)}</ul><h4>${mark(2)}${tierName(2)}</h4><p>${t('aT2', n[2].traditions, n[2].total)}</p><ul class="rows">${list(2)}</ul><h4>${mark(3)}${tierName(3)}</h4><p>${t('aT3', n[3].total)}</p><div class="chips">${[...A.C.creatures].sort(byName).map(c => chip('#c=' + c.id, nameOf(c))).join('')}</div></section>
   ${sec(t('aGaps'), `<p>${t('aGapsX')}</p>${PARTS.map(p => { const l = G.filter(g => g.part === p); return l.length ? `<h4>${L(PARTN[p])}</h4><dl class="gaps">${l.map(g => `<dt>${nameOf(g)}</dt><dd>${L(g.why)}</dd>`).join('')}</dl>` : ''; }).join('')}`)}
   ${sec(t('aVoice'), `<p>${t('aVoiceX')}</p><dl class="gaps">${[['own', 'vOwn'], ['community', 'vCom'], ['near', 'vNear'], ['told', 'vTold'], ['colonial', 'vCol'], ['study', 'vStu']].map(([k, w]) => `<dt>${L(VOICEN[k])}</dt><dd>${t(w)}</dd>`).join('')}</dl><p class="flagged">${flagMark({ flag: true })}<span>${t('aFlag')}</span></p>`)}
-  ${sec(t('aLiving'), `<p>${t('aLivingX')}</p>`)}${sec(t('aWrong'), `<p>${t('aWrongX')}</p>`)}
+  ${sec(t('aCheck'), `<p>${t('aCheckX')}</p>`)}${sec(t('aLiving'), `<p>${t('aLivingX')}</p>`)}${sec(t('aWrong'), `<p>${t('aWrongX')}</p>`)}
   ${sec(t('aData'), `<p>${t('aDataX')}</p><p>${t('aDate', A.updated && new Date(A.updated + 'T12:00').toLocaleDateString(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`)}`, ib('up', 'x', t('close'), 'style="margin-left:auto"'), { full: true });
   drawCoverage($('#cover'), A.T, A.C.creatures, G).catch(() => $('#cover')?.remove());
 }

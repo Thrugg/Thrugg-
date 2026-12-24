@@ -21,7 +21,7 @@
 "rk": { "a": "Wiremu Maihi Te Rangikāheke", "t": ["Manuscripts for George Grey", "Manuscrits pour George Grey"], "y": "1849–1853", "k": "told" },
 "tm": { "a": "Matiaha Tiramōrehu (Ngāi Tahu)", "t": ["Te Waiatatanga mai o te Atua", "Te Waiatatanga mai o te Atua"], "y": "1849", "k": "told" },
 "lw": { "a": "Te Mātorohanga, Hoani Te Whatahoro", "t": ["The Lore of the Whare-wānanga", "The Lore of the Whare-wānanga"], "y": "dictated in the 1860s, printed 1913", "k": "told" },
-"gr": { "a": "George Grey", "t": ["Polynesian Mythology", "Polynesian Mythology"], "y": "1855", "k": "colonial" },
+"gr": { "a": "George Grey", "t": ["Polynesian Mythology", "Polynesian Mythology"], "y": "1855", "k": "colonial", "u": "https://archive.org/details/polynesianmytho00grey" },
 "eb": { "a": "Elsdon Best", "t": ["Maori Religion and Mythology", "Maori Religion and Mythology"], "y": "1924", "k": "colonial" },
 "ob": { "a": "Margaret Orbell", "t": ["The Illustrated Encyclopedia of Māori Myth and Legend", "The Illustrated Encyclopedia of Māori Myth and Legend"], "y": "1995", "k": "study" },
 "si": { "a": "D. R. Simmons", "t": ["The Great New Zealand Myth", "The Great New Zealand Myth"], "y": "1976", "k": "study" }

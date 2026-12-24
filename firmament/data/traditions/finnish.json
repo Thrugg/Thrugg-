@@ -12,7 +12,7 @@
 "today": ["Kalevala Day is kept on 28 February. The old metre is taught and sung again, and a small community honours the old gods.", "Le jour du Kalevala est fêté le 28 février. On enseigne et chante de nouveau l’ancien mètre, et une petite communauté honore les anciens dieux."],
 "sources": {
 "sk": { "a": ["Singers of Finland, Karelia and Ingria", "Chanteurs de Finlande, de Carélie et d’Ingrie"], "t": ["Suomen Kansan Vanhat Runot, the Ancient Poems of the Finnish People", "Suomen Kansan Vanhat Runot, les Anciens poèmes du peuple finnois"], "y": "collected 17th–20th c.", "k": "own" },
-"ka": { "a": "Elias Lönnrot", "t": ["Kalevala", "Kalevala"], "y": "1849", "k": "own" },
+"ka": { "a": "Elias Lönnrot", "t": ["Kalevala", "Kalevala"], "y": "1849", "k": "own", "u": "https://www.gutenberg.org/ebooks/5186" },
 "ag": { "a": "Mikael Agricola", "t": ["Preface to the Psalter in Finnish", "Préface au Psautier en finnois"], "y": "1551", "k": "near" },
 "si": { "a": "Anna-Leena Siikala", "t": ["Itämerensuomalaisten mytologia", "Itämerensuomalaisten mytologia"], "y": "2012", "k": "study" }
 },

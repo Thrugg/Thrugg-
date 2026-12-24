@@ -4,7 +4,7 @@ An atlas of the world's gods, spirits and stories, each kept with its own people
 
 Live: https://thrugg.github.io/Thrugg-/firmament/ · Checks: `node --test firmament/test/firmament.test.mjs`
 
-No framework and no build step: plain JavaScript modules, WebGL 2, one small library (earcut, to cut outlines into triangles). A browser without WebGL 2 gets a flat map and the full list instead of the globe; everything else works the same. A first visit downloads about 925 KB, everything included.
+No framework and no build step: plain JavaScript modules, WebGL 2, one small library (earcut, to cut outlines into triangles). A browser without WebGL 2 gets a flat map and the full list instead of the globe; everything else works the same. A first visit downloads about 930 KB, everything included.
 
 ## The three tiers
 
@@ -28,6 +28,8 @@ The texts are short summaries written for this atlas; nothing is copied. Every f
 | `told` | the people's own words, but spoken or written under colonial rule |
 | `colonial` | missionaries, officials and collectors working under colonial rule |
 | `study` | later research |
+
+A source with a link (`u`) was opened: it leads to a free edition, often an old translation. **How far the first version was checked, on 24 December 2026:** every position against Wikidata; every text, sentence by sentence, against Wikipedia articles and some 45 books whose text could be read; modern dates and numbers one by one on the web. Most of the other books in the lists were not opened. They say where a tradition is written down, not that the summary was checked against them, and About tells the reader so. Still unconfirmed: the dates of Aguessy's article (1970), of Hyun Yong-jun's *Legends of Jeju* (1976) and of Barreto's *María Lionza: mito e historia* (1987).
 
 An entry that rests only on `told` and `colonial` sources (with or without later research) carries the mark **Colonial-era sources only**. The app works this out from the sources; nobody has to remember to set it.
 
