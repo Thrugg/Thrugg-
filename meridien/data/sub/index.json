@@ -1,0 +1,31 @@
+[
+ {
+  "id": "FRA",
+  "file": "FR.json",
+  "n": {
+   "reg": 18,
+   "dep": 101
+  }
+ },
+ {
+  "id": "USA",
+  "file": "US.json",
+  "n": {
+   "sta": 50
+  }
+ },
+ {
+  "id": "DEU",
+  "file": "DE.json",
+  "n": {
+   "lan": 16
+  }
+ },
+ {
+  "id": "POL",
+  "file": "PL.json",
+  "n": {
+   "woj": 16
+  }
+ }
+]

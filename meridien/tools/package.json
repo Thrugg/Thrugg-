@@ -1,0 +1,18 @@
+{
+  "name": "meridien-data-tools",
+  "private": true,
+  "type": "module",
+  "description": "Rebuilds meridien/data and meridien/img from open sources. Not needed to run or test the app.",
+  "scripts": { "fetch": "node fetch.mjs", "geo": "node geo.mjs", "facts": "node facts.mjs", "images": "node images.mjs", "build": "node geo.mjs && node facts.mjs" },
+  "dependencies": {
+    "@etalab/decoupage-administratif": "6.1.0",
+    "cldr-core": "49.0.0",
+    "cldr-localenames-full": "49.0.0",
+    "cldr-numbers-full": "49.0.0",
+    "flag-icons": "7.9.0",
+    "mapshaper": "0.8.26",
+    "sharp": "0.35.6",
+    "three-globe": "2.45.7",
+    "topojson-client": "3.1.0"
+  }
+}
