@@ -14,7 +14,7 @@ export const DOMAINS = {
   death: 'death', night: 'death', sickness: 'death'
 };
 export const KINDS = ['first', 'elder', 'god', 'spirit', 'hero', 'beast'];
-export const PARTS = ['africa', 'europe', 'west-asia', 'south-asia', 'east-asia', 'southeast-asia', 'oceania', 'north-america', 'mesoamerica', 'south-america', 'arctic'];
+export const PARTS = ['africa', 'europe', 'west-asia', 'south-asia', 'east-asia', 'southeast-asia', 'oceania', 'north-america', 'caribbean', 'mesoamerica', 'south-america', 'arctic'];
 export const LIVES = ['living', 'historic', 'revived'];
 /* who speaks in a source: the tradition itself · its community today · an outside witness of the time · the people's own words,
    but spoken or written under colonial rule · an outsider recording under colonial rule · later research */
