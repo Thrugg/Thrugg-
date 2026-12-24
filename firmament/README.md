@@ -29,7 +29,7 @@ The texts are short summaries written for this atlas; nothing is copied. Every f
 | `colonial` | missionaries, officials and collectors working under colonial rule |
 | `study` | later research |
 
-A source with a link (`u`) was opened: it leads to a free edition, often an old translation. **How far the first version was checked, on 24 December 2026:** every position against Wikidata; every text, sentence by sentence, against Wikipedia articles and some 45 books whose text could be read; modern dates and numbers one by one on the web. Most of the other books in the lists were not opened. They say where a tradition is written down, not that the summary was checked against them, and About tells the reader so. Still unconfirmed: the dates of Aguessy's article (1970), of Hyun Yong-jun's *Legends of Jeju* (1976) and of Barreto's *María Lionza: mito e historia* (1987).
+A source with a link (`u`) was opened: it leads to a free edition, often an old translation. Most of the others were not. They say where a tradition is written down, not that the summary was checked against them, and About tells the reader so. What was compared with what before the first release, page by page, and what is still open: [CHECKS.md](CHECKS.md).
 
 An entry that rests only on `told` and `colonial` sources (with or without later research) carries the mark **Colonial-era sources only**. The app works this out from the sources; nobody has to remember to set it.
 

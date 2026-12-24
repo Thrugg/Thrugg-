@@ -53,7 +53,7 @@ A text is `["English", "French"]`. A name is one string, or a pair when the two 
 ## Rules worth knowing
 
 - **Change `V` in `sw.js` with every change**, or phones keep the old files. Traditions are picked up from `data/index.json`; a new file in `js/`, `img/` or `fonts/` must be added to `CORE`, and a check fails if it is not.
-- **No entry without a source, and no fact from memory.** If the sources do not say, the entry does not either. Give the chapter or line when there is one. Put a link (`u`) only to a page that was opened.
+- **No entry without a source, and no fact from memory.** If the sources do not say, the entry does not either. Give the chapter or line when there is one. Put a link (`u`) only to a page that was opened. About promises the reader exactly that. When you check a text, add the page you used to `CHECKS.md`.
 - **The voice of a source decides the mark.** Be strict: a collector paid by a colonial government is `colonial`, even a careful one; the teller they name is `told`. `study` never clears a flag.
 - **People, not continents.** One page per people; a page that joins two (Fon and Ewe) says so and names which of the two each figure belongs to.
 - **Care.** Initiation knowledge, ceremonies in detail, restricted Aboriginal stories, Haudenosaunee medicine masks and Diné witchcraft stay out. When a community has asked for something not to be shown, say in `care` that it is left out. No pictures of deities.
