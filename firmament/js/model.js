@@ -16,17 +16,18 @@ export const DOMAINS = {
 export const KINDS = ['first', 'elder', 'god', 'spirit', 'hero', 'beast'];
 export const PARTS = ['africa', 'europe', 'west-asia', 'south-asia', 'east-asia', 'southeast-asia', 'oceania', 'north-america', 'mesoamerica', 'south-america', 'arctic'];
 export const LIVES = ['living', 'historic', 'revived'];
-/* who speaks in a source: the tradition itself, its community today, an outside witness of the time, someone recording it
-   under colonial rule, or later research */
-export const VOICES = ['own', 'community', 'near', 'colonial', 'study'];
+/* who speaks in a source: the tradition itself · its community today · an outside witness of the time · the people's own words,
+   but spoken or written under colonial rule · an outsider recording under colonial rule · later research */
+export const VOICES = ['own', 'community', 'near', 'told', 'colonial', 'study'];
 export const TIES = ['child', 'wed', 'sib', 'made', 'form', 'aide', 'kin', 'foe'];
 export const PLACED = ['sure', 'trad', 'open'];
 
 export const pair = v => Array.isArray(v) ? v : [v, v];
 export const keyOf = ref => ref.split(' ')[0];
 export const voices = (sources, refs) => new Set((refs || []).map(r => sources[keyOf(r)]?.k).filter(Boolean));
-/* only written down by outsiders under colonial rule? later research does not lift the flag: it rests on the same records */
-export const colonialOnly = (sources, refs) => { const v = voices(sources, refs); return v.has('colonial') && !v.has('own') && !v.has('community') && !v.has('near'); };
+/* known only from the colonial period? '' no · 'told' yes, though in the people's own words · 'colonial' yes, and only through
+   outsiders. Later research does not lift the flag: it rests on the same records. */
+export const colonialOnly = (sources, refs) => { const v = voices(sources, refs); return v.has('own') || v.has('community') || v.has('near') ? '' : v.has('told') ? 'told' : v.has('colonial') ? 'colonial' : ''; };
 
 /* a tradition file, ready to use: ids resolved, every tie readable from both ends */
 export function prepare(t) {

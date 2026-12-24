@@ -1,1 +1,13 @@
-{ "updated": "2026-12-24", "traditions": ["greek"] }
+{
+ "updated": "2026-12-24",
+ "traditions": [
+  "greek",
+  "norse",
+  "egyptian",
+  "mesopotamian",
+  "hindu",
+  "shinto",
+  "yoruba",
+  "maori"
+ ]
+}
