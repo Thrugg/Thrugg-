@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<title>Firmament</title>
+<meta name="description" content="Gods, spirits and stories of the world, each kept with its own people and its sources: a globe of traditions, a constellation of kinship for each, journeys and creatures. In English and French, offline.">
+<meta name="theme-color" content="#8e2a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Firmament">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="data/land.json" as="fetch" crossorigin>
+<link rel="preload" href="fonts/firmament-serif-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/firmament-serif-regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* the opening card: drawn at once, before the styles and the scripts arrive (js/main.js, ready) */
+html,body{margin:0;background:#8e2a1a}
+#load{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:26px;background:#8e2a1a;color:#f4e7d2;font:800 30px/1.2 "Firmament Serif",Georgia,serif;transition:opacity .7s ease-out}
+#load svg{width:148px;height:148px;overflow:visible}
+#load .s{fill:#ffd999;transform-origin:50px 50px;animation:load 2.4s ease-in-out infinite}
+#load.off{opacity:0;pointer-events:none}#load.off .s,#load.still .s{animation:none}
+@keyframes load{0%,100%{transform:scale(.62) rotate(-8deg);opacity:.55}50%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#load .s{animation:none}}
+</style>
+<link rel="stylesheet" href="app.css" id="css" media="print" onload="this.media='all'" onerror="this.media='all'">
+</head>
+<body data-mode="home">
+<div id="load" role="status" aria-label="Firmament, chargement / loading"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#140d0b"/><circle cx="50" cy="50" r="49.4" fill="none" stroke="#140d0b"/><g class="s"><path d="M50 14C51.6 39 61 48.4 86 50 61 51.6 51.6 61 50 86 48.4 61 39 51.6 14 50 39 48.4 48.4 39 50 14Z"/><path d="M50 24C51.2 41.6 58.4 48.8 76 50 58.4 51.2 51.2 58.4 50 76 48.8 58.4 41.6 51.2 24 50 41.6 48.8 48.8 41.6 50 24Z" transform="rotate(45 50 50)"/></g></svg><span aria-hidden="true">Firmament</span></div>
+<canvas id="globe" role="application" data-i18n-aria="globe" tabindex="0"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<canvas id="sky" role="img" data-i18n-aria="sky" tabindex="0" hidden></canvas>
+<header id="top">
+  <a class="brand" href="../apps/" data-i18n-aria="home">Firmament</a>
+  <button data-act="about" data-i18n="about"></button>
+</header>
+<main id="sheet" hidden>
+  <button class="grab" data-act="grow" data-i18n-aria="more"><i></i></button>
+  <div id="body"></div>
+  <footer id="acts"></footer>
+</main>
+<nav id="dock">
+  <div id="tiers"></div>
+  <form id="find" role="search" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="q" type="search" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-ph="search" data-i18n-aria="search"><button type="button" class="x" data-act="search-close" data-i18n-aria="close" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="notice" role="status" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
