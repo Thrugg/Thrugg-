@@ -20,21 +20,28 @@
 /* the opening card: drawn at once, before the styles and the scripts arrive (js/main.js, ready) */
 html,body{margin:0;background:#8e2a1a}
 #load{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:26px;background:#8e2a1a;color:#f4e7d2;font:800 30px/1.2 "Firmament Serif",Georgia,serif;transition:opacity .7s ease-out}
-#load svg{width:148px;height:148px;overflow:visible}
-#load .s{fill:#ffd999;transform-origin:50px 50px;animation:load 2.4s ease-in-out infinite}
-#load.off{opacity:0;pointer-events:none}#load.off .s,#load.still .s{animation:none}
-@keyframes load{0%,100%{transform:scale(.62) rotate(-8deg);opacity:.55}50%{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){#load .s{animation:none}}
+/* the pulse and the bar only move and fade whole boxes, so they keep going while the page is busy unpacking the land */
+#load .d{width:148px;height:148px;border-radius:50%;background:#140d0b;box-shadow:0 0 0 4px #8e2a1a,0 0 0 5.5px #140d0b}
+#load svg{display:block;width:148px;height:148px;fill:#ffd999;stroke:none;will-change:transform,opacity;animation:load 2.2s ease-in-out infinite}
+#load .bar{position:relative;width:148px;height:3px;background:#140d0b66;overflow:hidden}
+#load .bar *{position:absolute;inset:0;background:#ffd999;transform:scaleX(0);transform-origin:0 50%;will-change:transform}
+#load .bar i{animation:creep 24s cubic-bezier(.05,.55,.25,1) forwards}#load .bar b{transition:transform .5s ease-out}
+#load.off{opacity:0;pointer-events:none}#load.off svg,#load.still svg,#load.still .bar i{animation:none}
+@keyframes load{0%,100%{transform:scale(.66) rotate(-8deg);opacity:.6}50%{transform:none;opacity:1}}
+@keyframes creep{0%{transform:scaleX(.03)}100%{transform:scaleX(.9)}}
+@keyframes glow{0%,100%{opacity:.5}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#load svg{animation:glow 2.8s ease-in-out infinite!important}#load .bar i{animation:creep 24s cubic-bezier(.05,.55,.25,1) forwards!important}}
 </style>
 <link rel="stylesheet" href="app.css" id="css" media="print" onload="this.media='all'" onerror="this.media='all'">
 </head>
 <body data-mode="home">
-<div id="load" role="status" aria-label="Firmament, chargement / loading"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#140d0b"/><circle cx="50" cy="50" r="49.4" fill="none" stroke="#140d0b"/><g class="s"><path d="M50 14C51.6 39 61 48.4 86 50 61 51.6 51.6 61 50 86 48.4 61 39 51.6 14 50 39 48.4 48.4 39 50 14Z"/><path d="M50 24C51.2 41.6 58.4 48.8 76 50 58.4 51.2 51.2 58.4 50 76 48.8 58.4 41.6 51.2 24 50 41.6 48.8 48.8 41.6 50 24Z" transform="rotate(45 50 50)"/></g></svg><span aria-hidden="true">Firmament</span></div>
+<div id="load" role="status" aria-label="Firmament, chargement / loading"><div class="d" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 14C51.6 39 61 48.4 86 50 61 51.6 51.6 61 50 86 48.4 61 39 51.6 14 50 39 48.4 48.4 39 50 14Z"/><path d="M50 24C51.2 41.6 58.4 48.8 76 50 58.4 51.2 51.2 58.4 50 76 48.8 58.4 41.6 51.2 24 50 41.6 48.8 48.8 41.6 50 24Z" transform="rotate(45 50 50)"/></svg></div><span aria-hidden="true">Firmament</span><div class="bar" aria-hidden="true"><i></i><b></b></div></div>
 <canvas id="globe" role="application" data-i18n-aria="globe" tabindex="0"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <canvas id="sky" role="img" data-i18n-aria="sky" tabindex="0" hidden></canvas>
 <header id="top">
   <a class="brand" href="../apps/" data-i18n-aria="home">Firmament</a>
+  <button id="seek" data-act="find" data-i18n-aria="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><span data-i18n="find"></span></button>
   <button data-act="about" data-i18n="about"></button>
 </header>
 <main id="sheet" hidden>
@@ -43,7 +50,11 @@ html,body{margin:0;background:#8e2a1a}
   <footer id="acts"></footer>
 </main>
 <nav id="dock">
-  <div id="tiers"></div>
+  <div id="deck">
+    <div id="key" hidden></div>
+    <div id="tiers"></div>
+    <div id="tools"><button data-act="time" data-i18n="time"></button><button data-act="quiz" data-i18n="quiz"></button><button data-act="key" data-i18n="key" aria-expanded="false" aria-controls="key"></button></div>
+  </div>
   <form id="find" role="search" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><input id="q" type="search" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-ph="search" data-i18n-aria="search"><button type="button" class="x" data-act="search-close" data-i18n-aria="close" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>

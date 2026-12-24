@@ -3,6 +3,7 @@
    tradition: adding one is a new file in data/traditions/ and its id in data/index.json. */
 
 /* what a being is about → the realm that gives its star a colour */
+import { checkTime } from './when.js';
 export const REALMS = ['sky', 'storm', 'water', 'earth', 'life', 'mind', 'death'];
 export const DOMAINS = {
   sky: 'sky', sun: 'sky', moon: 'sky', stars: 'sky', light: 'sky', king: 'sky',
@@ -88,6 +89,7 @@ export function check(t) {
   for (const b of t.beings || []) {
     const who = `being ${b.id}`; if (!/^[a-z][a-z0-9-]*$/.test(b.id || '')) say(`${who}: bad id`); if (ids.has(b.id)) say(`${who}: twice`); ids.add(b.id);
     names(b, say, `${who}: `); if (!label(b.n)) say(`${who}: name`); if (!text(b.r)) say(`${who}: role not in both languages`); if (!text(b.x)) say(`${who}: text not in both languages`); if (b.v && !text(b.v)) say(`${who}: variant not in both languages`);
+    if (b.sym) { if (!text(b.sym)) say(`${who}: sign (sym) not in both languages`); else for (const l of [0, 1]) if (b.sym[l].length > 60) say(`${who}: sign (sym) longer than 60 characters`); }
     if (!KINDS.includes(b.k)) say(`${who}: kind "${b.k}"`); if (!b.d?.length || b.d.some(d => !DOMAINS[d])) say(`${who}: domains ${b.d}`); if (![1, 2, 3].includes(b.m)) say(`${who}: size m is 1, 2 or 3`); cite(b.s, who);
   }
   for (const b of t.beings || []) for (const r of b.rel || []) { if (!TIES.includes(String(r[0]).replace('?', ''))) say(`being ${b.id}: tie "${r[0]}"`); if (!ids.has(r[1])) say(`being ${b.id}: tied to unknown "${r[1]}"`); if (r[1] === b.id) say(`being ${b.id}: tied to itself`); if (r.length > 2 && !(text(r[2]) && text(r[3]))) say(`being ${b.id}: the tie with ${r[1]} needs its words for both directions, each in both languages`); }
@@ -98,6 +100,7 @@ export function check(t) {
     if (!(j.stops?.length >= 3)) say(`${who}: at least three stops`);
     (j.stops || []).forEach((s, i) => { const w = `${who}, stop ${i + 1}`; if (!label(s.n) || !text(s.x)) say(`${w}: name or text`); if (!PLACED.includes(s.c)) say(`${w}: c is ${PLACED.join(', ')}`); if (s.at ? !spot(s.at) : s.c !== 'open') say(`${w}: position`); if (s.s) cite(s.s, w); });
   }
+  for (const s of checkTime(t)) say(s.slice(String(t.id).length + 1).replace(/^: /, ''));
   if (t.tier === 1) { if (!(t.journeys || []).length) say('tier 1 needs a journey'); if (!(t.beings || []).some(b => b.rel?.length)) say('tier 1 needs ties between its beings'); }
   for (const k of Object.keys(t.sources || {})) if (!used.has(k)) say(`source ${k} is listed but never cited`);
   return out;
