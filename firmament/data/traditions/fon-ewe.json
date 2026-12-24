@@ -6,6 +6,12 @@
 "at": [6.3590, 2.0850], "place": ["Ouidah, Benin", "Ouidah, Bénin"],
 "spots": [[7.1, 2.05, 60], [6.45, 2.3, 45], [6.8, 1.0, 60], [6.15, 0.75, 45]],
 "when": ["Kingdom of Dahomey from about 1600; practised today", "Royaume du Dahomey depuis environ 1600 ; pratiquée aujourd’hui"],
+"time": { "from": [1201, 1600], "x": ["The Aja settled at Allada from about the 13th century, and the kingdom of Dahomey grew out of it about 1600. How old the vodun are nobody has written down.", "Les Aja s’installèrent à Allada vers le XIIIe siècle, et le royaume du Dahomey en sortit vers 1600. L’âge des vodoun, personne ne l’a noté."], "d": ["Allada", "Kingdom of Dahomey"] },
+"texts": [
+{ "n": ["Spieth on the religion of the Ewe", "Spieth sur la religion des Éwé"], "y": [1911, 1911], "s": "sp", "d": {"t": ["Library record", "Notice de bibliothèque"], "u": "https://colectivo.uloyola.es/Record/T263672"} },
+{ "n": ["Herskovits’s Dahomey", "Dahomey de Herskovits"], "y": [1938, 1938], "s": "hz", "d": "Melville J. Herskovits" },
+{ "n": ["First great Vodun festival, Ouidah", "Premier grand festival vodoun, Ouidah"], "y": [1993, 1993], "s": "bj", "d": "West African Vodún" }
+],
 "call": ["vodun (Fon), trɔ̃ (Ewe)", "a power that can be addressed, fed and danced with", "une puissance à qui l’on parle, que l’on nourrit et avec qui l’on danse"],
 "intro": ["The word film-makers made into a scare is, on this coast, the ordinary name for the divine. A pair, Mawu and Lisa, moon and sun, shared the world among their children, and the youngest got no share, only every language.", "Le mot dont le cinéma a fait un épouvantail est, sur cette côte, le nom ordinaire du divin. Un couple, Mawu et Lisa, lune et soleil, partagea le monde entre ses enfants, et le plus jeune n’eut aucune part, seulement toutes les langues."],
 "evidence": ["The family of gods told here was described to American and French researchers in the 1930s by priests of Abomey, a royal capital that had put the gods of conquered towns in order. In a village the picture is looser. Beninese, Togolese and Ghanaian scholars have revised it.", "La famille de dieux racontée ici fut décrite à des chercheurs américains et français dans les années 1930 par des prêtres d’Abomey, capitale royale qui avait mis en ordre les dieux des villes conquises. Au village, le tableau est plus souple. Des savants béninois, togolais et ghanéens l’ont révisé."],

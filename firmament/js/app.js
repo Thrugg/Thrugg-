@@ -20,7 +20,7 @@ export function refresh() {
 export function setMode(m, sky = false) { A.mode = m; document.body.dataset.mode = m; document.body.classList.toggle('night', sky); $('meta[name=theme-color]').content = sky ? '#140d0b' : '#8e2a1a'; }
 export function sheet(html, acts = '', o = {}) {
   const el = $('#sheet'), body = $('#body'), was = el.hidden; body.innerHTML = html; $('#acts').innerHTML = acts;
-  if (!o.keep) { el.classList.toggle('full', !!o.full); body.scrollTop = o.top || 0; } if (was || !o.keep) { el.hidden = true; void el.offsetWidth; el.hidden = false; } strips(el); free();
+  el.classList.toggle('step', !!o.step); body.removeAttribute('aria-live'); if (!o.keep) { el.classList.toggle('full', !!o.full); body.scrollTop = o.top || 0; } if (was || !o.keep) { el.hidden = true; void el.offsetWidth; el.hidden = false; } strips(el); free();
 }
 export function closeSheet() { $('#sheet').hidden = true; $('#body').innerHTML = ''; $('#acts').innerHTML = ''; free(); }
 export const isWide = () => matchMedia('(min-width: 860px), (orientation: landscape) and (max-height: 520px)').matches;
@@ -29,7 +29,7 @@ export function freeRect() {
   const s = $('#sheet'), wide = isWide(), top = 54 + ($('#top').offsetTop || 0);
   return openRect(innerWidth, innerHeight, top, { wide, side: s.hidden ? 0 : s.offsetLeft + s.offsetWidth, below: s.hidden || A.mode === 'search' ? ($('#dock').offsetHeight || 0) + 14 : s.offsetHeight });
 }
-export function free() { if (!isWide() && (A.mode === 'search' || $('#sheet').classList.contains('full'))) return; const r = freeRect(); A.stage?.setFree(r); A.sky?.setFree(r); }
+export function free() { if (!isWide() && (A.mode === 'search' || $('#sheet').classList.contains('full'))) return; const r = freeRect(); document.documentElement.style.setProperty('--dock', `${$('#dock').offsetHeight || 0}px`); A.stage?.setFree(r); A.sky?.setFree(r); }
 
 let tt; export function toast(s) { const el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2800); }
 export function notice(msg, action, fn) { const el = $('#notice'); el.innerHTML = ''; const s = document.createElement('span'); s.textContent = msg; el.append(s); if (action) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = action; b.onclick = fn; el.append(b); } el.hidden = false; if (!action) setTimeout(() => { el.hidden = true; }, 7000); }
@@ -49,8 +49,8 @@ export function landed() {
   if (what === 'replace') { last = here(); write('replace', to); } last = here(); lastI = i; return true;
 }
 /* rows of chips: faded where more is hidden, and the chosen one in view */
-export function strips(root = document) { for (const s of $$('.strip', root)) { const on = $('[aria-current]', s), mark = () => { s.classList.toggle('more-l', s.scrollLeft > 4); s.classList.toggle('more-r', s.scrollLeft + s.clientWidth < s.scrollWidth - 4); }; if (on) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; mark(); s.onscroll = mark; } }
-export const ICON = { x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>' };
+export function strips(root = document) { for (const s of $$('.strip, .pan', root)) { const on = $('[aria-current]', s), mark = () => { s.classList.toggle('more-l', s.scrollLeft > 4); s.classList.toggle('more-r', s.scrollLeft + s.clientWidth < s.scrollWidth - 4); }; if (on) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; mark(); s.onscroll = mark; } }
+export const ICON = { x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>', play: '<path d="M8 5.2v13.6L19 12z" fill="currentColor"/>', pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4" stroke-linecap="butt"/>', again: '<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.6 3v4.2h4.2"/>' };
 export const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 export const ib = (act, k, label, extra = '') => `<button class="btn sq" data-act="${act}" aria-label="${esc(label)}" ${extra}>${icon(k)}</button>`;
 export { S };

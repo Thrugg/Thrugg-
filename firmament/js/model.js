@@ -3,6 +3,7 @@
    tradition: adding one is a new file in data/traditions/ and its id in data/index.json. */
 
 /* what a being is about → the realm that gives its star a colour */
+import { checkTime } from './when.js';
 export const REALMS = ['sky', 'storm', 'water', 'earth', 'life', 'mind', 'death'];
 export const DOMAINS = {
   sky: 'sky', sun: 'sky', moon: 'sky', stars: 'sky', light: 'sky', king: 'sky',
@@ -98,6 +99,7 @@ export function check(t) {
     if (!(j.stops?.length >= 3)) say(`${who}: at least three stops`);
     (j.stops || []).forEach((s, i) => { const w = `${who}, stop ${i + 1}`; if (!label(s.n) || !text(s.x)) say(`${w}: name or text`); if (!PLACED.includes(s.c)) say(`${w}: c is ${PLACED.join(', ')}`); if (s.at ? !spot(s.at) : s.c !== 'open') say(`${w}: position`); if (s.s) cite(s.s, w); });
   }
+  for (const s of checkTime(t)) say(s.slice(String(t.id).length + 1).replace(/^: /, ''));
   if (t.tier === 1) { if (!(t.journeys || []).length) say('tier 1 needs a journey'); if (!(t.beings || []).some(b => b.rel?.length)) say('tier 1 needs ties between its beings'); }
   for (const k of Object.keys(t.sources || {})) if (!used.has(k)) say(`source ${k} is listed but never cited`);
   return out;

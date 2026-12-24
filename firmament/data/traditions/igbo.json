@@ -6,6 +6,12 @@
 "at": [6.1500, 7.0280], "place": ["Nri, Anambra State, Nigeria", "Nri, État d’Anambra, Nigeria"],
 "spots": [[6.15, 7.05, 60], [5.5, 7.3, 75], [6.75, 7.4, 45], [6.2, 6.6, 35]],
 "when": ["Bronzes of the 9th century at Igbo-Ukwu; practised today", "Bronzes du IXe siècle à Igbo-Ukwu ; pratiquée aujourd’hui"],
+"time": { "from": [800, 1000], "x": ["Bronze vessels, crowns and staffs were buried at Igbo-Ukwu in the 9th or 10th century. The priest-kings of Nri count from about the same time.", "Des vases, des couronnes et des bâtons de bronze furent enterrés à Igbo-Ukwu au IXe ou au Xe siècle. Les rois-prêtres de Nri comptent à peu près depuis la même époque."], "d": ["Archaeology of Igbo-Ukwu", "Kingdom of Nri"] },
+"texts": [
+{ "n": ["Equiano’s Interesting Narrative", "Le Récit d’Equiano"], "y": [1789, 1789], "s": "eq", "d": "The Interesting Narrative of the Life of Olaudah Equiano" },
+{ "n": ["Thomas’s Report", "Rapport de Thomas"], "y": [1913, 1914], "s": "nt", "d": {"t": ["Title page", "Page de titre"], "u": "https://archive.org/details/anthropologicalr01thomuoft"} },
+{ "n": "Chi in Igbo Cosmology", "y": [1975, 1975], "x": ["Chinua Achebe’s essay.", "L’essai de Chinua Achebe."], "s": "ac", "d": "Morning Yet on Creation Day" }
+],
 "call": ["chi", "the spirit that each person has for themselves, and that makes them who they are", "l’esprit que chacun a pour soi, et qui fait de lui ce qu’il est"],
 "intro": ["“Wherever something stands, something else will stand beside it.” Every person has a spirit double, the Earth is the highest judge, and the first king had to wait for a blacksmith to dry the ground.", "« Là où une chose se tient, une autre se tiendra à côté. » Chaque personne a un double spirituel, la Terre est le plus haut juge, et le premier roi dut attendre qu’un forgeron sèche le sol."],
 "evidence": ["The Igbo had no single king and no single creed: towns differ, and elders disagree on purpose. British officers wrote reports in the 1910s to rule them better. Igbo writers and scholars have answered since the 1950s, and disagree too.", "Les Igbo n’avaient ni roi ni credo uniques : les villes diffèrent, et les anciens se contredisent volontiers. Des officiers britanniques firent des rapports dans les années 1910 pour mieux les gouverner. Écrivains et savants igbo leur répondent depuis les années 1950, et se contredisent aussi."],

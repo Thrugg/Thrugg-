@@ -6,6 +6,12 @@
 "at": [36.1336, -109.4694], "place": ["Canyon de Chelly (Tséyiʼ), Arizona", "Canyon de Chelly (Tséyiʼ), Arizona"],
 "spots": [[36.2, -109.6, 120], [36.2, -108.0, 90], [36.8, -110.8, 80]],
 "when": ["Told for centuries; practised today", "Racontées depuis des siècles ; pratiquées aujourd’hui"],
+"time": { "from": [1000, 1500], "x": ["The Diné say that they came up into this world here, between the four mountains. Archaeologists see Diné homes in Dinétah from about 1500, and a move from the north some 1,000 years ago.", "Les Dinés disent qu’ils sont montés dans ce monde ici même, entre les quatre montagnes. Les archéologues voient des maisons dinées au Dinétah vers 1500, et une venue du nord il y a quelque 1 000 ans."], "d": ["Dinétah", "Navajo"] },
+"texts": [
+{ "n": "Navaho Legends", "y": [1897, 1897], "s": "wm", "d": "Washington Matthews" },
+{ "n": "Navajo History", "y": [1971, 1971], "x": ["Made for Diné schools from the words of Diné elders.", "Fait pour les écoles dinées à partir des paroles d’anciens dinés."], "s": "yz", "d": {"t": ["Library record", "Notice de bibliothèque"], "u": "https://catalog.hathitrust.org/Record/000308472"} },
+{ "n": "Diné Bahaneʼ", "y": [1984, 1984], "s": "zb", "d": {"t": ["Library record", "Notice de bibliothèque"], "u": "https://library.usi.edu/record/146479"} }
+],
 "call": ["hózhó", "balance, beauty, health and harmony, all one word", "équilibre, beauté, santé et harmonie, en un seul mot"],
 "intro": ["The people climbed up through several worlds, each of another colour, and each time had to leave because someone had behaved badly. This one, the glittering world, was put in order by a woman who grows old and young again like the seasons.", "Le peuple a grimpé à travers plusieurs mondes, chacun d’une autre couleur, et dut chaque fois partir parce que quelqu’un s’était mal conduit. Celui-ci, le monde scintillant, fut mis en ordre par une femme qui vieillit et rajeunit comme les saisons."],
 "evidence": ["This page relies on books that Diné schools made from the words of their own elders. The old standard text was published in 1897 by an army doctor posted beside the reservation, Washington Matthews, some thirty years after the same army had driven the people from their land.", "Cette page s’appuie sur des livres que des écoles diné ont faits avec les paroles de leurs anciens. L’ancien texte de référence fut publié en 1897 par un médecin militaire en poste à côté de la réserve, Washington Matthews, une trentaine d’années après que la même armée eut chassé le peuple de sa terre."],

@@ -6,6 +6,12 @@
 "at": [6.6985, -1.6290], "place": ["Kumasi, Ghana", "Kumasi, Ghana"],
 "spots": [[6.7, -1.6, 110], [5.6, -1.1, 80], [7.6, -2.0, 70], [6.9, -3.7, 80]],
 "when": ["Told for centuries; practised today", "Racontées depuis des siècles ; pratiquées aujourd’hui"],
+"time": { "from": [1001, 1701], "x": ["Bono, one of the first Akan states, formed between the 11th and 13th centuries. The Asante nation, with its Golden Stool, dates from about 1701.", "Bono, l’un des premiers États akan, se forma entre le XIe et le XIIIe siècle. La nation asante, avec son Siège d’or, date d’environ 1701."], "d": ["Bonoman", "Ashanti Empire"] },
+"texts": [
+{ "n": ["The History of Ashanti Kings", "L’Histoire des rois asante"], "y": [1907, 1907], "x": ["Written by the exiled King Prempeh I in the Seychelles.", "Écrite aux Seychelles par le roi Prempeh Ier en exil."], "s": "pr", "d": {"t": ["History in Africa", "History in Africa"], "u": "https://www.cambridge.org/core/journals/history-in-africa/article/asantehene-agyeman-prempe-i-asante-history-and-the-historian/3203D5FDBDC2D4E26BF42386380DCCFB"} },
+{ "n": ["Akan-Ashanti Folk-Tales", "Contes akan-ashanti"], "y": [1930, 1930], "s": "rt", "d": {"t": ["Title page", "Page de titre"], "u": "https://archive.org/details/akanashantifolkt0000ratt"} },
+{ "n": ["The Akan Doctrine of God", "La Doctrine akan de Dieu"], "y": [1944, 1944], "s": "dq", "d": "Akan people" }
+],
 "call": ["abosom", "gods of rivers, rocks and towns, called the children of the sky god", "dieux des rivières, des rochers et des villes, dits enfants du dieu du ciel"],
 "intro": ["No one shows a child the sky, says the proverb: everybody knows Nyame is there. The stories belonged to him until a spider bought them. Since then every tale told in the evening is a spider’s tale.", "Nul ne montre le ciel à un enfant, dit le proverbe : chacun sait que Nyame est là. Les histoires lui appartenaient, jusqu’à ce qu’une araignée les achète. Depuis, tout conte du soir est un conte de l’araignée."],
 "evidence": ["The fullest records were made by R. S. Rattray, an officer of the British colonial government that had burned Kumasi and exiled its king. His tales were written down in Twi by Asante tellers, whom he names. Ghanaian scholars have since gone over the ground again.", "Les recueils les plus riches sont de R. S. Rattray, agent du gouvernement colonial britannique qui avait incendié Kumasi et exilé son roi. Ses contes furent notés en twi par des conteurs asante, qu’il nomme. Des savants ghanéens ont depuis repris le travail."],

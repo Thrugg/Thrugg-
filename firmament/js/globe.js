@@ -2,6 +2,8 @@
    the black sea by crossing each pixel's ray with the sphere; land, coasts, rivers, paths and stars are drawn over it. Light
    falls where this atlas has something to tell: a small picture (glow) for everything, up to 16 lamps for what is chosen. */
 
+import { angle, smooth } from './math.js';
+
 const COMMON = `#version 300 es
 precision highp float; precision highp int;
 uniform vec3 uEye, uRight, uUp, uFwd; uniform vec4 uLens;   /* f, cx, cy, height — in device pixels */
@@ -60,21 +62,28 @@ void main(){
 }`;
 
 const LINE_V = COMMON + CLIP + `
-layout(location=0) in vec2 q; layout(location=2) in vec3 a; layout(location=3) in vec3 b;
-uniform float uLift, uW; uniform vec4 uC; out vec2 vP; flat out vec2 vB; out float vF; flat out vec4 vC;
+layout(location=0) in vec2 q; layout(location=2) in vec3 a; layout(location=3) in vec3 b; layout(location=4) in vec2 u;   /* u: how far along the path, in radians */
+uniform float uLift, uW; uniform vec4 uC; out vec2 vP; flat out vec2 vB; out float vF, vU; flat out vec4 vC;
 vec2 scr(vec3 e,float z){ return vec2(uLens.y+uLens.x*dot(e,uRight)/z, uLens.z-uLens.x*dot(e,uUp)/z); }
 void main(){
   float k=1.+uLift; vec3 wa=a*k, wb=b*k, ea=wa-uEye, eb=wb-uEye; float za=dot(ea,uFwd), zb=dot(eb,uFwd), va=dot(wa,uEye)-1., vb=dot(wb,uEye)-1.;
-  if(za<1e-5||zb<1e-5||max(va,vb)<0.){ gl_Position=vec4(3.,3.,3.,1.); return; }
-  vec2 sa=scr(ea,za), sb=scr(eb,zb), d=sb-sa; float L=length(d); d=L>1e-3?d/L:vec2(1.,0.); float r=uW*.5+.8;
-  vec2 p=mix(sa-d*r,sb+d*r,q.x)+vec2(-d.y,d.x)*q.y*r; vP=p-sa; vB=sb-sa; vC=uC; float R=dot(uEye,uEye)-1.; vF=smoothstep(0.,.10*R,mix(va,vb,q.x));
-  float z=mix(za,zb,q.x); gl_Position=vec4((p.x/uSize.x*2.-1.)*z,(1.-p.y/uSize.y*2.)*z,((z*(uZ.y+uZ.x)-2.*uZ.y*uZ.x)/(uZ.y-uZ.x))-.0004*z,z);
+  if(max(za,zb)<uZ.x||max(va,vb)<0.){ gl_Position=vec4(3.,3.,3.,1.); return; }
+  /* a piece that passes beside the camera is cut there: its end would be thrown far across the screen */
+  float t0=za<uZ.x?(uZ.x-za)/(zb-za):0., t1=zb<uZ.x?(uZ.x-za)/(zb-za):1.; vec3 e0=mix(ea,eb,t0), e1=mix(ea,eb,t1); float z0=mix(za,zb,t0), z1=mix(za,zb,t1), h0=mix(va,vb,t0), h1=mix(va,vb,t1); vec2 w=mix(u.xx,u.yy,vec2(t0,t1));
+  vec2 sa=scr(e0,z0), sb=scr(e1,z1), d=sb-sa; float L=length(d); d=L>1e-3?d/L:vec2(1.,0.); float r=uW*.5+.8, x=r/max(L,1e-3)*(w.y-w.x); vU=mix(w.x-x,w.y+x,q.x);
+  vec2 p=mix(sa-d*r,sb+d*r,q.x)+vec2(-d.y,d.x)*q.y*r; vP=p-sa; vB=sb-sa; vC=uC; float R=dot(uEye,uEye)-1.; vF=smoothstep(0.,.10*R,mix(h0,h1,q.x));
+  float z=mix(z0,z1,q.x); gl_Position=vec4((p.x/uSize.x*2.-1.)*z,(1.-p.y/uSize.y*2.)*z,((z*(uZ.y+uZ.x)-2.*uZ.y*uZ.x)/(uZ.y-uZ.x))-.0004*z,z);
 }`;
 const LINE_F = `#version 300 es
-precision highp float; in vec2 vP; flat in vec2 vB; in float vF; flat in vec4 vC; uniform float uW, uGlowing; out vec4 o;
+precision highp float; in vec2 vP; flat in vec2 vB; in float vF, vU; flat in vec4 vC; uniform float uW, uGlowing; uniform vec2 uDash; out vec4 o;
+/* dashes as long on the screen at every height. uDash.x is the step between two of them on the ground, always a power of two;
+   uDash.y goes from 0 to 1 on the way to the next one, while every other dash shrinks away and the rest grow to twice the length */
+float dash(float x,float w){ float P=uDash.x, f=uDash.y, a=P*(1.+f)*.25, b=P*(1.-f)*.25; float p=abs(mod(x-a+P,2.*P)-P), q=abs(mod(x-P-b+P,2.*P)-P); return clamp(max(a-p,b-q-w*f)/w+.5,0.,1.); }
 void main(){
+  float du=max(fwidth(vU),1e-7);
   float L=dot(vB,vB), t=L>0.?clamp(dot(vP,vB)/L,0.,1.):0., d=length(vP-vB*t), r=uW*.5, a;
   if(uGlowing>.5){ float x=clamp(1.-d/r,0.,1.); a=x*x*(.35+.65*x); } else a=clamp(r+.5-d,0.,1.);
+  if(uDash.x>0.){ float s=L>0.?dot(vP,vB)/L:0.; if(s<0.||s>=1.) discard; a*=dash(vU,du); }
   a*=vC.a*vF; if(a<.003) discard; o=vec4(vC.rgb*a,a);
 }`;
 /* stars: a.w = radius in px; c = colour; s = shape (0 eight points, 1 four points, 2 diamond, 3 disc, 4 ring), t = 1 when chosen */
@@ -94,6 +103,10 @@ void main(){
   if(vS.y>.5){ float x=clamp(1.-length(q)/(vR*1.5+1.5),0.,1.); vec3 halo=vC.rgb; float ha=x*x*.55; float a=max(out_,ha*(1.-out_)); o=vec4(mix(halo,c,out_)*a*vC.a,a*vC.a); return; }
   o=vec4(c*out_*vC.a,out_*vC.a);
 }`;
+
+/* the step between two dashes that shows as about `want` radians: [the power of two below it, how far on the way to the next].
+   Even dashes most of the time, and a short passage where they pair up */
+export const dashOf = want => { const l = Math.log2(want), k = Math.floor(l); return [2 ** k, smooth(.7, 1, l - k)]; };
 
 export class Globe {
   constructor(canvas) {
@@ -171,13 +184,13 @@ export class Globe {
     for (let f = 0; f < m.ids.length; f++) { if (!this.seen(m.caps, 4 * f, m.caps[4 * f + 3])) { go(); continue; } const a = m.tri[2 * f]; if (!n) s = a; n += m.tri[2 * f + 1]; } go();
   }
   segs(buffer, start, n) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 24, start * 24); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 24, start * 24 + 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
-  lineSet(c, w, o = {}) { const gl = this.gl, u = this.use(this.P.line); gl.uniform4fv(u.uC, c); gl.uniform1f(u.uW, w * this.dpr); gl.uniform1f(u.uLift, o.lift || 0); gl.uniform1f(u.uGlowing, o.glow ? 1 : 0); if (o.glow) gl.blendEquation(gl.MAX); gl.bindVertexArray(this.segVao); }
+  lineSet(c, w, o = {}) { const gl = this.gl, u = this.use(this.P.line); gl.uniform2fv(u.uDash, o.dash ? dashOf(o.dash * this.v.d / this.v.f) : [0, 0]); gl.uniform4fv(u.uC, c); gl.uniform1f(u.uW, w * this.dpr); gl.uniform1f(u.uLift, o.lift || 0); gl.uniform1f(u.uGlowing, o.glow ? 1 : 0); if (o.glow) gl.blendEquation(gl.MAX); gl.bindVertexArray(this.segVao); }
   chunks(b, list, c, w) { this.lineSet(c, w); for (const k of list) if (this.seen(k.c, 0, k.r)) this.segs(b, k.s, k.n); }
   coast(key, c, w) { const x = this.meshes[key]; if (x) this.chunks(x.line, x.m.chunks, c, w); }
   river(key, c, w) { const x = this.lines[key]; if (x) this.chunks(x.b, x.l.chunks, c, w); }
   /* a named path over the sphere: points are unit vectors, null lifts the pen */
-  setPath(name, points) { const gl = this.gl, f = []; for (let i = 0; i + 1 < points.length; i++) if (points[i] && points[i + 1]) f.push(...points[i], ...points[i + 1]); const p = (this.paths = this.paths || {})[name] = this.paths[name] || { b: gl.createBuffer() }; gl.bindBuffer(gl.ARRAY_BUFFER, p.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(f), gl.DYNAMIC_DRAW); p.n = f.length / 6; }
-  path(name, c, w, o) { const p = this.paths?.[name]; if (!p?.n) return; this.lineSet(c, w, o); this.segs(p.b, 0, p.n); this.gl.blendEquation(this.gl.FUNC_ADD); }
+  setPath(name, points) { const gl = this.gl, f = [], u = []; let far = 0; for (let i = 0; i + 1 < points.length; i++) if (points[i] && points[i + 1]) { const w = angle(points[i], points[i + 1]); f.push(...points[i], ...points[i + 1]); u.push(far, far += w); } const p = (this.paths = this.paths || {})[name] = this.paths[name] || { b: gl.createBuffer(), u: gl.createBuffer() }; for (const [b, d] of [[p.b, f], [p.u, u]]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW); } p.n = f.length / 6; }
+  path(name, c, w, o) { const p = this.paths?.[name]; if (!p?.n) return; const gl = this.gl; this.lineSet(c, w, o); if (o?.dash) { gl.bindBuffer(gl.ARRAY_BUFFER, p.u); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(4, 1); } this.segs(p.b, 0, p.n); if (o?.dash) gl.disableVertexAttribArray(4); gl.blendEquation(gl.FUNC_ADD); }
   points(name) { const gl = this.gl, D = this.dotSets[name]; if (!D?.n) return; const u = this.use(this.P.dot); gl.uniform1f(u.uDpr, this.dpr); gl.bindVertexArray(this.dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, D.b); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 40, 16); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 40, 32); gl.drawArrays(gl.POINTS, 0, D.n); }
   resize(w, h, dpr) { this.dpr = dpr; const W = Math.round(w * dpr), H = Math.round(h * dpr); if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; return true; } return false; }
 }

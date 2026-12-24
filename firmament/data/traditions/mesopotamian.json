@@ -6,6 +6,13 @@
 "at": [32.1269, 45.2308], "place": ["Nippur, Iraq", "Nippur, Irak"],
 "spots": [[32.0, 45.3, 210], [33.6, 43.8, 170], [36.2, 43.0, 190], [35.2, 40.4, 130]],
 "when": ["About 3200 BCE to the 1st century CE", "D’environ 3200 av. J.-C. au Ier siècle apr. J.-C."],
+"time": { "from": [-3500, -3100], "to": [75, 500], "x": ["Inanna had her temple in Uruk before 3100 BCE, when writing began there. The last tablets that can be dated are of about 75 to 80 CE, and the old worship faded between the 1st and 5th centuries.", "Inanna avait son temple à Uruk avant 3100 av. J.-C., quand l’écriture y naquit. Les dernières tablettes que l’on puisse dater sont d’environ 75 à 80 apr. J.-C., et l’ancien culte s’éteignit entre le Ier et le Ve siècle."], "d": ["Inanna", "Cuneiform", "Ancient Mesopotamian religion"] },
+"texts": [
+{ "n": ["Epic of Gilgamesh", "Épopée de Gilgamesh"], "y": [-2100, -1000], "x": ["Five Sumerian poems, some perhaps from about 2100 BCE; one long poem by the 18th century BCE; the standard version between 1300 and 1000.", "Cinq poèmes sumériens, certains peut-être d’environ 2100 av. J.-C. ; un seul long poème au XVIIIe siècle av. J.-C. ; la version classique entre 1300 et 1000."], "s": "gi", "d": "Epic of Gilgamesh" },
+{ "n": "Atra-ḫasīs", "y": [-1800, -1626], "s": "ah", "d": "Atra-Hasis" },
+{ "n": ["Inana’s descent", "La Descente d’Inana"], "y": [-1750, -1600], "s": "id", "d": "Descent of Inanna into the Underworld" },
+{ "n": "Enūma eliš", "y": [-1250, -850], "x": ["Most often placed late in the 2nd millennium BCE. The oldest tablet found is of the 9th century.", "On le place le plus souvent à la fin du IIe millénaire av. J.-C. La plus ancienne tablette retrouvée est du IXe siècle."], "s": "ee", "d": "Enūma Eliš" }
+],
 "call": ["dingir / ilū", "gods, in Sumerian and in Akkadian", "les dieux, en sumérien et en akkadien"],
 "groups": { "first": ["First waters and ancestors", "Premières eaux et ancêtres"], "spirit": ["Servants, sages and demons", "Serviteurs, sages et démons"] },
 "intro": ["The oldest stories ever written down. Each city belongs to a god who lives in its temple; the gods meet in council, quarrel and decide the fates. People were made to do their work, and wise people know how to talk to them.", "Les plus anciens récits jamais écrits. Chaque ville appartient à un dieu qui habite son temple ; les dieux se réunissent en conseil, se disputent et fixent les destins. Les humains ont été créés pour travailler à leur place, et les sages savent leur parler."],

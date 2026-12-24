@@ -6,6 +6,12 @@
 "at": [44.4758, -103.4269], "place": ["Matȟó Pahá (Bear Butte), South Dakota", "Matȟó Pahá (Bear Butte), Dakota du Sud"],
 "spots": [[44.0, -103.7, 90], [43.4, -101.9, 110], [45.2, -101.2, 110]],
 "when": ["Told for generations; practised today", "Racontées depuis des générations ; pratiquées aujourd’hui"],
+"time": { "from": [900, 1600], "x": ["By some Lakota winter counts the White Buffalo Calf Woman came about the 10th century. In other people’s records the Lakota appear about 1600, by the upper Mississippi.", "Selon certains comptes d’hivers lakotas, la Femme Bisonne Blanche vint vers le Xe siècle. Dans les archives des autres, les Lakotas apparaissent vers 1600, sur le haut Mississippi."], "d": ["White Buffalo Calf Woman", "Lakota people"] },
+"texts": [
+{ "n": ["Walker’s talks with Lakota elders", "Entretiens de Walker avec des anciens"], "y": [1896, 1914], "s": "wk", "d": {"t": ["Review in Great Plains Quarterly", "Compte rendu, Great Plains Quarterly"], "u": "https://digitalcommons.unl.edu/greatplainsquarterly/1761"} },
+{ "n": "Dakota Texts", "y": [1932, 1932], "s": "dl", "d": "Ella Cara Deloria" },
+{ "n": ["The Sacred Pipe", "Les Rites secrets des Indiens sioux"], "y": [1947, 1953], "x": ["Black Elk spoke in 1947; the book came out in 1953.", "Black Elk parla en 1947 ; le livre parut en 1953."], "s": "be", "d": "Black Elk" }
+],
 "call": ["mitákuye oyásʼiŋ", "all are my relatives: people, animals, stones, stars", "tous sont mes parents : humains, animaux, pierres, étoiles"],
 "intro": ["Everything that moves is alive, and everything alive is a relative. A woman in white brought the pipe and walked away as a buffalo. The Black Hills are the heart of it all, and the stars above them make the same map.", "Tout ce qui bouge vit, et tout ce qui vit est un parent. Une femme en blanc apporta la pipe et s’éloigna en bison. Les Black Hills sont le cœur de tout cela, et les étoiles au-dessus dessinent la même carte."],
 "evidence": ["From 1896 to 1914, while their ceremonies were banned by the United States, George Sword, Finger, Thomas Tyon and others explained their world to the agency doctor James Walker, fearing it would be lost. Lakota writers and teachers have published since the 1920s.", "De 1896 à 1914, alors que les États-Unis interdisaient leurs cérémonies, George Sword, Finger, Thomas Tyon et d’autres expliquèrent leur monde au médecin de l’agence James Walker, craignant qu’il se perde. Des auteurs et enseignants lakotas publient depuis les années 1920."],

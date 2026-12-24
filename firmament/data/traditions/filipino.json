@@ -6,6 +6,14 @@
 "at": [14.1350, 121.1940], "place": ["Mount Makiling, Laguna, Philippines", "Mont Makiling, Laguna, Philippines"],
 "spots": [[16.8, 121.1, 110], [14.6, 121.0, 110], [11.1, 122.6, 90], [10.4, 124.0, 100], [7.9, 124.3, 100]],
 "when": ["First described in 1521; epics chanted today", "Décrites dès 1521 ; épopées chantées aujourd’hui"],
+"time": { "from": [600, 1521], "x": ["The hudhud chants of the Ifugao may be older than the 7th century. The first written report is of 1521, by Pigafetta, who sailed with Magellan.", "Les chants hudhud des Ifugao pourraient être antérieurs au VIIe siècle. Le premier témoignage écrit est de 1521, par Pigafetta, qui naviguait avec Magellan."], "d": ["Hudhud ni Aliguyon", "Antonio Pigafetta"] },
+"texts": [
+{ "n": ["Loarca’s Account", "Relation de Loarca"], "y": [1582, 1582], "s": "lo", "d": {"t": ["The Philippine Islands, volume 5", "The Philippine Islands, tome 5"], "u": "https://www.gutenberg.org/ebooks/16501"} },
+{ "n": ["Customs of the Tagalogs", "Coutumes des Tagalogs"], "y": [1589, 1589], "s": "pl", "d": "Philippine mythology" },
+{ "n": "Boxer Codex", "y": [1590, 1590], "s": "bx", "d": "Boxer Codex" },
+{ "n": ["Hinilawod, recorded", "Hinilawod, enregistré"], "y": [1955, 1957], "x": ["Taken down from the singer Ulang Udig, and others, in the hills of Panay.", "Recueilli auprès du chanteur Ulang Udig, et d’autres, dans les collines de Panay."], "s": "jo", "d": "Hinilawod" },
+{ "n": ["Darangen, printed", "Darangen, imprimé"], "y": [1986, 1988], "x": ["In eight volumes, in Maranao and English.", "En huit volumes, en maranao et en anglais."], "s": "dr", "d": "Darangen" }
+],
 "intro": ["More than a hundred languages, and no single pantheon. Bamboo splits and the first people step out. A god measures lives on a tree. A prince’s soul is fetched back from the sky by his friends.", "Plus de cent langues, et aucun panthéon unique. Un bambou se fend, et les premiers humains en sortent. Un dieu mesure les vies sur un arbre. Des amis vont reprendre au ciel l’âme d’un prince."],
 "evidence": ["For the lowlands almost all we have is what Spanish friars and officials wrote while they were burning the images. In the mountains and in the south people were never fully conquered, and their epics are still chanted.", "Pour les basses terres, nous n’avons presque que les écrits de moines et de fonctionnaires espagnols, qui brûlaient en même temps les images. Dans les montagnes et dans le Sud, les gens ne furent jamais entièrement conquis, et leurs épopées se chantent encore."],
 "gap": ["Ilocano, Bicolano, T’boli, Manobo, Bagobo and many more are missing. Popular lists of a tidy “Filipino pantheon” with sun and moon goddesses date from the 20th century and are left out.", "Manquent les Ilocanos, Bicolanos, T’bolis, Manobos, Bagobos et bien d’autres. Les listes populaires d’un « panthéon philippin » bien rangé, avec déesses du soleil et de la lune, datent du XXe siècle et sont écartées."],

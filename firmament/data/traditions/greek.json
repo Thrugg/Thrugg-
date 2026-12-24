@@ -6,6 +6,16 @@
 "at": [38.4824, 22.5010], "place": ["Delphi, Greece", "Delphes, Grèce"],
 "spots": [[38.3, 23.2, 330], [37.6, 27.2, 160], [37.5, 14.8, 150], [35.2, 24.9, 130]],
 "when": ["About 750 BCE to the end of the 4th century CE", "D’environ 750 av. J.-C. à la fin du IVe siècle apr. J.-C."],
+"time": { "from": [-1450, -1200], "to": [393, 529], "x": ["Zeus and Poseidon already belong to the Mycenaean Greeks, whose oldest tablets date from about 1450 BCE. The last Olympic Games were held in 393 CE; at Monte Cassino a temple of Apollo was in use until 529.", "Zeus et Poséidon sont déjà ceux des Grecs mycéniens, dont les plus anciennes tablettes datent d’environ 1450 av. J.-C. Les derniers Jeux olympiques eurent lieu en 393 apr. J.-C. ; au mont Cassin, un temple d’Apollon servit jusqu’en 529."], "d": ["Linear B", "Mycenaean religion", "Ancient Greek religion"] },
+"texts": [
+{ "n": ["Iliad", "Iliade"], "y": [-800, -600], "x": ["Most scholars say late 8th century BCE, some the 7th.", "La plupart des spécialistes disent la fin du VIIIe siècle av. J.-C., certains le VIIe."], "s": "il", "d": "Iliad" },
+{ "n": ["Odyssey", "Odyssée"], "y": [-800, -600], "x": ["Composed around the 8th or 7th century BCE.", "Composée vers le VIIIe ou le VIIe siècle av. J.-C."], "s": "od", "d": "Odyssey" },
+{ "n": ["Theogony", "Théogonie"], "y": [-730, -700], "s": "th", "d": "Theogony" },
+{ "n": ["Homeric Hymns", "Hymnes homériques"], "y": [-700, -500], "x": ["Most are of these two centuries. The Hymn to Ares may be a thousand years younger.", "La plupart sont de ces deux siècles. L’Hymne à Arès pourrait avoir mille ans de moins."], "s": "hh", "d": "Homeric Hymns" },
+{ "n": ["Argonautica", "Argonautiques"], "y": [-300, -200], "s": "ar", "d": "Argonautica" },
+{ "n": ["Metamorphoses", "Métamorphoses"], "y": [8, 8], "s": "ov", "d": "Metamorphoses" },
+{ "n": ["Library of Apollodorus", "Bibliothèque d’Apollodore"], "y": [1, 200], "s": "ap", "d": "Bibliotheca (Apollodorus)" }
+],
 "call": ["theoi", "the gods", "les dieux"],
 "groups": { "elder": ["Titans", "Titans"], "first": ["First beings", "Premiers êtres"] },
 "intro": ["Every city had its own temples, festivals and versions of the stories; no single book held them all. Homer and Hesiod gave the Greeks a shared family of gods, and poets, painters and priests kept arguing with it for a thousand years.", "Chaque cité avait ses temples, ses fêtes et ses versions des récits ; aucun livre ne les contenait tous. Homère et Hésiode ont donné aux Grecs une famille de dieux commune, que poètes, peintres et prêtres ont discutée pendant mille ans."],

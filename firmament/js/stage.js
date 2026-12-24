@@ -3,7 +3,7 @@
 import { Globe } from './globe.js';
 import { Camera } from './camera.js';
 import { Labels } from './labels.js';
-import { frame, project, unproject, homeD } from './view.js';
+import { frame, centre, project, unproject, homeD, round } from './view.js';
 import { RAD, vec, lonlat, angle, clamp, slerp, smooth, dot, norm } from './math.js';
 import { build, lines } from './mesh.js';
 
@@ -26,12 +26,12 @@ export class Stage {
   }
 
   /* ---------- loading ---------- */
-  async load(url) {
+  async load(url, step = () => { }) {
     /* fetched here, so that the page's preload is used; unpacked and cut in the worker, or here if there is none */
-    const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); const text = await r.text(); let out;
+    const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); const text = await r.text(); let out; step(.62);
     try { out = await new Promise((ok, no) => { const w = new Worker(new URL('worker.js', import.meta.url), { type: 'module' }), end = f => v => { w.terminate(); f(v); }; w.onmessage = e => e.data.error ? end(no)(new Error(e.data.error)) : end(ok)(e.data.out); w.onerror = () => end(no)(new Error('worker')); w.postMessage(text); }); }
     catch (e) { const t = JSON.parse(text); out = { land: build(t, 'land'), rivers: lines(t, 'rivers') }; }
-    this.land = out; this.upload(); this.dirty = true;
+    this.land = out; step(.88); this.upload(); this.dirty = true;
   }
   upload() { this.g.setMesh('land', this.land.land); this.g.setLines('rivers', this.land.rivers); }
   async image(url) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); this.relief = b; this.g.setImage('relief', b); this.dirty = true; }
@@ -39,12 +39,12 @@ export class Stage {
   /* ---------- what there is: { key, tier, at: [lat, lon], n: [en, fr], spots: [[lat, lon, km]…] } ---------- */
   setPlaces(list) { this.places = list.map(p => ({ ...p, v: placeVec(p.at) })); this.glow(); this.restar(); this.dirty = true; }
   setShow(tiers) { this.show = new Set(tiers); this.glow(); this.restar(); this.dirty = true; }
-  /* the light over everything covered, as a small map of the world */
+  /* the light over everything covered, as a small map of the world; on the timeline, over what is alive in that year */
   glow() {
-    const W = 720, H = 360, px = new Uint8Array(W * H);
-    for (const p of this.places) if (this.show.has(p.tier)) for (const [la, lo, r] of p.spots || [[...p.at, 210]]) {
-      const c = vec(lo, la), R = r / KM, up = R * 1.35 / RAD, k = p.tier === 3 ? .55 : 1, y0 = Math.max(0, Math.floor((90 - la - up) * 2)), y1 = Math.min(H - 1, Math.ceil((90 - la + up) * 2));
-      for (let y = y0; y <= y1; y++) { const lat = 90 - (y + .5) / 2, w = Math.min(180, up / Math.max(.02, Math.cos(lat * RAD))), x0 = Math.floor((lo - w + 180) * 2), x1 = Math.ceil((lo + w + 180) * 2); for (let x = x0; x <= x1 && x < x0 + W; x++) { const X = (x % W + W) % W, a = Math.hypot(...vec((X + .5) / 2 - 180, lat).map((q, i) => q - c[i])) / R, f = 255 * k * falloff(a); if (f > px[y * W + X]) px[y * W + X] = f; } }
+    const age = this.lit?.light, Z = age ? 1 : 2, W = 360 * Z, H = 180 * Z, px = new Uint8Array(W * H); this.dirty = true;
+    for (const p of this.places) if (age ? age.get(p.key) : this.show.has(p.tier)) for (const [la, lo, r] of p.spots || [[...p.at, 210]]) {
+      const c = vec(lo, la), R = r / KM, up = R * 1.35 / RAD, k = age ? age.get(p.key) : p.tier === 3 ? .55 : 1, y0 = Math.max(0, Math.floor((90 - la - up) * Z)), y1 = Math.min(H - 1, Math.ceil((90 - la + up) * Z));
+      for (let y = y0; y <= y1; y++) { const lat = 90 - (y + .5) / Z, w = Math.min(180, up / Math.max(.02, Math.cos(lat * RAD))), x0 = Math.floor((lo - w + 180) * Z), x1 = Math.ceil((lo + w + 180) * Z); for (let x = x0; x <= x1 && x < x0 + W; x++) { const X = (x % W + W) % W, a = Math.hypot(...vec((X + .5) / Z - 180, lat).map((q, i) => q - c[i])) / R, f = 255 * k * falloff(a); if (f > px[y * W + X]) px[y * W + X] = f; } }
     }
     this.g.setGlow(W, H, px);
   }
@@ -73,17 +73,26 @@ export class Stage {
     return this.cam.fly(g, { fast: o.settle });
   }
   frame(points, at, o) { return frame(points, at, this.W, this.H, this.area(), { min: .1, ...o }); }
+  /* look towards a place on the whole globe, unless it is already well in sight */
+  face([lon, lat], o = {}) { const c = this.cam.c, v = this.cam.view(); this.toward = null; if (!o.always && round(v, vec(lon, lat)) < .5) return; this.dirty = true; this.cam.fly({ lon, lat: clamp(lat, -32, 38), d: c.d, ox: this.cam.off.x, oy: this.cam.off.y }, { jump: this.reduced || this.asleep }); }
+  /* turn there slowly while something plays, until a finger takes the globe; null: stop */
+  follow(to) { if (to && !this.toward) this.touchedSince = false; this.toward = to && !this.reduced && !this.touchedSince ? to : null; }
+  drift(dt) { if (!this.toward) return false; if (this.touchedSince || this.cam.flight) { if (this.touchedSince) this.toward = null; return false; } const c = this.cam.c, k = 1 - Math.exp(-dt / 1100), top = .032 * dt, dl = ((this.toward[0] - c.lon + 540) % 360 + 360) % 360 - 180, db = clamp(this.toward[1], -32, 38) - c.lat; if (Math.abs(dl) + Math.abs(db) < .05) return false; c.lon += clamp(dl * k, -top, top); c.lat += clamp(db * k, -top, top); return true; }
   home(o = {}) {
     this.sel = null; this.goal = null; this.trip = null; this.lightUp([]); this.restar(); this.touched = performance.now() - 2500; this.cam.off = this.homeOff(); const c = this.cam.c, H = homeD(this.W, this.H);
-    if (o.stay && c.d > H * .5) return Promise.resolve(); const g = { lon: c.lon, lat: clamp(c.lat, -32, 38), d: H, ox: this.cam.off.x, oy: this.cam.off.y }; this.dirty = true; return this.cam.fly(g, { jump: this.reduced || this.asleep });
+    if (o.stay && c.d > H * .5 && !o.at) return Promise.resolve(); const g = { lon: o.at ? o.at[0] : c.lon, lat: clamp(o.at ? o.at[1] : c.lat, -32, 38), d: H, ox: this.cam.off.x, oy: this.cam.off.y }; this.dirty = true; return this.cam.fly(g, { jump: this.reduced || this.asleep });
   }
   /* a tradition or a creature: light its region and fly there. kin: other keys that stay bright */
   select(key, kin = []) {
     const P = this.places.filter(p => p.key === key); if (!P.length) return; this.trip = null; this.sel = { key, kin: new Set(kin) }; this.pop = 0; const spots = P.flatMap(p => p.spots || [[...p.at, 260]]); this.lightUp(spots); this.restar();
-    /* far-flung places (a diaspora) are framed around the first one, with as many of the others as the globe can show */
-    const c = P[0].v, near = spots.filter(s => angle(vec(s[1], s[0]), c) < 1.15), pts = [c, ...near.flatMap(s => around(s, s[2]))]; let m = [0, 0, 0]; for (const p of pts) m = m.map((x, i) => x + p[i]); const at = lonlat(norm(m));
-    return this.go(() => this.frame(pts, at, { pad: .1, min: .3 }));
+    /* one star: always in the middle, with the lands around it; what lies across an ocean (a diaspora) is lit but not framed */
+    const c = P[0].v, near = spots.filter(s => angle(vec(s[1], s[0]), c) < (P.length > 1 ? .8 : .62)), pts = [c, ...near.flatMap(s => around(s, s[2]))], one = [P[0].at[1], P[0].at[0]]; if (P.length < 2) return this.go(() => centre(pts, one, this.W, this.H, this.area(), { pad: .06, min: .42 }));
+    let m = [0, 0, 0]; for (const p of pts) m = m.map((x, i) => x + p[i]); const at = lonlat(norm(m)); return this.go(() => this.frame(pts, at, { pad: .1, min: .3 }));
   }
+
+  /* one year of the timeline. light: key → 0 to 1; sub: key → [en, fr], the texts of that time; at: the chosen star. Only the stars
+     change here, so it can follow a finger; glow() lights the land afterwards. null: back to the whole atlas */
+  era(light, sub, at) { const was = this.lit; if (!light) this.toward = null; this.lit = light && { light, sub, at }; this.touched = performance.now(); this.restar(); if (!light && was || light && !was) this.glow(); }
 
   /* several traditions at once (a theme): their stars stay bright, their hearts are lit, the globe stays where it is */
   mark(keys) { this.trip = null; this.goal = null; this.sel = { key: null, kin: new Set(keys) }; this.lightUp(this.places.filter(p => this.sel.kin.has(p.key) && p.tier < 3).map(p => p.spots[0])); this.restar(); const c = this.cam.c, H = homeD(this.W, this.H); this.cam.off = this.homeOff(); if (c.d < H * .8) this.cam.fly({ lon: c.lon, lat: clamp(c.lat, -32, 38), d: H, ox: this.cam.off.x, oy: this.cam.off.y }, { jump: this.reduced }); this.dirty = true; }
@@ -97,16 +106,17 @@ export class Stage {
   route() {
     /* behind you a drawn line, ahead of you a dashed one; a stop nobody can place leaves a gap */
     const { stops, i } = this.trip, done = [], next = []; let last = null;
-    stops.forEach((s, k) => { if (!s.at) { last = null; return; } const v = placeVec(s.at); if (last) { const n = Math.max(6, Math.ceil(angle(last, v) / .012)); for (let j = 0; j < n; j++) if (k <= i) done.push(slerp(last, v, j / n), slerp(last, v, (j + 1) / n), null); else if (j % 2 === 0) next.push(slerp(last, v, j / n), slerp(last, v, (j + 1) / n), null); } last = v; });
-    this.g.setPath('done', done); this.g.setPath('next', next);
+    stops.forEach((s, k) => { if (!s.at) { last = null; return; } const v = placeVec(s.at); if (last) { const n = Math.max(6, Math.ceil(angle(last, v) / .012)); for (let j = 0; j <= n; j++) (k <= i ? done : next).push(slerp(last, v, j / n)); (k <= i ? done : next).push(null); } last = v; });
+    this.trip.line = [...done, ...next]; this.g.setPath('done', done); this.g.setPath('next', next);
   }
 
   /* ---------- the stars ---------- */
   /* which stars fit at this height: the chosen one, then tier 1, 2, 3; one that would sit on another waits for a closer look */
   restar() {
     if (this.trip) { const { stops, i } = this.trip; this.stars = stops.map((s, k) => s.at && { key: 'stop:' + k, v: placeVec(s.at), n: s.n, k, r: k === i ? 13 : 5.6, tier: 0, hot: k === i, shape: k === i ? 0 : s.c === 'sure' ? 3 : 4, c: k === i ? TURQ : k < i ? GOLD : BONE, a: k <= i ? 1 : .8 }).filter(Boolean); this.push(); return; }
-    const v = this.cam.view(), px = v.f / v.d, near = 1 + .28 * (1 - smooth(.25, 2.4, this.cam.c.d)), kept = [], out = []; this.starAt = this.cam.c.d;
-    const L = this.places.filter(p => this.show.has(p.tier) || p.key === this.sel?.key).sort((a, b) => (b.key === this.sel?.key) - (a.key === this.sel?.key) || a.tier - b.tier);
+    const E = this.lit, v = this.cam.view(), px = v.f / v.d, near = 1 + .28 * (1 - smooth(.25, 2.4, this.cam.c.d)), kept = [], out = []; this.starAt = this.cam.c.d;
+    const L = E ? this.places.filter(p => E.light.has(p.key)).sort((a, b) => (b.key === E.at) - (a.key === E.at) || E.light.get(b.key) - E.light.get(a.key) || a.tier - b.tier) : this.places.filter(p => this.show.has(p.tier) || p.key === this.sel?.key).sort((a, b) => (b.key === this.sel?.key) - (a.key === this.sel?.key) || a.tier - b.tier);
+    if (E) { for (const p of L) { const f = E.light.get(p.key), hot = p.key === E.at, r = SIZE[p.tier] * near * (.62 + .38 * f) * (hot ? 1.2 : 1); if (!f && kept.some(q => Math.acos(clamp(dot(q.v, p.v), -1, 1)) < (r + q.r) * .6 / px)) continue; kept.push({ v: p.v, r }); const c = hot ? TURQ : p.tier === 1 ? GOLD : BONE; out.push({ ...p, r, shape: SHAPE[p.tier], hot, c: f ? c : [.62, .42, .33, 1], a: f ? .4 + .6 * f : .5, f, sub: E.sub.get(p.key) }); } this.stars = out; this.push(); return; }
     for (const p of L) {
       const hot = p.key === this.sel?.key, kin = this.sel?.kin.has(p.key), r = SIZE[p.tier] * near * (hot ? 1 + .25 * this.pop : 1), min = q => (r + q.r) * (p.tier === 3 && q.tier === 3 ? 1.15 : .74) / px;
       if (!hot && kept.some(q => Math.acos(clamp(dot(q.v, p.v), -1, 1)) < min(q))) continue; const low = this.sel && !hot && !kin; kept.push({ v: p.v, r, tier: p.tier });
@@ -114,20 +124,23 @@ export class Stage {
     }
     this.stars = out; this.push();
   }
-  push() { this.g.setDots('stars', [...this.stars].reverse().map(s => ({ v: s.v, r: s.r, c: [s.c[0], s.c[1], s.c[2], s.a], s: s.shape, hot: s.hot }))); this.namedAt = 0; this.dirty = true; }
+  push() { this.ink(); this.namedAt = 0; this.dirty = true; }
+  ink() { this.g.setDots('stars', [...this.stars].reverse().map(s => ({ v: s.v, r: s.r, c: [s.c[0], s.c[1], s.c[2], s.a * (s.under ? .16 : 1)], s: s.shape, hot: s.hot }))); }
+  /* a small star that lies under the name of a tradition steps back, so that the name can be read */
+  veil(v) { const B = this.labels.boxes(v); let changed = false; for (const s of this.stars) { if (s.tier !== 3 || s.hot) continue; const p = project(v, s.v), r = s.r * .5, u = p[2] && B.some(b => b.tier < 3 && b.key !== s.key && p[0] + r > b.box[0] && p[0] - r < b.box[2] && p[1] + r > b.box[1] && p[1] - r < b.box[3]); if (!!s.under !== !!u) { s.under = u; changed = true; } } if (changed) { this.ink(); this.dirty = true; } }
 
   /* ---------- drawing ---------- */
   draw() {
     const g = this.g, c = this.cam.c, v = this.cam.view(), near = 1 - smooth(.12, 1.1, c.d); this.v = v;
     g.begin(v, { dim: this.dim, lamps: this.lamps.filter(l => l.a > .004).map(l => ({ v: l.v, r: l.r, a: l.a })) }); g.sky(1 - .4 * near); g.land('land');
     g.river('rivers', [.05, .032, .028, .30 + .45 * near], .7 + .7 * near); g.coast('land', [.05, .032, .028, .85], 1);
-    if (this.trip) { g.path('next', [.957, .906, .824, .72], 1.5, { lift: .001 }); g.path('done', [1, .72, .36, .55], 12, { glow: true, lift: .001 }); g.path('done', GOLD, 2.4, { lift: .001 }); }
+    if (this.trip) { g.path('next', [.957, .906, .824, .8], 1.8, { lift: .001, dash: 12 }); g.path('done', [1, .72, .36, .55], 12, { glow: true, lift: .001 }); g.path('done', GOLD, 2.4, { lift: .001 }); }
     g.points('stars');
   }
   loop(now) {
     requestAnimationFrame(this.loop); if (document.hidden || this.lost || this.asleep) { this.prev = 0; return; } const dt = this.prev ? now - this.prev : 16; this.prev = now;
     if (!this.reduced) this.cam.spin.on = !this.sel && !this.trip && !this.quiet && now - this.touched > 7000;
-    const s = Math.min(dt, 60) / 1000; let busy = this.cam.update(dt);
+    const s = Math.min(dt, 60) / 1000; let busy = this.cam.update(dt); if (this.drift(dt)) busy = true;
     if (this.pop < 1) { this.pop = Math.min(1, this.pop + s / .5); if (!this.trip) this.restar(); busy = true; }
     for (const l of this.lamps) if (l.a !== l.to) { l.a += (l.to - l.a) * (1 - Math.exp(-dt / 260)); if (Math.abs(l.to - l.a) < .004) l.a = l.to; busy = true; } if (this.lamps.some(l => !l.to && !l.a)) this.lamps = this.lamps.filter(l => l.to || l.a);
     const d = this.sel || this.trip ? 1 : 0; if (this.dim !== d) { this.dim += (d - this.dim) * (1 - Math.exp(-dt / 220)); if (Math.abs(d - this.dim) < .004) this.dim = d; busy = true; }
@@ -142,13 +155,16 @@ export class Stage {
 
   nameThings(now = performance.now()) {
     this.namedAt = now; const v = this.v || this.cam.view(), a = this.area(), items = [], F = 'Firmament Serif, Georgia, serif';
-    if (this.trip) { const i = this.trip.i, L = [...this.stars].sort((x, y) => Math.abs(x.k - i) - Math.abs(y.k - i)); for (const s of L) items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: s.hot ? 'hot' : '', size: s.hot ? 18 : 14, font: F, weight: s.hot ? 800 : 400, r: s.r * (s.hot ? 1.15 : 1), must: s.hot }); this.labels.choose(items, v, 9, a, this.dots(v)); return; }
-    const seen = new Set(); for (const s of this.stars) { if (seen.has(s.key)) continue; seen.add(s.key); items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: `t${s.tier}` + (s.hot ? ' hot' : s.low ? ' low' : ''), size: s.hot ? 19 : [0, 16, 14.5, 13][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, must: s.hot || s.tier === 1 }); }
-    this.labels.choose(items, v, this.W < 700 ? (this.sel ? 9 : 16) : 40, a, this.dots(v));
+    if (this.trip) { const i = this.trip.i, L = [...this.stars].sort((x, y) => Math.abs(x.k - i) - Math.abs(y.k - i)); for (const s of L) items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: s.hot ? 'hot' : '', size: s.hot ? 18 : 14, font: F, weight: s.hot ? 800 : 400, r: s.r * (s.hot ? 1.15 : 1), must: s.hot }); this.labels.choose(items, v, 20, a, [...this.dots(v), ...this.trace(v)]); return; }
+    if (this.lit) { for (const s of [...this.stars].sort((x, y) => !!y.hot - !!x.hot || !!y.sub - !!x.sub || x.tier - y.tier)) if (s.f || s.hot) items.push({ key: s.key, text: s.n[this.lang], sub: s.sub?.[this.lang], v: s.v, cls: (s.hot ? 'hot' : `t${s.tier}`) + (s.sub ? ' said' : ''), size: s.hot ? 18 : [0, 16, 14.5][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, tier: s.tier, must: s.hot }); this.labels.choose(items, v, 18, a, this.dots(v)); return; }
+    const seen = new Set(); for (const s of this.stars) { if (seen.has(s.key)) continue; seen.add(s.key); items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: `t${s.tier}` + (s.hot ? ' hot' : s.low ? ' low' : ''), size: s.hot ? 19 : [0, 16, 14.5, 13][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, tier: s.tier, must: s.hot || s.tier === 1 }); }
+    this.labels.choose(items, v, this.W < 700 ? (this.sel ? 9 : 16) : 40, a, this.dots(v)); this.veil(v);
   }
 
   /* every star as a disc on the screen, for the names to keep off */
-  dots(v) { return this.stars.map(s => ({ key: s.key, p: project(v, s.v), r: s.r * (s.tier === 3 ? .95 : .72) })).filter(d => d.p[2]); }
+  dots(v) { return this.stars.map(s => ({ key: s.key, tier: s.tier, p: project(v, s.v), r: s.r * (s.tier === 3 ? .95 : .72) })).filter(d => d.p[2]); }
+  /* the drawn route as a string of small points: the names of the stops take the side where it does not run, when there is one */
+  trace(v) { const k = Math.max(1, Math.round(9 / (.012 * v.f / v.d))), o = []; (this.trip.line || []).forEach((p, i) => { if (p && i % k === 0) { const q = project(v, p); if (q[2]) o.push({ p: q, r: 2, soft: true }); } }); return o; }
 
   /* ---------- the finger ---------- */
   /* the star under it, or the tradition whose land it touched */
@@ -156,7 +172,7 @@ export class Stage {
     const v = this.cam.view(); let hit = null, best = 1e9;
     for (const s of this.stars) { const p = project(v, s.v); if (!p[2]) continue; const d = Math.hypot(p[0] - x, p[1] - y) - s.r * .5, lim = (s.tier === 3 ? 17 : 22) * reach; if (d < lim && d < best) { best = d; hit = s; } }
     if (hit) return { key: hit.key }; const q = unproject(v, x, y); if (!q) return null; if (this.trip) return {}; let near = null, k = 1;
-    for (const p of this.places) if (p.tier < 3 && this.show.has(p.tier)) for (const [la, lo, r] of p.spots) { const a = angle(vec(lo, la), q) * KM / r; if (a < k) { k = a; near = p; } }
+    for (const p of this.places) if (p.tier < 3 && (this.lit || this.show.has(p.tier))) for (const [la, lo, r] of p.spots) { const a = angle(vec(lo, la), q) * KM / r; if (a < k) { k = a; near = p; } }
     return near ? { key: near.key } : {};
   }
   input() {

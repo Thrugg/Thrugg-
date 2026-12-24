@@ -6,6 +6,13 @@
 "at": [31.8820, 54.3730], "place": ["Fire temple, Yazd, Iran", "Temple du feu, Yazd, Iran"],
 "spots": [[32.2, 53.5, 430], [35.8, 51.0, 240], [36.2, 59.0, 220], [34.6, 63.5, 200], [38.5, 69.5, 170], [20.4, 72.9, 90]],
 "when": ["Hymns from about 1000 BCE; epic of about 1010 CE; practised today", "Hymnes d’environ 1000 av. J.-C. ; épopée d’environ 1010 ; pratiquée aujourd’hui"],
+"time": { "from": [-1500, -550], "x": ["Zoroaster lived about 1000 BCE by the most careful guess, give or take some centuries; others say the 6th century BCE, when written history first meets the faith. His hymns are still prayed.", "Zoroastre vécut vers 1000 av. J.-C. selon l’estimation la plus prudente, à quelques siècles près ; d’autres disent le VIe siècle av. J.-C., où l’histoire écrite rencontre cette foi. On prie encore avec ses hymnes."], "d": ["Zoroaster", "Zoroastrianism"] },
+"texts": [
+{ "n": "Avesta", "y": [-1500, -400], "x": ["The Gathas between about 1500 and 900 BCE, the younger parts between 900 and 400. Written down much later.", "Les Gathas entre 1500 et 900 av. J.-C. environ, les parties plus récentes entre 900 et 400. Le tout fut écrit bien plus tard."], "s": "av", "d": "Avesta" },
+{ "n": ["Inscription of Bisotun", "Inscription de Bisotun"], "y": [-522, -486], "s": "in", "d": "Behistun Inscription" },
+{ "n": "Bundahishn", "y": [701, 900], "s": "bd", "d": "Bundahishn" },
+{ "n": "Shahnameh", "y": [977, 1010], "s": "sn", "d": "Shahnameh" }
+],
 "intro": ["Truth and the Lie have been at war since the beginning, and every good thought, word and deed counts. Out of that struggle grew the hero tales of the Shahnameh, with a bird that raises a child and a father who kills his son.", "La vérité et le mensonge se font la guerre depuis le commencement, et chaque bonne pensée, parole ou action compte. De ce combat sont nés les récits héroïques du Livre des rois, avec un oiseau qui élève un enfant et un père qui tue son fils."],
 "evidence": ["Strong: the Avesta was handed down by heart for a thousand years, then written; priests added summaries in the 9th century; Ferdowsi spent some thirty years on fifty thousand couplets.", "Solides : l’Avesta fut transmis par cœur pendant un millénaire, puis écrit ; des prêtres y ajoutèrent des résumés au IXe siècle ; Ferdowsi passa une trentaine d’années sur cinquante mille distiques."],
 "gap": ["Kurdish, Yazidi, Mandaean, Baloch and Ossetian traditions are neighbours, not shown here. Manichaean myth is missing too.", "Les traditions kurdes, yézidies, mandéennes, baloutches et ossètes, voisines, ne figurent pas ici. Le mythe manichéen manque aussi."],

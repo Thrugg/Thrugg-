@@ -1,4 +1,6 @@
 /* Firmament — sphere maths. The Earth is the unit sphere; z is north, x points at 0° longitude. Pure functions. */
+/* how long a few lines stay on screen when they turn by themselves, in ms: a calm reading pace, between four and eleven seconds */
+export const readFor = text => Math.max(4000, Math.min(11000, 1800 + String(text).length * 55));
 export const RAD = Math.PI / 180, EARTH_KM = 6371.0088;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const mix = (a, b, t) => a + (b - a) * t;

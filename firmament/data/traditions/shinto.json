@@ -6,6 +6,12 @@
 "at": [34.4550, 136.7253], "place": ["Ise, Japan", "Ise, Japon"],
 "spots": [[34.6, 135.6, 180], [35.4, 133.0, 130], [32.4, 131.0, 160], [35.9, 139.2, 190], [38.8, 140.6, 170]],
 "when": ["Written down in 712 and 720 CE, from older tellings; practised today", "Mis par écrit en 712 et 720 apr. J.-C. d’après des récits plus anciens ; pratiqué aujourd’hui"],
+"time": { "from": [-300, 250], "x": ["The worship of kami is traced back to the Yayoi period, 300 BCE to 250 CE, by its bells, mirrors and weapons. From when on it may be called Shinto is debated.", "On fait remonter le culte des kami à l’époque Yayoi, de 300 av. J.-C. à 250 apr. J.-C., d’après ses cloches, ses miroirs et ses armes. À partir de quand peut-on parler de shinto ? On en débat."], "d": "Shinto" },
+"texts": [
+{ "n": "Kojiki", "y": [711, 712], "s": "kj", "d": "Kojiki" },
+{ "n": "Nihon Shoki", "y": [720, 720], "s": "ns", "d": "Nihon Shoki" },
+{ "n": "Engishiki", "y": [905, 927], "x": ["Ordered in 905, finished in 927.", "Commandé en 905, achevé en 927."], "s": "en", "d": "Engishiki" }
+],
 "call": ["kami (神)", "beings and forces that inspire awe: a deity, a mountain, a waterfall, sometimes a person", "êtres et forces qui inspirent le respect : une divinité, une montagne, une cascade, parfois une personne"],
 "groups": { "first": ["The first kami", "Les premiers kami"], "god": ["Kami", "Kami"], "elder": ["Parents of the land", "Parents du pays"], "hero": ["People and ancestors", "Humains et ancêtres"] },
 "intro": ["The kami are said to be eight million, which means countless. A rock, a fox’s hill, a storm or a great scholar can be one. The oldest books tell how the land was born, how the Sun hid in a cave, and how her line came down to rule.", "On dit les kami huit millions, c’est-à-dire innombrables. Un rocher, la colline d’un renard, une tempête ou un grand savant peuvent en être. Les plus anciens livres disent comment naquit le pays, comment le Soleil se cacha dans une grotte et comment sa lignée descendit régner."],

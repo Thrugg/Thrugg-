@@ -4,34 +4,43 @@ export const fold = s => String(s || '').toLowerCase().replace(/œ/g, 'oe').repl
 const ART = /^(the|la|le|les|l|el) (?=.{3})/;
 /* names written in other scripts are compared as they are */
 const raw = s => String(s || '').toLowerCase().normalize('NFC').trim(), other = s => /[^\u0000-\u024f\u0250-\u036f\u1e00-\u1eff\u2000-\u206f]/.test(s);
-/* edits to turn a into the beginning of b (letters swapped count once); gives up above max */
+/* slips that turn a into b, one whole word into another (two letters swapped count once); gives up above max */
 export function typo(a, b, max) {
-  const n = a.length, m = Math.min(b.length, n + max); let pp = null, p = Array.from({ length: m + 1 }, (_, j) => j);
+  const n = a.length, m = b.length; if (Math.abs(n - m) > max) return max + 1; let pp = null, p = Array.from({ length: m + 1 }, (_, j) => j);
   for (let i = 1; i <= n; i++) {
     const c = [i]; let lo = i;
     for (let j = 1; j <= m; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (pp && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, pp[j - 2] + 1); c[j] = v; if (v < lo) lo = v; }
     if (lo > max) return max + 1; pp = p; p = c;
   }
-  return Math.min(...p);
+  return p[m];
 }
-/* the letters a word holds, as bits: a word that lacks more of the typed letters than slips are allowed is not compared further */
-const bits = s => { let m = 0; for (let i = 0; i < s.length; i++) { const k = s.charCodeAt(i); if (k > 47) m |= 1 << (k > 96 ? k - 97 : 26 + k % 6); } return m; }, count = n => { let c = 0; while (n) { n &= n - 1; c++; } return c; };
-/* entries: { key, names: [[text, weight 0–1]], boost } → an index */
-export const makeIndex = entries => entries.map(e => ({ e, names: e.names.filter(n => n[0]).map(([s, w, soft]) => { const full = fold(s), f = full.replace(ART, ''); return { f, full, raw: other(s) ? raw(s) : '', w: w ?? 1, soft, words: f.split(' '), m: bits(f), ms: f.split(' ').map(bits) }; }) }));
-function score(q, n, m) {
-  const f = n.f; if (!f) return 0; if (f === q || n.full === q) return 100; if (f.startsWith(q) || n.full.startsWith(q)) return 84 - Math.min(10, (f.length - q.length) * .5);
-  if (n.words.some(w => w.startsWith(q))) return 66 - Math.min(8, (f.length - q.length) * .3); if (q.includes(' ')) { const w = q.split(' '); if (w.every(x => n.words.some(y => y.startsWith(x)))) return 62; }
-  if (q.length >= 3 && f.includes(q)) return 48; if (q.length < 4) return 0; const max = q.length >= 8 ? 2 : 1;
-  if (count(m & ~n.m) > max) return 0;
-  let d = typo(q, f, max), whole = Math.abs(f.length - q.length) <= max; if (d > max) for (let i = 0; i < n.words.length; i++) { const w = n.words[i]; if (w.length < 4 || count(m & ~n.ms[i]) > max) continue; const k = typo(q, w, max); if (k < d) { d = k; whole = Math.abs(w.length - q.length) <= max; } }
-  return d <= max ? 44 - 9 * d + (whole ? 8 : 0) : 0;
+const swapped = (a, b) => a.length === b.length && [...a].sort().join('') === [...b].sort().join('');
+/* entries: { key, names: [[text, weight 0–1, soft]], boost } → an index. A soft name (a role, a people, a place) helps to find
+   something by what is said about it; it never counts as the thing's own name and is never guessed at */
+export const makeIndex = entries => entries.map(e => ({ e, names: e.names.filter(n => n[0]).map(([s, w, soft]) => { const full = fold(s), f = full.replace(ART, ''); return { f, full, raw: other(s) ? raw(s) : '', w: w ?? 1, soft, words: f.split(' ') }; }) }));
+
+/* how a name answers what was typed, in classes that never mix: 5 the name itself · 4 it begins so · 3 one of its words begins so ·
+   2 said about it · 1 inside a word. Within a class, the closer in length the better */
+function rank(q, n) {
+  const f = n.f; if (!f) return 0; const close = Math.min(.9, Math.abs(f.length - q.length) * .02);
+  if (n.soft) return (q.length > 3 ? n.words.some(w => w.startsWith(q)) || q.includes(' ') && (' ' + f).includes(' ' + q) : n.words.includes(q)) ? 2.95 - close : 0;
+  if (f === q || n.full === q) return 5.95; if (f.startsWith(q) || n.full.startsWith(q)) return 4.95 - close;
+  if (n.words.some(w => w.startsWith(q)) || q.includes(' ') && q.split(' ').every(x => n.words.some(y => y.startsWith(x)))) return 3.95 - close;
+  return q.length > 4 && f.includes(q) ? 1.95 - close : 0;
 }
+/* a misspelt name: the whole of it or one whole word, the same first letter, one slip (two from eight letters on). Four letters are
+   too few to guess from, unless two of them are only swapped */
+function guess(q, n) {
+  if (n.soft || !n.f || q.length < 4) return 0; const max = q.length >= 8 ? 2 : 1; let best = 9;
+  for (const w of n.words.length > 1 ? [n.f, ...n.words] : n.words) { if (w[0] !== q[0] || w.length < 4) continue; const d = typo(q, w, max); if (d <= max && (q.length > 4 && w.length > 4 || swapped(q, w)) && d < best) best = d + (w === n.f ? 0 : .3); }
+  return best > 8 ? 0 : 5 - best;
+}
+/* → the entries found, the best first. When nothing carries what was typed, the nearest spellings, and the list says so: .near */
 export function search(index, text, limit = 24) {
-  const q = fold(text).replace(ART, ''), m = bits(q), out = [];
-  if (!q || other(text)) { const r = raw(text); if (!r) return []; for (const { e, names } of index) { const hit = names.find(n => n.raw && n.raw.includes(r)); if (hit) out.push({ e, s: hit.raw === r ? 100 : 60, x: hit.raw === r ? 1 : 0 }); } }
-  else for (const { e, names } of index) { let best = 0; for (const n of names) { const s = score(q, n, m) * n.w; if (s > best) best = s; } if (best > 0) out.push({ e, s: best + (e.boost || 0), x: names.some(n => !n.soft && n.f && (n.f === q || n.full === q)) ? 1 : 0 }); }
-  /* a name typed in full comes first; then the best partial matches */
-  return out.sort((a, b) => b.x - a.x || b.s - a.s || (a.e.key < b.e.key ? -1 : 1)).slice(0, limit).map(o => o.e);
+  const q = fold(text).replace(ART, ''), r = raw(text), run = f => index.map(x => { let s = 0; for (const n of x.names) { const k = f(n); if (k) s = Math.max(s, k + n.w * .04); } return { e: x.e, s }; }).filter(o => o.s);
+  const sorted = l => l.sort((a, b) => Math.floor(b.s) - Math.floor(a.s) || (b.s + (b.e.boost || 0) * .1) - (a.s + (a.e.boost || 0) * .1) || (a.e.key < b.e.key ? -1 : 1)).slice(0, limit).map(o => o.e); if (!r) return [];
+  if (other(text)) return sorted(run(n => n.raw === r ? 5 : n.raw && n.raw.includes(r) ? 4 : 0)); if (!q) return [];
+  const found = run(n => rank(q, n)); if (found.length) return sorted(found); return Object.assign(sorted(run(n => guess(q, n))), { near: true });
 }
 /* everything that can be found. themes: { sea: [en, fr] … } */
 export function entries(traditions, creatures, themes = {}) {

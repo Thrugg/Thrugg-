@@ -6,6 +6,12 @@
 "at": [17.2220, -89.6237], "place": ["Tikal, Guatemala", "Tikal, Guatemala"],
 "spots": [[17.2, -89.8, 170], [20.6, -88.9, 160], [15.0, -91.2, 130]],
 "when": ["From before 100 BCE to today", "D’avant 100 av. J.-C. à aujourd’hui"],
+"time": { "from": [-300, -100], "x": ["Maya writing is known from the 3rd century BCE. The Maize God is painted on the walls of San Bartolo about 100 BCE.", "L’écriture maya est connue depuis le IIIe siècle av. J.-C. Le dieu du Maïs est peint sur les murs de San Bartolo vers 100 av. J.-C."], "d": ["Maya script", "San Bartolo (Maya site)"] },
+"texts": [
+{ "n": ["San Bartolo murals", "Peintures de San Bartolo"], "y": [-100, -100], "s": "sb", "d": "San Bartolo (Maya site)" },
+{ "n": ["Dresden Codex", "Codex de Dresde"], "y": [1001, 1345], "x": ["Some say 11th or 12th century, others 1200 to 1345.", "Certains disent XIe ou XIIe siècle, d’autres 1200 à 1345."], "s": "dr", "d": "Dresden Codex" },
+{ "n": "Popol Vuh", "y": [1550, 1558], "x": ["Written in K’iche’ about 1550, most likely between 1554 and 1558. It survives in a copy made about 1701.", "Écrit en quiché vers 1550, le plus probablement entre 1554 et 1558. Il survit dans une copie faite vers 1701."], "s": "pv", "d": "Popol Vuh" }
+],
 "intro": ["People are made of maize. The gods needed four attempts, and twin brothers had to outplay the lords of death at a ball game before the world was fit to live in.", "Les humains sont faits de maïs. Il fallut quatre essais aux dieux, et des frères jumeaux durent battre au jeu de balle les seigneurs de la mort avant que le monde soit habitable."],
 "evidence": ["Ancient vases, murals and four surviving bark books speak in the Maya’s own voice. The great narrative, the Popol Vuh, was written by K’iche’ nobles in the 1550s, under Spanish rule.", "Vases anciens, peintures murales et quatre livres d’écorce conservés parlent de la voix même des Mayas. Le grand récit, le Popol Vuh, fut écrit par des nobles k’iche’ dans les années 1550, sous domination espagnole."],
 "gap": ["The Popol Vuh is one people’s book and is often made to speak for all. Yucatec, Ch’ol, Tzotzil and Mam tellings are barely shown here.", "Le Popol Vuh est le livre d’un seul peuple et on le fait souvent parler pour tous. Les récits yucatèques, ch’ol, tzotzil et mam apparaissent à peine ici."],

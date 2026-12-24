@@ -6,6 +6,11 @@
 "at": [37.6130, 126.4310], "place": ["Chamseongdan altar, Ganghwa Island, South Korea", "Autel de Chamseongdan, île de Ganghwa, Corée du Sud"],
 "spots": [[37.4, 127.7, 160], [35.6, 127.9, 160], [33.38, 126.55, 55], [40.0, 126.6, 190]],
 "when": ["Founding myths written from the 12th century; shaman songs performed today", "Mythes de fondation écrits dès le XIIe siècle ; chants chamaniques joués aujourd’hui"],
+"time": { "from": [414, 414], "x": ["The founding story of Goguryeo, the archer born of the river god’s daughter, is cut into a stone set up in 414. The songs of the shamans were first printed in 1930 and are older by nobody knows how much.", "Le récit de fondation de Goguryeo, l’archer né de la fille du dieu du fleuve, est gravé sur une stèle dressée en 414. Les chants des chamanes furent imprimés pour la première fois en 1930 ; ils sont plus anciens, nul ne sait de combien."], "d": ["Gwanggaeto Stele", "Korean mythology"] },
+"texts": [
+{ "n": ["Lay of King Dongmyeong", "Chant du roi Dongmyeong"], "y": [1193, 1193], "s": "yg", "d": "Korean mythology" },
+{ "n": "Samguk yusa", "y": [1280, 1289], "s": "sy", "d": "Samguk yusa" }
+],
 "intro": ["A bear eats garlic in a dark cave until she becomes a woman, and her son founds Korea. In the songs of the shamans, most of them women, the great heroes are girls whom nobody wanted.", "Une ourse mange de l’ail dans une grotte obscure jusqu’à devenir femme, et son fils fonde la Corée. Dans les chants des chamanes, le plus souvent des femmes, les grands héros sont des filles dont personne ne voulait."],
 "evidence": ["Two streams that rarely meet: royal origins, written down by monks and scholars, and long songs that shamans know by heart, recorded since the 20th century. Every singer’s version is a little different.", "Deux courants qui se croisent peu : les origines royales, écrites par des moines et des lettrés, et de longs chants que les chamanes savent par cœur, enregistrés depuis le XXe siècle. Chaque version diffère un peu."],
 "gap": ["The shaman songs of the north are poorly documented, and only a handful of Jeju’s many village gods are shown.", "Les chants chamaniques du Nord sont mal documentés, et seuls quelques-uns des nombreux dieux de village de Jeju figurent ici."],

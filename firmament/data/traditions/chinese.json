@@ -6,6 +6,14 @@
 "at": [36.2558, 117.1058], "place": ["Mount Tai, Shandong, China", "Mont Tai, Shandong, Chine"],
 "spots": [[34.6, 111.5, 420], [36.6, 116.0, 330], [30.6, 116.5, 400], [30.4, 104.8, 250], [25.8, 117.6, 280], [23.2, 112.8, 230], [23.8, 120.9, 120]],
 "when": ["Fragments from the 4th century BCE on; practised today", "Fragments depuis le IVe siècle av. J.-C. ; pratiquée aujourd’hui"],
+"time": { "from": [-1250, -400], "x": ["Kings of the Shang asked their ancestors and gods for advice on bones and shells from about 1250 BCE. The myths themselves are first written down from about the 4th century BCE.", "Les rois Shang interrogeaient ancêtres et dieux sur des os et des écailles dès 1250 av. J.-C. environ. Les mythes eux-mêmes sont écrits à partir du IVe siècle av. J.-C. environ."], "d": ["Oracle bone", "Classic of Mountains and Seas"] },
+"texts": [
+{ "n": ["Classic of Mountains and Seas", "Livre des monts et des mers"], "y": [-400, -100], "s": "sh", "d": "Classic of Mountains and Seas" },
+{ "n": ["Heavenly Questions", "Questions au Ciel"], "y": [-400, -201], "s": "cc", "d": "Heavenly Questions" },
+{ "n": "Huainanzi", "y": [-139, -139], "s": "hn", "d": "Huainanzi" },
+{ "n": ["Records of the Grand Historian", "Mémoires historiques"], "y": [-110, -91], "s": "sj", "d": "Shiji" },
+{ "n": ["Journey to the West", "La Pérégrination vers l’Ouest"], "y": [1592, 1592], "s": "xy", "d": "Journey to the West" }
+],
 "intro": ["Heaven here is a government with ministers, files and complaints. Before it there was a wilder world: a snake-bodied woman who patched the broken sky, and ten suns that took turns until one day they did not.", "Le Ciel est ici un gouvernement, avec ministres, dossiers et plaintes. Avant lui, un monde plus sauvage : une femme au corps de serpent qui rapiéça le ciel brisé, et dix soleils qui se relayaient, jusqu’au jour où ils ne le firent plus."],
 "evidence": ["Early writers mention myths in passing, a line here and there, and often turn gods into good kings of the past. The full stories people tell today come largely from plays and novels of the Ming period.", "Les premiers auteurs évoquent les mythes en passant, une ligne ici et là, et changent souvent les dieux en bons rois du passé. Les récits complets que l’on raconte aujourd’hui viennent surtout du théâtre et des romans des Ming."],
 "gap": ["China has 55 officially recognised minorities with traditions of their own: Miao, Yi, Zhuang, Dai, Nakhi and many more. None is shown yet, and they should not be read as part of this page.", "La Chine compte 55 minorités officiellement reconnues, avec leurs propres traditions : Miao, Yi, Zhuang, Dai, Naxi et bien d’autres. Aucune ne figure encore ici, et cette page ne parle pas pour elles."],

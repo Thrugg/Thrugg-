@@ -6,6 +6,11 @@
 "at": [7.4828, 4.5561], "place": ["Ilé-Ifẹ̀, Nigeria", "Ilé-Ifẹ̀, Nigeria"],
 "spots": [[7.6, 3.9, 190], [-12.9, -38.5, 170], [23.0, -82.0, 150], [10.6, -61.3, 60]],
 "when": ["Ifẹ̀ was a great city by the 12th century; practised today", "Ifẹ̀ était une grande ville dès le XIIe siècle ; pratiquée aujourd’hui"],
+"time": { "from": [800, 1200], "x": ["Ilé-Ifẹ̀, where the world begins in Yoruba telling, was an important town by about 800 and at its height from the 12th century. What people told and sang there before is not dated.", "Ilé-Ifẹ̀, où le monde commence selon les Yoruba, était une ville importante vers 800 et à son apogée à partir du XIIe siècle. Ce qu’on y racontait et chantait avant n’est pas daté."], "d": "Ife" },
+"texts": [
+{ "n": ["The History of the Yorubas", "L’Histoire des Yoruba"], "y": [1897, 1921], "x": ["Finished in 1897, lost by its publisher, rewritten by the author’s brother and printed in 1921.", "Achevée en 1897, perdue par l’éditeur, réécrite par le frère de l’auteur et imprimée en 1921."], "s": "jo", "d": "Samuel Johnson (Nigerian historian)" },
+{ "n": ["Ifá verses, Abimbola’s edition", "Vers d’Ifá, édition d’Abimbola"], "y": [1976, 1976], "s": "ab", "d": {"t": ["Library record", "Notice de bibliothèque"], "u": "https://ci.nii.ac.jp/ncid/BA86607434"} }
+],
 "call": ["òrìṣà", "a deity with a character, colours, songs and favourite foods", "une divinité avec un caractère, des couleurs, des chants et des plats préférés"],
 "groups": { "hero": ["People who became more than human", "Humains devenus davantage"], "elder": ["Elders among the òrìṣà", "Anciens parmi les òrìṣà"] },
 "intro": ["One source of all being, Olódùmarè, and many òrìṣà who stand between. Some were there at the beginning, some were kings and warriors. Each person kneels before birth to choose a head, and with it a destiny; Ifá helps them remember it.", "Une source de tout ce qui est, Olódùmarè, et de nombreux òrìṣà entre elle et nous. Certains étaient là au commencement, d’autres furent rois ou guerriers. Avant de naître, chacun s’agenouille et choisit une tête, et avec elle un destin ; Ifá l’aide à s’en souvenir."],

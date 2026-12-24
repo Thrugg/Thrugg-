@@ -6,6 +6,16 @@
 "at": [25.3109, 83.0107], "place": ["Varanasi, India", "Varanasi, Inde"],
 "spots": [[26.2, 81.5, 470], [21.8, 75.8, 470], [13.0, 77.8, 400], [27.9, 85.0, 170], [23.2, 89.0, 230], [8.2, 80.4, 130], [-8.4, 115.2, 80]],
 "when": ["Hymns from about 1500 BCE; practised without a break to this day", "Des hymnes dès 1500 av. J.-C. environ ; pratiquée sans interruption jusqu’à nos jours"],
+"time": { "from": [-1500, -1000], "x": ["The hymns of the Rig Veda were most likely composed between 1500 and 1000 BCE. Some of them are recited to this day.", "Les hymnes du Rig-Véda furent sans doute composés entre 1500 et 1000 av. J.-C. On en récite encore aujourd’hui."], "d": "Rigveda" },
+"texts": [
+{ "n": ["Rig Veda", "Rig-Véda"], "y": [-1500, -1000], "x": ["Some scholars widen the span to between 1900 and 1200 BCE.", "Certains spécialistes élargissent la fourchette : entre 1900 et 1200 av. J.-C."], "s": "rv", "d": "Rigveda" },
+{ "n": "Ramayana", "y": [-750, 300], "x": ["The oldest layer is placed between the 8th and 4th centuries BCE; the last additions reach the 3rd century CE.", "La couche la plus ancienne se place entre le VIIIe et le IVe siècle av. J.-C. ; les derniers ajouts vont jusqu’au IIIe siècle apr. J.-C."], "s": "ra", "d": "Ramayana" },
+{ "n": "Mahabharata", "y": [-400, 400], "x": ["Most of it gathered between the 3rd century BCE and the 3rd century CE; close to its final form in the 4th.", "Pour l’essentiel rassemblé entre le IIIe siècle av. J.-C. et le IIIe siècle apr. J.-C. ; proche de sa forme finale au IVe."], "s": "mb", "d": "Mahabharata" },
+{ "n": "Devi Mahatmya", "y": [400, 600], "s": "dm", "d": "Devi Mahatmya" },
+{ "n": "Bhagavata Purana", "y": [500, 1000], "x": ["Many favour the 9th or early 10th century for the text as it stands.", "Beaucoup penchent pour le IXe ou le début du Xe siècle, pour le texte tel qu’il est."], "s": "bp", "d": "Bhagavata Purana" },
+{ "n": "Gita Govinda", "y": [1101, 1200], "s": "gg", "d": "Gita Govinda" },
+{ "n": "Hanuman Chalisa", "y": [1501, 1600], "s": "hc", "d": "Hanuman Chalisa" }
+],
 "call": ["deva / devī", "god, goddess: “the shining one”", "dieu, déesse : « celui, celle qui brille »"],
 "groups": { "first": ["Before the gods: first beings and ancestors", "Avant les dieux : premiers êtres et ancêtres"], "elder": ["Asuras and rakshasas, the gods’ rivals", "Asuras et rakshasas, rivaux des dieux"] },
 "intro": ["Many gods, and for many Hindus one reality behind them all. Shiva, Vishnu and the Goddess each have followers who see in them the highest. The same story is told in a hundred ways, in Sanskrit, Tamil, Bengali or Balinese, on temple walls, in dance and in television series.", "Beaucoup de dieux et, pour beaucoup d’hindous, une seule réalité derrière eux. Shiva, Vishnu et la Déesse ont chacun des fidèles qui voient en eux le plus haut. La même histoire se raconte de cent façons, en sanskrit, tamoul, bengali ou balinais, sur les murs des temples, dans la danse et à la télévision."],
