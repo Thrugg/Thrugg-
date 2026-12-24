@@ -26,7 +26,8 @@ export function quiz(h) {
   if (ready === h) { ready = ''; return start(q); } G = null; setMode('quiz'); earth(); A.stage?.home({ stay: true }); const old = isDay(q.seed) && q.seed !== day() ? new Date(q.seed + 'T12:00').toLocaleDateString(li() ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long' }) : '';
   sheet(`<div class="hd"><span class="tag">${old ? t('dailyOf', old) : isDay(q.seed) ? t('daily') : t('shared')}</span><h1>${t(q.mode + 'Q')}</h1><p class="under">${t(q.mode + 'X')}</p></div><p class="lede">${t('sharedX', ROUNDS)}</p>`, `<button class="btn main" data-act="q-start" data-m="${q.mode}" data-seed="${q.seed}">${t('begin')}</button>${ib('q-quit', 'x', t('close'))}`);
 }
-function start({ mode, seed }) { G = { mode, seed, daily: seed === day() ? seed : null, qs: deal(mode, seed, pools()), i: 0, pts: 0, row: 0, log: [], said: null, at: performance.now() }; show(); }
+/* the same seed asks the same questions only where the whole atlas is there to ask from */
+function start({ mode, seed }) { if (!A.whole) { toast(t(A.booted ? 'notWhole' : 'notYet')); go('#q', false); return; } G = { mode, seed, daily: seed === day() ? seed : null, qs: deal(mode, seed, pools()), i: 0, pts: 0, row: 0, log: [], said: null, at: performance.now() }; show(); }
 /* leaving the screen of a game: the globe gets its stars back */
 export function drop() { A.stage?.blind(false); }
 

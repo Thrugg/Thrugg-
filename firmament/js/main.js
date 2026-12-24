@@ -28,7 +28,7 @@ async function boot() {
   A.updated = ix.updated; const slots = ix.traditions.map(() => null), lost = []; let timer = 0; const show = () => { timer = 0; A.T = slots.filter(Boolean); refresh(); tiers(); };
   const jobs = [...ix.traditions.map((id, i) => json(`data/traditions/${id}.json`).then(x => { slots[i] = prepare(x); timer = timer || setTimeout(show, 60); }, () => lost.push(id))), json('data/creatures.json').then(x => { A.C = prepareCreatures(x); timer = timer || setTimeout(show, 60); }, () => lost.push('creatures')), json('data/gaps.json').then(x => { A.G = x; }, () => { })];
   await Promise.all(jobs); clearTimeout(timer); show(); if (lost.length) notice(t('someFail', lost.join(', ')), t('retry'), () => location.reload());
-  A.booted = true; seedHistory(); route(); document.body.dataset.ready = '1';
+  A.booted = true; A.whole = !lost.length; seedHistory(); route(); document.body.dataset.ready = '1';
 }
 
 /* ---------- the interface's own taps ---------- */
