@@ -3,8 +3,8 @@
 import { Globe } from './globe.js';
 import { Camera } from './camera.js';
 import { Labels } from './labels.js';
-import { frame, liftOf, project, unproject, homeD } from './view.js';
-import { RAD, vec, lonlat, angle, clamp, carry, apply, slerp, smooth, wrap, dot } from './math.js';
+import { frame, liftOf, project, unproject, homeD, kmPerPx } from './view.js';
+import { RAD, vec, lonlat, angle, clamp, carry, apply, slide, slerp, smooth, wrap, dot } from './math.js';
 import { at, inside, kmTo, framePoints } from './geo.js';
 import { sunVec } from './sun.js';
 import { build } from './mesh.js';
@@ -13,9 +13,11 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mixc
 /* the tints of an old school map; neighbours never share one (mapcolor7) */
 const PAL = ['#e9d8a6', '#c9d3a4', '#e7bf97', '#d8c1bb', '#b5cdb8', '#efe2c0', '#c8c0cf'].map(hex);
 const SUBPAL = ['#e9d8a6', '#c9d3a4', '#e7bf97', '#d8c1bb', '#b5cdb8', '#efe2c0', '#c8c0cf', '#dccf9a', '#d3b8a0'].map(hex);
-export const MAGENTA = hex('#ff2f92'), SLATE = [.215, .275, .345];
+export const MAGENTA = hex('#ff2f92'), EDGE = [1, .90, .94, 1], SLATE = [.215, .275, .345];
 const dim = c => { const g = (c[0] + c[1] + c[2]) / 3 * .46; return mixc([g, g, g].map((x, i) => x * .7 + c[i] * .14), SLATE, .55); };
 const bright = c => c.map(x => Math.min(1, x * 1.05 + .03)), CHOSEN = hex('#f7e9c3'), chosen = c => mixc(bright(c), CHOSEN, .72);
+
+const sizeOf = u => u.area ? Math.sqrt(u.area[0]) : u.f[2] * 100;
 
 /* a spring for the things that rise: a touch of overshoot, then rest */
 class Spring { constructor(k = 95, z = .62) { this.k = k; this.z = z; this.x = 0; this.v = 0; this.to = 0; } step(s) { const n = Math.ceil(s / .008); for (let i = 0; i < n; i++) { const h = s / n; this.v += (this.k * (this.to - this.x) - 2 * this.z * Math.sqrt(this.k) * this.v) * h; this.x += this.v * h; } if (Math.abs(this.to - this.x) < .0008 && Math.abs(this.v) < .004) { this.x = this.to; this.v = 0; } } get busy() { return this.x !== this.to || this.v !== 0; } }
@@ -116,7 +118,7 @@ export class Stage {
       const T = this.tint[k], m = this.m[k]; if (!T || !m) continue;
       m.ids.forEach((id, i) => {
         let c, lamp = 0;
-        if (k === 'sub') { c = SUBPAL[(m.tint[i] - 1) % SUBPAL.length]; const p = this.paints.get('u:' + id); if (p) { c = p; lamp = .9; } else if (this.sel?.unit) { if (this.sel.unit === id) { c = chosen(c); lamp = 1; } else { c = mixc(dim(c), c, .30); lamp = .45; } } else { c = this.ask?.units ? mixc(dim(c), c, .12) : bright(c); lamp = this.ask?.units ? .55 : .9; } }
+        if (k === 'sub') { c = SUBPAL[(m.tint[i] - 1) % SUBPAL.length]; const p = this.paints.get('u:' + id); if (p) { c = p; lamp = .9; } else if (this.sel?.unit) { if (this.sel.unit === id) { c = chosen(c); lamp = 1; } else { c = mixc(dim(c), c, .08).map(x => x * .7); lamp = .45; } } else { c = this.ask?.units ? mixc(dim(c), c, .12) : bright(c); lamp = this.ask?.units ? .55 : .9; } }
         else {
           const r = this.row.get(id); c = r ? PAL[(r.m - 1) % 7] : PAL[0]; const p = this.paints.get(id), hot = this.sel?.id === id;
           if (p) { c = p; lamp = .9; } else if (this.over) { c = hot ? chosen(c) : dim(c); lamp = hot ? .8 : 0; } else if (this.sel) { c = hot ? chosen(c) : dim(c); lamp = hot ? .9 : 0; } else if (this.ask) lamp = .42;
@@ -143,6 +145,15 @@ export class Stage {
   }
 
   /* ---------- drawing ---------- */
+  /* what is chosen: light spilling out from its edge, soft and wide, then close and bright. The shape itself is drawn over it */
+  halo(key, f, c, a, lift, ground) { if (ground !== undefined) this.g.land(key, f, { lift: ground, plain: true, flat: [.02, .03, .06, 0], alpha: .72 }); this.g.outline(key, f, [...c, .50 * a], 64, { glow: true, lift }); this.g.outline(key, f, [...c, a], 24, { glow: true, lift }); }
+  /* the quiz speaks the same language: an answer glows in its own colour */
+  answers(k, sub, h) {
+    for (const [id, c] of this.paints) {
+      const u = id.startsWith('u:'), key = u ? 'sub' : k, f = u ? (sub ? this.ix.sub.get(id.slice(2)) : undefined) : this.ix[k].get(id); if (f === undefined || id === this.sel?.id) continue;
+      const lift = u ? h : 0, a = u ? this.subA : 1; this.halo(key, f, c, u ? a * .55 : a, lift); this.g.land(key, f, { lift, alpha: a }); this.g.outline(key, f, [...mixc(c, [1, 1, 1], .72), .95 * a], u ? 1.4 : 2, { lift });
+    }
+  }
   draw() {
     const g = this.g, c = this.cam.c, v = this.cam.view(), close = 1 - smooth(.03, .9, c.d), lift = liftOf(c.d), k = this.lod(); this.v = v;
     g.begin(v, { sun: sunVec(this.clock()), night: this.ask ? .55 : 1 - .5 * close - .42 * (1 - smooth(.02, .16, c.d)), relief: smooth(.02, .22, c.d) * .85 + .15, city: (1 - .45 * close) * (1 - .5 * this.focus) });
@@ -151,20 +162,18 @@ export class Stage {
     g.land(k); g.borders(k, 0, coast, 1, { night: coastN }); g.borders(k, 1, bord, .9, { night: bordN });
     const id = this.sel?.id, f = id === undefined ? undefined : this.ix[k].get(id), sub = this.sub && this.subA > .003 && this.m.sub, h = this.up.x * lift, G = this.up.x;
     if (f !== undefined && !this.over) {
-      const glow = Math.min(1, .35 + .65 * G);
-      if (G > .01) { const a = this.row.get(id).f, sh = carry([a[0], a[1]], [a[0] + h * 9, a[1] - h * 14]); g.land(k, f, { plain: true, flat: [0, 0, 0, 0], alpha: .30 * Math.min(1, G), M: sh }); }
-      g.outline(k, f, [...MAGENTA, .50 * glow], 96, { glow: true }); g.outline(k, f, [...MAGENTA, .95 * glow], 34, { glow: true, lift: h * .15 });
-      if (G > .01) g.walls(k, f, [...MAGENTA.map(x => x * .92 + .05), 1], 0, h);
+      this.halo(k, f, MAGENTA, Math.min(1, .35 + .65 * G) * (this.sel.unit ? .45 : 1), h, 0);
       if (!sub || this.subA < .999) g.land(k, f, { lift: h });
     }
     if (sub) {
       if (this.sub.id !== id) { /* on its way out */ }
       g.land('sub', -1, { lift: h, alpha: this.subA }); g.borders('sub', 1, [.10, .11, .15, .62 * this.subA], c.d < .1 ? 1.3 : 1, { lift: h });
       const u = this.sel?.unit && this.ix.sub.get(this.sel.unit); if (u !== undefined && u !== null && this.sel?.unit) {
-        const h2 = h + this.up2.x * lift, q = Math.min(1, .3 + .7 * this.up2.x); g.outline('sub', u, [...MAGENTA, .45 * q], 80, { glow: true, lift: h }); g.outline('sub', u, [...MAGENTA, .95 * q], 30, { glow: true, lift: h }); if (this.up2.x > .01) g.walls('sub', u, [...MAGENTA.map(x => x * .92 + .05), 1], h, h2); g.land('sub', u, { lift: h2 }); g.outline('sub', u, [1, .97, .92, .95], 1.7, { lift: h2 });
+        const h2 = h + this.up2.x * lift, q = Math.min(1, .3 + .7 * this.up2.x); this.halo('sub', u, MAGENTA, q, h2, h); g.land('sub', u, { lift: h2 }); g.outline('sub', u, EDGE, 2, { lift: h2 });
       }
     }
-    if (f !== undefined && !this.over) g.outline(k, f, [1, .97, .92, this.sel.unit ? .35 : .95], this.sel.unit ? 1 : 1.7, { lift: h });
+    if (f !== undefined && !this.over) g.outline(k, f, this.sel.unit ? [1, .97, .92, .35] : EDGE, this.sel.unit ? 1 : 2, { lift: h });
+    this.answers(k, sub, h);
     if (this.over) {
       if (f !== undefined) g.outline(k, f, [1, .97, .92, .9], 1.5);
       const O = this.over, a = this.overA, H = lift * .55 * a; g.outline('over', 0, [...MAGENTA, .55 * a], 20, { M: O.M, glow: true, lift: H }); g.land('over', 0, { M: O.M, lift: H, plain: true, flat: [...MAGENTA, 1], alpha: .40 * a }); g.outline('over', 0, [1, .62, .80, a], 2, { M: O.M, lift: H });
@@ -184,7 +193,7 @@ export class Stage {
     if (this.fade(dt)) busy = true; if (this.dotAt && Math.abs(Math.log(this.cam.c.d / this.dotAt)) > .06) this.dots();
     if (now - (this.sunAt || 0) > 15000) { this.sunAt = now; busy = true; }
     const lab = this.labels.busy; if (!busy && !this.dirty && !lab) { if (this.wasBusy) { this.wasBusy = false; this.nameThings(); } return; }
-    this.wasBusy = true; this.dirty = false; this.draw();
+    this.wasBusy = true; this.dirty = false; this.draw(); if (this.onFirst) { this.onFirst(); this.onFirst = null; }
     if (now - (this.namedAt || 0) > (this.cam.flight ? 240 : 170)) this.nameThings(now); else this.labels.place(this.v);
     this.pace(dt, busy);
   }
@@ -194,10 +203,10 @@ export class Stage {
   nameThings(now = performance.now()) {
     this.namedAt = now; const v = this.v || this.cam.view(), a = this.area(), items = [], px = v.f / v.d * RAD, h = this.up.x * liftOf(this.cam.c.d), L = this.lang, sun = sunVec(this.clock()); if (this.ask && !this.ask.marks) { this.labels.choose([], v, 0, a); return; }
     const serif = 'Marcellus, serif', sans = 'Archivo, sans-serif', sel = this.sel, sub = this.sub && this.subA > .5 && this.sub.id === sel?.id;
-    for (const m of this.marks) items.push({ key: 'm:' + m.text, text: m.text, v: m.v, lift: h + (sel?.unit ? this.up2.x * liftOf(this.cam.c.d) : 0), cls: 'cap', size: 13, font: sans, dy: 17 });
+    for (const m of this.marks) items.push({ key: 'm:' + m.text, text: m.text, v: m.v, lift: h + (sel?.unit ? this.up2.x * liftOf(this.cam.c.d) : 0), cls: 'cap', size: 13, font: sans, weight: 650, dy: 17 });
     if (this.ask) { this.labels.choose(items, v, 4, a); return; }
-    if (sub) for (const u of this.sub.list) { const r = Math.max(u.lr || 0, u.f[2]) * px, hot = sel.unit === u.c; if (r < 7 || hot) continue; const name = u.n[L] || u.n.en, wide = !this.sub.codes && this.labels.width(name, `12px ${sans}`) < r * 1.75; items.push({ key: 'u:' + u.c, text: wide ? name : u.c, v: vec(...(u.l || u.f)), lift: h, cls: wide ? 'un' : 'un code', size: wide ? 12 : clamp(r * .62, 10, 15), font: sans, room: r * 2.1 }); }
-    if (!this.over) for (const r of this.byArea || (this.byArea = [...this.rows].filter(r => r.k !== 'x').sort((x, y) => y.f[2] - x.f[2]))) { const R = r.f[2] * px; if (R < 9) break; if (sel?.id === r.id) continue; items.push({ key: 'c:' + r.id, text: r.s?.[L] || r.n[L], v: vec(...r.l), cls: (sel ? 'co low' : 'co') + (!sel && r.solid && dot(vec(...r.l), sun) > .12 ? ' day' : ''), size: clamp(9.5 + R * .035, 11, 17), font: serif, room: R * 1.9 }); }
+    if (sub) for (const u of this.sub.big || (this.sub.big = [...this.sub.list].sort((x, y) => sizeOf(y) - sizeOf(x)))) { const r = Math.max(u.lr || 0, u.f[2]) * px, hot = sel.unit === u.c; if (r < 7 || hot) continue; const name = u.n[L] || u.n.en, wide = !this.sub.codes && this.labels.width(name, `600 12px ${sans}`) < r * 1.75; items.push({ key: 'u:' + u.c, text: wide ? name : u.c, v: vec(...(u.l || u.f)), lift: h, cls: (wide ? 'un' : 'un code') + (sel.unit ? ' low' : ''), size: wide ? 12 : clamp(r * .62, 10, 15), font: sans, weight: wide ? 600 : 650, room: r * 2.1 }); }
+    if (!this.over) for (const r of this.byArea || (this.byArea = [...this.rows].filter(r => r.k !== 'x').sort((x, y) => y.land - x.land))) { const R = r.f[2] * px; if (R < 9) continue; if (sel?.id === r.id) continue; items.push({ key: 'c:' + r.id, text: r.s?.[L] || r.n[L], v: vec(...r.l), cls: (sel ? 'co low' : 'co') + (!sel && r.solid && dot(vec(...r.l), sun) > .12 ? ' day' : ''), size: clamp(9.5 + R * .035, 11, 17), font: serif, room: R * 1.9 }); }
     this.labels.choose(items, v, this.W < 700 ? (sub ? 60 : 18) : (sub ? 110 : 34), a);
   }
 
@@ -230,19 +239,20 @@ export class Stage {
     /* between the islands of an archipelago */
     let hit = null; for (const r of this.rows) if (!r.solid && r.k !== 'x' && r.f[2] * v.f / v.d * RAD < 220 && angle(here, vec(r.f[0], r.f[1])) < r.f[2] * RAD && (!hit || r.f[2] < hit.f[2])) hit = r; return hit ? { id: hit.id } : null;
   }
-  onOver(x, y) { if (!this.over) return false; const p = unproject(this.cam.view(), x, y); if (!p) return false; const M = this.over.M, q = [dot([M[0], M[1], M[2]], p), dot([M[3], M[4], M[5]], p), dot([M[6], M[7], M[8]], p)], l = lonlat(q); return inside(this.m.over, 0, l[0], l[1]); }
+  /* the point of the outline's own shape under a finger, or null; a small outline may be caught just beside its edge */
+  onOver(x, y, reach = 1) { if (!this.over) return null; const v = this.cam.view(), p = unproject(v, x, y); if (!p) return null; const M = this.over.M, q = [dot([M[0], M[1], M[2]], p), dot([M[3], M[4], M[5]], p), dot([M[6], M[7], M[8]], p)], l = lonlat(q); return inside(this.m.over, 0, l[0], l[1]) || kmTo(this.m.over, 0, l[0], l[1]) < 20 * reach * kmPerPx(v) ? q : null; }
   input() {
-    const el = this.canvas, P = new Map(); let pinch = null, moved = 0, t0 = 0, last = 0, over = null, multi = false; const XY = e => [e.clientX - (this.box?.left || 0), e.clientY - (this.box?.top || 0)];
+    const el = this.canvas, P = new Map(); let pinch = null, moved = 0, t0 = 0, last = 0, over = null, grip = null, multi = false; const XY = e => [e.clientX - (this.box?.left || 0), e.clientY - (this.box?.top || 0)];
     const touch = () => { this.touched = performance.now(); this.dirty = true; };
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button) return; el.setPointerCapture?.(e.pointerId); const [x, y] = XY(e); P.set(e.pointerId, { x, y, t: e.timeStamp, sx: x, sy: y }); touch(); this.onTouch?.();
-      if (P.size === 1) { moved = 0; multi = false; t0 = last = e.timeStamp; over = this.onOver(x, y) ? this.over : null; this.flying = !!this.cam.flight; if (!over) this.cam.grab(); } else if (P.size === 2) { multi = true; if (over) { over = null; this.cam.grab(); } const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+      if (P.size === 1) { moved = 0; multi = false; t0 = last = e.timeStamp; grip = this.onOver(x, y, e.pointerType === 'mouse' ? .4 : 1); over = grip ? this.over : null; this.flying = !!this.cam.flight; this.cam.grab(); } else if (P.size === 2) { multi = true; over = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
     });
     el.addEventListener('pointermove', e => {
       const p = P.get(e.pointerId); if (!p) return; const [x, y] = XY(e), dx = x - p.x, dy = y - p.y; touch();
       if (P.size === 1) {
         moved = Math.max(moved, Math.hypot(x - p.sx, y - p.sy)); const slop = e.pointerType === 'mouse' ? 4 : 9; if (moved < slop && !p.go) return; if (!p.go) { p.go = true; p.x = x; p.y = y; last = e.timeStamp; if (!over) this.touchedSince = true; return; }
-        if (over) { const q = unproject(this.cam.view(), x, y), o = unproject(this.cam.view(), p.x, p.y); if (q && o) { const a = lonlat(q), b = lonlat(o); over.at = [wrap(over.at[0] + wrap(a[0] - b[0])), clamp(over.at[1] + a[1] - b[1], -80, 80)]; over.M = carry(over.from, over.at); } }
+        if (over) { const q = unproject(this.cam.view(), x, y); if (q) { over.at = slide(over.from, over.at, grip, q); over.M = carry(over.from, over.at); } }
         else this.cam.drag(dx, dy, e.timeStamp - last); last = e.timeStamp;
       } else if (P.size === 2) {
         p.x = x; p.y = y; const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2; this.touchedSince = true;
@@ -252,7 +262,7 @@ export class Stage {
     });
     const end = e => {
       const p = P.get(e.pointerId); if (!p) return; P.delete(e.pointerId); touch(); if (P.size) { const q = [...P.values()][0]; q.go = true; last = e.timeStamp; this.cam.vel = { lon: 0, lat: 0, z: 0 }; return; }
-      if (!over) { this.cam.release(e.timeStamp - last); if (multi) this.cam.vel = { lon: 0, lat: 0, z: 0 }; }
+      this.cam.release(over ? 1e3 : e.timeStamp - last); if (!over) { if (multi) this.cam.vel = { lon: 0, lat: 0, z: 0 }; }
       if (e.type === 'pointerup' && !p.go && !multi && e.timeStamp - t0 < 600) { const hit = this.pick(p.sx, p.sy, e.pointerType === 'mouse' ? .6 : 1); this.onPick?.(hit, { x: p.sx, y: p.sy }); } over = null;
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);

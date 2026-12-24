@@ -89,12 +89,6 @@ void main(){
   if(uGlow>.5){ float x=clamp(1.-d/r,0.,1.); a=x*x*(.35+.65*x); } else a=clamp(r+.5-d,0.,1.);
   a*=vC.a*vF; if(a<.003) discard; o=vec4(vC.rgb*a,a);
 }`;
-const WALL_V = COMMON + CLIP + `
-layout(location=0) in vec2 q; layout(location=2) in vec3 a; layout(location=3) in vec3 b; uniform mat3 uM; uniform vec2 uH; out float vH; out vec3 vP; flat out float vS;
-void main(){ vec3 A=uM*a,B=uM*b,p=q.x<.5?A:B; float h=q.y*.5+.5; vH=h; vP=p; vec3 out_=normalize(cross(B-A,A)); vS=.5+.5*dot(out_,normalize(uRight*-.6+uUp*.8)); gl_Position=clip(p*(1.+mix(uH.x,uH.y,h))); }`;
-const WALL_F = COMMON + `
-in float vH; in vec3 vP; flat in float vS; uniform vec4 uC; out vec4 o;
-void main(){ if(dot(vP,uEye)<1.) discard; vec3 c=uC.rgb*(.22+.62*vH*vH)*(.62+.5*vS); o=vec4(c*uC.a,uC.a); }`;
 const DOT_V = COMMON + CLIP + `
 layout(location=2) in vec4 a; layout(location=3) in vec4 c; uniform float uDpr, uLift; out vec4 vC; out float vR;
 void main(){ gl_Position=clip(a.xyz*(1.+uLift)); float s=dot(a.xyz,uEye)-1.; float R=dot(uEye,uEye)-1.; vC=c; vC.a*=smoothstep(0.,.12*R,s); if(s<0.) gl_Position=vec4(3.,3.,3.,1.); vR=a.w*uDpr; gl_PointSize=2.*vR+3.; }`;
@@ -118,7 +112,7 @@ export class Globe {
       if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('shader: ' + [gl.getProgramInfoLog(p), gl.getShaderInfoLog(a), gl.getShaderInfoLog(b)].join(' '));
       const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(p, i).name; u[k] = gl.getUniformLocation(p, k); } return { p, u };
     };
-    this.P = { sky: prog(SKY_V, SKY_F, ['q']), land: prog(LAND_V, LAND_F), line: prog(LINE_V, LINE_F), wall: prog(WALL_V, WALL_F), dot: prog(DOT_V, DOT_F) };
+    this.P = { sky: prog(SKY_V, SKY_F, ['q']), land: prog(LAND_V, LAND_F), line: prog(LINE_V, LINE_F), dot: prog(DOT_V, DOT_F) };
     this.buf = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
     this.quad = this.buf(new Float32Array([0, -1, 1, -1, 0, 1, 1, 1])); this.full = this.buf(new Float32Array([-1, -1, 3, -1, -1, 3])); this.dotSets = {};
     this.skyVao = gl.createVertexArray(); gl.bindVertexArray(this.skyVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.full); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -195,10 +189,6 @@ export class Globe {
   /* kind 0: coasts and outer edges; kind 1: borders between two features */
   borders(key, kind, c, w, o = {}) { const x = this.meshes[key]; if (!x) return; this.lineSet(c, w, o); for (const k of x.m.chunks) if (k.kind === kind && this.seen(k.c, 0, k.r)) this.segs(x.line, k.s, k.n); }
   outline(key, f, c, w, o = {}) { const gl = this.gl, x = this.meshes[key]; if (!x) return; this.lineSet(c, w, o); this.segs(x.out, x.m.outr[2 * f], x.m.outr[2 * f + 1]); gl.blendEquation(gl.FUNC_ADD); }
-  walls(key, f, c, h0, h1, o = {}) {
-    const gl = this.gl, x = this.meshes[key]; if (!x) return; const u = this.use(this.P.wall); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform4fv(u.uC, c); gl.uniform2f(u.uH, h0, h1); if (o.M) gl.uniformMatrix3fv(u.uM, false, o.M);
-    gl.bindVertexArray(this.segVao); this.segs(x.out, x.m.outr[2 * f], x.m.outr[2 * f + 1]); gl.disable(gl.DEPTH_TEST);
-  }
   /* a line through the given points of the sphere (the measuring arc of the quiz) */
   setPath(points) { const gl = this.gl, f = new Float32Array(Math.max(0, points.length - 1) * 6); for (let i = 0; i + 1 < points.length; i++) f.set([...points[i], ...points[i + 1]], 6 * i); this.path = this.path || { b: gl.createBuffer(), n: 0 }; gl.bindBuffer(gl.ARRAY_BUFFER, this.path.b); gl.bufferData(gl.ARRAY_BUFFER, f, gl.DYNAMIC_DRAW); this.path.n = f.length / 6; }
   drawPath(c, w, o = {}) { if (!this.path?.n) return; this.lineSet(c, w, o); this.segs(this.path.b, 0, this.path.n); }

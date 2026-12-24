@@ -5,9 +5,11 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { build, buffers } from '../js/mesh.js';
 import { at, kmTo, areaKm2, framePoints } from '../js/geo.js';
-import { vec, lonlat, km, angle, slerp, carry, apply, wrap, dot } from '../js/math.js';
+import { vec, lonlat, km, angle, slerp, carry, slide, apply, wrap, dot } from '../js/math.js';
 import { subsolar } from '../js/sun.js';
-import { look, project, unproject, frame, liftOf, homeD, pitchFor } from '../js/view.js';
+import { look, project, unproject, frame, liftOf, homeD, pitchFor, openRect, limbFade, round } from '../js/view.js';
+import { apart, presence } from '../js/labels.js';
+import { level, parent, steps, landing } from '../js/nav.js';
 import { plan, glide } from '../js/flight.js';
 import { Camera } from '../js/camera.js';
 import { fold, typo, makeIndex, entries, search } from '../js/search.js';
@@ -86,6 +88,13 @@ test('search: typos are forgiven', () => { for (const [q, id] of [['Germnay', 'D
 test('search: every country is found first by its own name in both languages', () => { const bad = []; for (const r of rows) for (const l of ['en', 'fr']) { const k = search(idx, r.n[l]).slice(0, 2).map(h => h.key); if (!k.includes('c:' + r.id)) bad.push(`${r.n[l]} → ${k}`); } assert.deepEqual(bad, []); });
 test('search: capitals, codes and subdivisions', () => { assert.equal(first('75'), 'u:FRA:dep:75'); assert.equal(first('2a'), 'u:FRA:dep:2A'); assert.equal(first('974'), 'u:FRA:dep:974'); assert.equal(first('canberra'), 'c:AUS'); assert.equal(first('Bavaria'), 'u:DEU:lan:BY'); assert.equal(first('Bayern'), 'u:DEU:lan:BY'); assert.equal(first('texas'), 'u:USA:sta:TX'); assert.equal(first('hauts de seine'), 'u:FRA:dep:92'); assert.ok(first('mazowieckie').startsWith('u:POL')); assert.equal(fold('Œuvre à Łódź'), 'oeuvre a lodz'); });
 
+test('search: a name or a code typed in full comes before every partial match, in both languages', () => {
+  for (const [q, id] of [['France', 'FRA'], ['france', 'FRA'], ['FR', 'FRA'], ['FRA', 'FRA'], ['Guinée', 'GIN'], ['Guinea', 'GIN'], ['Niger', 'NER'], ['Congo', 'COG'], ['Inde', 'IND'], ['India', 'IND'], ['Dominica', 'DMA'], ['Dominique', 'DMA'], ['Samoa', 'WSM'], ['Soudan', 'SDN'], ['Sudan', 'SDN'], ['Georgia', 'GEO'], ['Géorgie', 'GEO']]) assert.equal(first(q), 'c:' + id, q);
+  const key = s => fold(s), ents = entries(rows, subs), full = new Map(ents.map(e => [e.key, new Set((e.r ? [e.r.n.en, e.r.n.fr, e.r.a2, e.r.id, ...(e.r.alt || [])] : [e.u.n.en, e.u.n.fr, e.u.loc, e.lv === e.sub.levels.at(-1).id ? e.u.c : '']).filter(Boolean).map(key))]));
+  for (const q of [...rows.flatMap(r => [r.n.en, r.n.fr, r.a2, r.id]), ...subs.flatMap(s => Object.values(s.units).flat().flatMap(u => [u.n.en, u.n.fr]))].filter(Boolean)) { const got = search(idx, q, 20).map(h => full.get(h.key).has(key(q))), n = got.lastIndexOf(true); assert.ok(n >= 0, q + ' is not found'); assert.ok(got.slice(0, n).every(Boolean), `${q}: a partial match stands above an exact one`); }
+  assert.doesNotMatch(read('app.css'), /column-reverse/, 'the first result is drawn first');
+});
+
 /* ---------- scale and facts ---------- */
 test('ratio: the smaller into the bigger, either way round, never by zero', () => {
   assert.deepEqual(ratio(10, 5), { n: 2, big: 0 }); assert.deepEqual(ratio(5, 10), { n: 2, big: 1 }); assert.equal(ratio(0, 3), null); assert.equal(ratio(3, null), null); const q = ratio(row.get('FRA').area[0], row.get('USA').area[0]); near(q.n, row.get('USA').area[0] / row.get('FRA').area[0], 1e-9); near(q.n, 15, 1.5); assert.equal(times(15.27, 'en'), '15'); assert.equal(times(2.345, 'fr'), '2,3'); assert.equal(density({ pop: null, area: [1] }), null); near(density(row.get('MCO')), 19000, 2500);
@@ -135,7 +144,46 @@ test('camera: a flick keeps turning and dies away; a slow release does not', () 
 test('sun: over the tropics at the solstices, over the equator at the equinox, at noon in Greenwich', () => { const j = subsolar(new Date('2026-06-21T12:00Z')), d = subsolar(new Date('2026-12-21T12:00Z')), m = subsolar(new Date('2026-03-20T14:46Z')); near(j.lat, 23.44, .02); near(d.lat, -23.44, .02); near(m.lat, 0, .03); near(j.lon, 0, 2.1); near(subsolar(new Date('2026-06-21T18:00Z')).lon, -90, 2.1); });
 test('maths: distances and great circles', () => { near(km([2.35, 48.86], [-.13, 51.51]), 343, 3); near(km([179, 0], [-179, 0]), 222.4, 1); const p = slerp(vec(0, 0), vec(90, 0), .5); near(lonlat(p)[0], 45, 1e-9); near(Math.hypot(...slerp(vec(0, 0), vec(180, 0), .3)), 1, 1e-9); near(dot(p, p), 1, 1e-12); });
 
+/* ---------- names, places, the way back ---------- */
+test('compare: the outline follows the finger exactly and keeps its true size at any latitude', () => {
+  for (const [id, on] of [['FRA', [-98, 39]], ['GRL', [20, 5]], ['BRA', [100, 60]], ['LUX', [10, 51]]]) {
+    const f = row.get(id).f, from = [f[0], f[1]], pts = framePoints(world, fi.get(id), f), heart = vec(...from), size = pts.map(p => angle(heart, p)), grip = slerp(heart, pts[0], .4); let at_ = on;
+    for (const lat of [-79, -60, -23, 0, 35, 52, 70, 79]) for (const lon of [-179, -40, 0, 120]) {
+      const goal = apply(carry(from, [lon, lat]), grip); at_ = slide(from, at_, grip, goal); const M = carry(from, at_); near(angle(apply(M, grip), goal), 0, 2e-3, `${id} under the finger at ${lat}`);
+      const h = apply(M, heart); pts.forEach((p, i) => near(angle(h, apply(M, p)), size[i], 1e-6, `${id} at ${lat}`)); for (let i = 1; i < pts.length; i++) near(angle(apply(M, pts[i - 1]), apply(M, pts[i])), angle(pts[i - 1], pts[i]), 1e-6);
+    }
+    assert.ok(Math.abs(slide(from, at_, grip, vec(0, 90))[1]) <= 80, 'never over the pole');
+  }
+});
+test('labels: names are full in the middle of the globe, fade towards the limb and are gone before it', () => {
+  for (const [W, H] of [[390, 844], [1280, 800]]) for (const d of [homeD(W, H), 1, .3]) {
+    const v = look({ lon: 0, lat: 0, d, pitch: 0, bear: 0 }, W, H), edge = Math.acos(1 / (1 + d)) * 180 / Math.PI; let last = 1; near(round(v, vec(0, 0)), 0, 1e-6); near(round(v, vec(edge, 0)), 1, 1e-6); assert.equal(limbFade(v, vec(edge * .5, 0)), 1);
+    for (let k = 0; k <= 1.2; k += .02) { const p = vec(edge * k, 0), f = limbFade(v, p); assert.ok(f <= last + 1e-9); last = f; if (k > .86) assert.equal(f, 0); const q = project(v, p); if (q[2]) assert.ok(presence(v, p, q, 80) <= f, 'a long name goes sooner'); if (q[2] && !unproject(v, q[0] + 40, q[1])) assert.equal(presence(v, p, q, 80), 0, 'no letter over the limb'); }
+  }
+});
+test('labels: when two would touch, the first (the larger country) stays and the other waits', () => {
+  assert.deepEqual(apart([[0, 0, 50, 10], [40, 5, 90, 15], [60, 0, 90, 10], null, [49, 11, 59, 20]]), [true, false, true, false, true]); assert.deepEqual(apart([[0, 0, 50, 10], [53, 0, 90, 10]], 6), [true, false]); assert.deepEqual(apart([[0, 0, 50, 10], [53, 0, 90, 10]]), [true, true]);
+  const big = [...rows].filter(r => r.area && r.k !== 'x').sort((a, b) => b.area[0] - a.area[0]), shown = d => { const v = look({ lon: 14, lat: 49, d, pitch: pitchFor(d), bear: 0 }, 1280, 800), box = big.map(r => { const p = project(v, vec(...r.l)); return p[2] && p[0] > 0 && p[0] < 1280 && p[1] > 0 && p[1] < 800 ? [p[0] - r.n.en.length * 3.2, p[1] - 8, p[0] + r.n.en.length * 3.2, p[1] + 8] : null; }), ok = apart(box, 6), on = box.filter((_, i) => ok[i]); for (const a of on) for (const b of on) assert.ok(a === b || a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]); box.forEach((b, i) => { if (b && !ok[i]) assert.ok(box.some((o, j) => j < i && ok[j]), 'only a larger one hides it'); }); return new Set(big.filter((_, i) => ok[i]).map(r => r.id)); };
+  const far = shown(homeD(1280, 800)), near_ = shown(.25); assert.ok(far.has('DEU') || far.has('POL')); for (const id of ['CZE', 'AUT', 'HUN', 'SVK']) assert.ok(near_.has(id), id + ' appears when closer'); assert.ok(['CZE', 'AUT', 'HUN', 'SVK'].some(id => !far.has(id)));
+});
+test('layout: the globe is centred when no panel is open, and beside or above the panel otherwise', () => {
+  for (const [W, H] of [[1280, 800], [1920, 1080], [844, 390]]) { const r = openRect(W, H, 54, { wide: true }); assert.equal(r.x + r.w / 2, W / 2); const s = openRect(W, H, 54, { wide: true, side: 394 }); assert.ok(s.x > 394 && s.x + s.w <= W); }
+  const p = openRect(390, 844, 54, { below: 400 }); assert.equal(p.x + p.w / 2, 195); assert.ok(p.y + p.h <= 444);
+});
+test('way back: subdivision → country → globe, one level at a time, from anywhere', () => {
+  assert.deepEqual(['', '#c=FRA', '#c=FRA/dep/75', '#cmp=FRA,BRA', '#q'].map(level), [0, 1, 2, null, null]); assert.equal(parent('#c=FRA/dep/75'), '#c=FRA'); assert.equal(parent('#c=FRA'), '');
+  /* a small browser: a list of addresses and a place in it */
+  const go = (B, to) => { for (const [how, h] of steps(B.at(-1), to)) how === 'push' ? B.push(h) : B[B.length - 1] = h; return B; }, back = B => { const from = B.pop(); if (!B.length) return null; const [what, to] = landing(from, B.at(-1)); if (what === 'back') return back([...B.slice(0, -1), from]); if (what === 'replace') B[B.length - 1] = to; return B; };
+  const trips = [['#c=FRA/dep/75'], ['#c=FRA', '#c=FRA/dep/75'], ['#c=DEU', '#c=FRA/dep/75'], ['#c=FRA', '#c=FRA/reg/11', '#c=FRA/dep/75'], ['#c=DEU/lan/BY', '#c=FRA/dep/75'], ['#cmp=FRA,BRA', '#c=FRA/dep/75'], ['#q', '#c=FRA', '#c=FRA/dep/75'], ['#c=USA/sta/TX', '#c=FRA', '#c=FRA/dep/13', '#c=FRA/dep/75']];
+  for (const t_ of trips) { let B = ['']; for (const h of t_) B = go(B, h); assert.equal(B.at(-1), '#c=FRA/dep/75'); B = back(B); assert.equal(B.at(-1), '#c=FRA', t_.join(' ')); B = back(B); assert.equal(B.at(-1), '', t_.join(' ')); }
+});
+
 /* ---------- the app as shipped ---------- */
+test('opening card: written into the page, ahead of every other file, and removed in every outcome', () => {
+  const h = read('index.html'), m = read('js/main.js'); assert.match(h, /<style>[^]*#load\{[^]*prefers-reduced-motion[^]*<\/style>[^]*<link rel="stylesheet"/); assert.match(h, /<body[^>]*>\s*<div id="load"[^]*Méridien/); assert.match(h, /id="css" media="print" onload="this\.media='all'"/);
+  for (const s of h.match(/<script[^>]*src[^>]*>/g)) assert.match(s, /defer|type="module"/, 'nothing holds the card back'); assert.match(m, /onFirst = ready/); assert.match(m, /if \(!gl\) \{ ready\(\)/); assert.match(m, /classList\.add\('still'\)/);
+});
+test('chips: a row shows that it scrolls and which one is chosen', () => { const c = read('app.css'), a = read('js/app.js'); assert.match(c, /\.strip \{[^}]*mask-image[^}]*\}/); assert.match(c, /scroll-snap-type/); assert.match(c, /\.strip \[aria-current\]/); assert.match(a, /s\.scrollLeft = on\.offsetLeft/); });
 test('texts: the same keys in French and English, and every key used exists', () => { const a = Object.keys(DICTS.en).sort(); assert.deepEqual(a, Object.keys(DICTS.fr).sort()); const src = readdirSync(new URL('js/', root)).map(f => read('js/' + f)).join('\n') + read('index.html'); for (const m of src.matchAll(/\bt\('([a-z]+\.[\w.]+)'(?=[,)])/gi)) if (!m[1].endsWith('.')) assert.ok(DICTS.en[m[1]], m[1]); for (const m of src.matchAll(/data-i18n(?:-\w+)?="([^"]+)"/g)) assert.ok(DICTS.en[m[1]], m[1]); setLang('fr'); assert.equal(t('q.errors', { n: 1 }), '1 erreur'); });
 test('offline: the service worker lists every file the app loads', () => { const sw = read('sw.js'), core = [...sw.matchAll(/'([^']+\.(?:js|mjs|css|json|webp|woff2|png|html|webmanifest))'/g)].map(m => m[1]); for (const f of core) assert.ok(existsSync(new URL(f, root)), f); for (const f of readdirSync(new URL('js/', root))) assert.ok(core.includes('js/' + f), 'js/' + f); for (const d of ['img', 'fonts']) for (const f of readdirSync(new URL(d + '/', root))) if (!f.endsWith('.txt')) assert.ok(core.includes(`${d}/${f}`), f); assert.match(sw, /const V = 'meridien-\d{4}\.\d\d\.\d\d[a-z]'/); });
 test('payload: the whole first load stays under 3 MB compressed', () => { const core = [...read('sw.js').matchAll(/'((?!\.\.)[^']+\.(?:js|mjs|css|json|webp|woff2|png|html|webmanifest))'/g)].map(m => m[1]).filter((f, i, a) => a.indexOf(f) === i), all = [...core, ...IX.map(x => 'data/sub/' + x.file)]; let n = 0; for (const f of all) { const b = readFileSync(new URL(f, root)); n += /\.(webp|woff2|png)$/.test(f) ? b.length : gzipSync(b, { level: 6 }).length; } console.log(`# first load, everything kept offline: ${(n / 1048576).toFixed(2)} MB compressed`); assert.ok(n < 3 * 1048576, String(n)); assert.ok(statSync(new URL('data/world-lite.json', root)).size < 400e3); });
