@@ -17,16 +17,16 @@ const styled = () => new Promise(ok => { const l = $('#css'); if (l.media === 'a
 const lon0 = () => Math.max(-150, Math.min(150, -new Date().getTimezoneOffset() / 4));
 
 async function boot() {
-  await styled(); const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, blur = () => { if (document.activeElement === $('#q')) $('#q').blur(); }; let gl = true;
+  await styled(); const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, blur = () => { if (document.activeElement === $('#q')) $('#q').blur(); };
   if (!A.sky) { A.sky = new Sky({ canvas: $('#sky'), reduced: calm, onPick: onStar, onTouch: blur }); }
-  if (!A.stage) try { A.stage = new Stage({ canvas: $('#globe'), labels: $('#labels'), reduced: calm, tier: S.ui.tier || 0, onPick, onTouch: blur }); A.stage.onTier = n => { S.ui.tier = n; save(); }; } catch (e) { gl = false; A.stage = null; }
+  if (!A.stage) try { A.stage = new Stage({ canvas: $('#globe'), labels: $('#labels'), reduced: calm, tier: S.ui.tier || 0, onPick, onTouch: blur }); A.stage.onTier = n => { S.ui.tier = n; save(); }; } catch (e) { A.stage = null; const el = document.createElement('div'); el.id = 'flat'; $('#globe')?.replaceWith(el); }
   shellText(); const st = A.stage; let ix;
   try { [ix] = await Promise.all([json('data/index.json'), st && st.load('data/land.json')]); }
   catch (e) { $('#load').classList.add('still'); notice(t('loadFail'), t('retry'), () => { $('#notice').hidden = true; $('#load').classList.remove('still'); boot(); }); return; }
   if (st) { st.onFirst = ready; st.dirty = true; st.setFree(freeRect()); const c = st.cam.c, d = c.d; c.ox = st.cam.off.x; c.oy = st.cam.off.y; c.lon = lon0(); if (!calm && !location.hash) { c.d = d * 1.3; c.lon += 34; st.cam.fly({ lon: c.lon - 34, lat: 18, d, ox: c.ox, oy: c.oy }); } st.image('img/relief.webp').catch(() => { }); } else ready();
   A.updated = ix.updated; const slots = ix.traditions.map(() => null), lost = []; let timer = 0; const show = () => { timer = 0; A.T = slots.filter(Boolean); refresh(); tiers(); };
   const jobs = [...ix.traditions.map((id, i) => json(`data/traditions/${id}.json`).then(x => { slots[i] = prepare(x); timer = timer || setTimeout(show, 60); }, () => lost.push(id))), json('data/creatures.json').then(x => { A.C = prepareCreatures(x); timer = timer || setTimeout(show, 60); }, () => lost.push('creatures')), json('data/gaps.json').then(x => { A.G = x; }, () => { })];
-  await Promise.all(jobs); clearTimeout(timer); show(); if (!gl) notice(t('noGL')); if (lost.length) notice(t('someFail', lost.join(', ')), t('retry'), () => location.reload());
+  await Promise.all(jobs); clearTimeout(timer); show(); if (lost.length) notice(t('someFail', lost.join(', ')), t('retry'), () => location.reload());
   A.booted = true; seedHistory(); route(); document.body.dataset.ready = '1';
 }
 

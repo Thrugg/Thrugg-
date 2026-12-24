@@ -40,8 +40,14 @@ function home() {
 }
 /* the three tiers: what each star means, how many there are, and a switch for each */
 export function tiers() {
-  const n = counts(A.T, A.C.creatures), N = { 1: n[1].traditions, 2: n[2].traditions, 3: n[3].total }, on = A.stage?.show || new Set([1, 2, 3]);
-  $('#tiers').innerHTML = [1, 2, 3].map(k => `<button data-act="tier" data-n="${k}" aria-pressed="${on.has(k)}" aria-label="${esc(t('showTier', k))}">${mark(k)}<span><b>${t('tier')} ${k}</b><small>${t(k === 3 ? 'tier3s' : 'tier' + k)} <i>${N[k]}</i></small></span></button>`).join('');
+  const n = counts(A.T, A.C.creatures), N = { 1: n[1].traditions, 2: n[2].traditions, 3: n[3].total }, on = shown();
+  $('#tiers').innerHTML = [1, 2, 3].map(k => `<button data-act="tier" data-n="${k}" aria-pressed="${on.has(k)}" aria-label="${esc(t('showTier', k))}">${mark(k)}<span><b>${t('tier')} ${k}</b><small>${t(k === 3 ? 'tier3s' : 'tier' + k)} <i>${N[k]}</i></small></span></button>`).join(''); flat(on);
+}
+const shown = () => A.stage?.show || A.show;
+/* without WebGL 2 (js/main.js puts #flat in the place of the globe): the flat map, and under it everything the chosen tiers hold */
+function flat(on) {
+  const el = $('#flat'), sig = [S.lang, ...on, A.T.length, A.C.creatures.length].join(); if (!el || el.dataset.sig === sig) return; el.dataset.sig = sig; const T = A.T.filter(x => on.has(x.tier)), C = on.has(3) ? A.C.creatures : [];
+  el.innerHTML = `<canvas aria-hidden="true"></canvas><p>${t('noGL')}</p>${T.length ? allT(T) : ''}${C.length ? allC(C) : ''}`; drawCoverage($('canvas', el), T, C, []).catch(() => $('canvas', el)?.remove());
 }
 
 /* ---------- a tradition ---------- */
@@ -123,21 +129,24 @@ const hit = (e, top) => {
   const u = { tradition: () => [mark(e.t.tier), nameOf(e.t), `${tierName(e.t.tier)} · ${L(e.t.people)}`], being: () => [dotOf(e.x.k, colourOf(e.x)), nameOf(e.x), `${L(e.t.n)} · ${L(e.x.r)}`], story: () => ['<span class="nr"></span>', nameOf(e.x), `${L(e.t.n)} · ${t('story')}`], journey: () => [`<span class="nr">${icon('next')}</span>`, nameOf(e.x), `${L(e.t.n)} · ${t('journey')}, ${t('stops', e.x.stops.length)}`], stop: () => [`<span class="nr">${icon('next')}</span>`, L(e.stop.n), `${L(e.t.n)} · ${nameOf(e.x)}`], creature: () => [mark(3), nameOf(e.x), `${t('tier3')} · ${L(e.x.of)}`], theme: () => ['<span class="nr"></span>', L(DOM[e.d]), t('theme')] }[e.type]();
   return `<li><button class="row ${top ? 'top' : ''}" data-go="${e.key}">${u[0]}<span><b>${u[1]}</b><small>${u[2]}</small></span></button></li>`;
 };
+/* every tradition, every creature, by part of the world and then by name */
+const byName = (a, b) => say(a.n).localeCompare(say(b.n), S.lang), byPart = (list, f) => PARTS.map(p => { const l = list.filter(x => x.part === p).sort(byName); return l.length ? `<h4>${L(PARTN[p])}</h4><ul class="rows">${l.map(f).join('')}</ul>` : ''; }).join('');
+const allT = list => sec(t('allT'), byPart(list, T => hit({ type: 'tradition', key: '#t=' + T.id, t: T }))), allC = list => sec(t('allC'), byPart(list, c => hit({ type: 'creature', key: '#c=' + c.id, x: c })));
 export function openSearch() { if (A.mode === 'search') return; A.from = here(); setMode('search', false); $('.x[data-act=search-close]').hidden = false; earth(); results(); if (document.activeElement !== $('#q')) $('#q').focus(); }
 export function results() {
   const q = $('#q').value.trim(); if (A.mode !== 'search') return; if (q) { const l = search(A.index, q, 30); return sheet(l.length ? `<ul class="rows res">${l.map((e, i) => hit(e, !i)).join('')}</ul>` : `<p class="none">${t('none')}</p>`); }
-  const find = k => A.index.find(x => x.e.key === k)?.e, rec = S.recent.map(find).filter(Boolean).slice(0, 4), part = (list, f) => PARTS.map(p => { const l = list.filter(x => x.part === p); return l.length ? `<h4>${L(PARTN[p])}</h4><ul class="rows">${l.map(f).join('')}</ul>` : ''; }).join(''), key = (a, b) => say(a.n).localeCompare(say(b.n), S.lang);
-  sheet(`${rec.length ? sec(t('recent'), `<ul class="rows">${rec.map(e => hit(e)).join('')}</ul>`) : ''}${sec(t('themes'), `<div class="chips">${['sun', 'storm', 'sea', 'love', 'trickster', 'death', 'creation', 'harvest', 'war', 'music'].filter(d => A.T.some(T => T.beings.some(b => b.d.includes(d)))).map(d => chip('#d=' + d, L(DOM[d]))).join('')}</div>`)}${sec(t('allT'), part([...A.T].sort(key), T => hit({ type: 'tradition', key: '#t=' + T.id, t: T })))}${sec(t('allC'), part([...A.C.creatures].sort(key), c => hit({ type: 'creature', key: '#c=' + c.id, x: c })))}`);
+  const find = k => A.index.find(x => x.e.key === k)?.e, rec = S.recent.map(find).filter(Boolean).slice(0, 4);
+  sheet(`${rec.length ? sec(t('recent'), `<ul class="rows">${rec.map(e => hit(e)).join('')}</ul>`) : ''}${sec(t('themes'), `<div class="chips">${['sun', 'storm', 'sea', 'love', 'trickster', 'death', 'creation', 'harvest', 'war', 'music'].filter(d => A.T.some(T => T.beings.some(b => b.d.includes(d)))).map(d => chip('#d=' + d, L(DOM[d]))).join('')}</div>`)}${allT(A.T)}${allC(A.C.creatures)}`);
 }
 export function choose(h) { $('#q').blur(); $('#q').value = ''; endSearch(); if (h === here()) route(); else go(h); }
 function endSearch() { $('.x[data-act=search-close]').hidden = true; $('#q').value = ''; $('#q').blur(); }
 
 /* ---------- about, with the coverage map ---------- */
 function about() {
-  setMode('about'); earth(); const n = counts(A.T, A.C.creatures), G = A.G.gaps, list = k => PARTS.map(p => { const l = A.T.filter(T => T.tier === k && T.part === p); return l.map(T => { const z = sizeOf(T); return row('#t=' + T.id, mark(k), nameOf(T), `${L(PARTN[p])} · ${t('aRow', z.beings, z.stories, z.journeys)}`); }).join(''); }).join(''), key = (a, b) => say(a.n).localeCompare(say(b.n), S.lang);
+  setMode('about'); earth(); const n = counts(A.T, A.C.creatures), G = A.G.gaps, list = k => PARTS.map(p => { const l = A.T.filter(T => T.tier === k && T.part === p); return l.map(T => { const z = sizeOf(T); return row('#t=' + T.id, mark(k), nameOf(T), `${L(PARTN[p])} · ${t('aRow', z.beings, z.stories, z.journeys)}`); }).join(''); }).join('');
   sheet(`<div class="hd"><h1>${t('aTitle')}</h1></div><div class="seg" role="group" aria-label="${esc(t('aLang'))}"><button data-act="lang" data-l="fr" aria-pressed="${S.lang === 'fr'}" lang="fr">Français</button><button data-act="lang" data-l="en" aria-pressed="${S.lang === 'en'}" lang="en">English</button></div><p class="lede">${t('aLead')}</p>
   ${sec(t('aMap'), `<canvas id="cover" role="img" aria-label="${esc(t('aMapAlt', n[1].traditions, n[2].traditions, n[3].total, G.length))}"></canvas><p class="key"><span>${mark(1)}${t('tier1')}</span><span>${mark(2)}${t('tier2')}</span><span>${mark(3)}${t('tier3s')}</span><span><svg class="mk ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg>${t('aGapKey')}</span></p>`)}
-  <section><h3>${t('aIn')}</h3><h4>${mark(1)}${tierName(1)}</h4><p>${t('aT1', n[1].traditions, n[1].total)}</p><ul class="rows">${list(1)}</ul><h4>${mark(2)}${tierName(2)}</h4><p>${t('aT2', n[2].traditions, n[2].total)}</p><ul class="rows">${list(2)}</ul><h4>${mark(3)}${tierName(3)}</h4><p>${t('aT3', n[3].total)}</p><div class="chips">${[...A.C.creatures].sort(key).map(c => chip('#c=' + c.id, nameOf(c))).join('')}</div></section>
+  <section><h3>${t('aIn')}</h3><h4>${mark(1)}${tierName(1)}</h4><p>${t('aT1', n[1].traditions, n[1].total)}</p><ul class="rows">${list(1)}</ul><h4>${mark(2)}${tierName(2)}</h4><p>${t('aT2', n[2].traditions, n[2].total)}</p><ul class="rows">${list(2)}</ul><h4>${mark(3)}${tierName(3)}</h4><p>${t('aT3', n[3].total)}</p><div class="chips">${[...A.C.creatures].sort(byName).map(c => chip('#c=' + c.id, nameOf(c))).join('')}</div></section>
   ${sec(t('aGaps'), `<p>${t('aGapsX')}</p>${PARTS.map(p => { const l = G.filter(g => g.part === p); return l.length ? `<h4>${L(PARTN[p])}</h4><dl class="gaps">${l.map(g => `<dt>${nameOf(g)}</dt><dd>${L(g.why)}</dd>`).join('')}</dl>` : ''; }).join('')}`)}
   ${sec(t('aVoice'), `<p>${t('aVoiceX')}</p><dl class="gaps">${[['own', 'vOwn'], ['community', 'vCom'], ['near', 'vNear'], ['told', 'vTold'], ['colonial', 'vCol'], ['study', 'vStu']].map(([k, w]) => `<dt>${L(VOICEN[k])}</dt><dd>${t(w)}</dd>`).join('')}</dl><p class="flagged">${flagMark({ flag: true })}<span>${t('aFlag')}</span></p>`)}
   ${sec(t('aLiving'), `<p>${t('aLivingX')}</p>`)}${sec(t('aWrong'), `<p>${t('aWrongX')}</p>`)}
@@ -164,7 +173,7 @@ const up = () => { const h = here(), u = history.state?.u; if (history.state?.i 
 export const ACT = {
   home: () => go(''), up, about: () => go('#about'), legend: b => { const el = $('.legend'); if (el) el.remove(); else legend(); $('#sheet').classList.toggle('tall', !el); b.setAttribute('aria-expanded', !el); free(); },
   tab: b => tradition(A.by.get(kept.id), { tab: b.dataset.tab }), stop: b => go(b.dataset.to, false), theme: b => go('#d=' + b.dataset.d), 'search-close': () => { endSearch(); route(); },
-  tier: b => { const n = +b.dataset.n, s = new Set(A.stage?.show); if (s.has(n) && s.size === 1) [1, 2, 3].forEach(k => s.add(k)); else if (s.has(n)) s.delete(n); else s.add(n); A.stage?.setShow(s); tiers(); },
+  tier: b => { const n = +b.dataset.n, s = new Set(shown()); if (s.has(n) && s.size === 1) [1, 2, 3].forEach(k => s.add(k)); else if (s.has(n)) s.delete(n); else s.add(n); A.show = s; A.stage?.setShow(s); tiers(); },
   lang: b => { S.lang = b.dataset.l; save(); shellText(); tiers(); const y = $('#body').scrollTop; about(); $('#body').scrollTop = y; },
   grow: () => { const s = $('#sheet'); s.classList.toggle('full'); if (!s.classList.contains('full')) { $('#body').scrollTop = 0; free(); } }
 };

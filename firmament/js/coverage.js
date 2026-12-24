@@ -2,17 +2,17 @@
    circles. Drawn from the same data as the globe, so it can never say something else. */
 import { arcsOf } from './mesh.js';
 import { RAD, clamp } from './math.js';
-const TOP = 84, LOW = -57;
+const TOP = 84, LOW = -57, WEST = -169;                             // cut in the Bering Strait, so that neither Aotearoa nor Chukotka is torn
 let land = null;
 async function shapes() { if (land) return land; const r = await fetch('data/land.json'); if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.json(), arcs = arcsOf(t); land = t.objects.land.geometries.filter(g => g.id !== 'ATA').flatMap(g => (g.type === 'Polygon' ? [g.arcs] : g.arcs).flat()).map(ring => ring.flatMap(id => { const a = arcs[id < 0 ? ~id : id], o = []; for (let i = 0; i < a.length; i += 2) { const j = id < 0 ? a.length - 2 - i : i; o.push([a[j], a[j + 1]]); } return o; })); return land; }
 function star4(c, x, y, r) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, l = i % 2 ? r * .34 : r; c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } c.closePath(); }
 export async function drawCoverage(el, traditions, creatures, gaps) {
   const rings = await shapes(), W = el.clientWidth || 340, H = Math.round(W * (TOP - LOW) / 360), k = Math.min(devicePixelRatio || 1, 3); el.width = W * k; el.height = H * k; el.style.height = H + 'px'; const c = el.getContext('2d'); c.scale(k, k);
-  const X = lon => (lon + 180) / 360 * W, Y = lat => (TOP - lat) / 360 * W; c.fillStyle = '#140d0b'; c.fillRect(0, 0, W, H);
-  c.beginPath(); for (const r of rings) { r.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); c.closePath(); } c.fillStyle = '#5f2215'; c.fill('evenodd');
+  const X = lon => (lon - WEST) / 360 * W, at = lon => X(lon < WEST ? lon + 360 : lon), Y = lat => (TOP - lat) / 360 * W; c.fillStyle = '#140d0b'; c.fillRect(0, 0, W, H);
+  c.beginPath(); for (const r of rings) for (const o of [0, 360]) { r.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](X(a + o), Y(b))); c.closePath(); } c.fillStyle = '#5f2215'; c.fill('evenodd');
   /* light on the regions, over land and sea alike */
   c.save(); c.globalCompositeOperation = 'lighter'; for (const t of traditions) for (const [la, lo, r] of t.spots) { const ry = r * 1.2 / 111.2 / 360 * W, rx = ry / Math.max(.25, Math.cos(la * RAD)); for (const o of [-360, 0, 360]) { const x = X(lo + o), y = Y(la); if (x + rx < 0 || x - rx > W) continue; c.save(); c.translate(x, y); c.scale(rx / ry, 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, ry); g.addColorStop(0, t.tier === 1 ? '#a85a2a' : '#7c3f20'); g.addColorStop(1, '#0000'); c.fillStyle = g; c.fillRect(-ry, -ry, 2 * ry, 2 * ry); c.restore(); } } c.restore();
-  const s = clamp(W / 360, .9, 1.9); c.strokeStyle = '#f4e7d2'; c.lineWidth = 1.2; for (const g of gaps) { c.beginPath(); c.arc(X(g.at[1]), Y(g.at[0]), 3.1 * s, 0, 7); c.stroke(); }
-  c.fillStyle = '#ff9f70'; for (const x of creatures) for (const p of x.pins) { const r = 2.1 * s, a = X(p[1]), b = Y(p[0]); c.beginPath(); c.moveTo(a, b - r); c.lineTo(a + r, b); c.lineTo(a, b + r); c.lineTo(a - r, b); c.closePath(); c.fill(); }
-  for (const t of [...traditions].sort((a, b) => b.tier - a.tier)) { const x = X(t.at[1]), y = Y(t.at[0]), r = (t.tier === 1 ? 8 : 5.6) * s; c.fillStyle = '#140d0b'; star4(c, x, y, r + 2); c.fill(); c.fillStyle = t.tier === 1 ? '#ffd999' : '#f4e7d2'; star4(c, x, y, r); c.fill(); if (t.tier === 1) { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); star4(c, 0, 0, r * .72); c.fill(); c.restore(); } }
+  const s = clamp(W / 360, .9, 1.9); c.strokeStyle = '#f4e7d2'; c.lineWidth = 1.2; for (const g of gaps) { c.beginPath(); c.arc(at(g.at[1]), Y(g.at[0]), 3.1 * s, 0, 7); c.stroke(); }
+  c.fillStyle = '#ff9f70'; for (const x of creatures) for (const p of x.pins) { const r = 2.1 * s, a = at(p[1]), b = Y(p[0]); c.beginPath(); c.moveTo(a, b - r); c.lineTo(a + r, b); c.lineTo(a, b + r); c.lineTo(a - r, b); c.closePath(); c.fill(); }
+  for (const t of [...traditions].sort((a, b) => b.tier - a.tier)) { const x = at(t.at[1]), y = Y(t.at[0]), r = (t.tier === 1 ? 8 : 5.6) * s; c.fillStyle = '#140d0b'; star4(c, x, y, r + 2); c.fill(); c.fillStyle = t.tier === 1 ? '#ffd999' : '#f4e7d2'; star4(c, x, y, r); c.fill(); if (t.tier === 1) { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); star4(c, 0, 0, r * .72); c.fill(); c.restore(); } }
 }

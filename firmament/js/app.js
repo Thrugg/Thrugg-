@@ -7,7 +7,7 @@ import { openRect } from './view.js';
 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 /* T: the traditions, in the order of data/index.json; C: the creatures file; G: the known gaps */
-export const A = { T: [], by: new Map(), C: { creatures: [], sources: {}, by: new Map() }, G: { gaps: [] }, index: [], stage: null, sky: null, mode: 'home', updated: '' };
+export const A = { T: [], by: new Map(), C: { creatures: [], sources: {}, by: new Map() }, G: { gaps: [] }, index: [], stage: null, sky: null, show: new Set([1, 2, 3]), mode: 'home', updated: '' };
 
 const two = v => Array.isArray(v) ? v : [v, v];
 /* the stars of the globe follow the data: one per tradition, one per place where a creature is told */

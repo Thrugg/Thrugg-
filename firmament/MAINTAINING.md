@@ -17,7 +17,7 @@ First version built 24 December 2026.
 | `js/flight.js`, `js/camera.js`, `js/view.js`, `js/math.js`, `js/mesh.js`, `js/worker.js` | The flight, the camera, the projection and framing, vectors, outlines cut into triangles off the main thread. Shared ancestry with Méridien. |
 | `js/labels.js` | Names on the globe: below, beside or above their star, never on each other, faded near the limb. |
 | `js/search.js`, `js/nav.js` | Search in any spelling; what lies under each address for the Back button. Pure. |
-| `js/ui.js`, `js/coverage.js`, `js/app.js`, `js/main.js` | Every page, the coverage map, what the pages share, start-up. |
+| `js/ui.js`, `js/coverage.js`, `js/app.js`, `js/main.js` | Every page, the flat coverage map (also shown instead of the globe where there is no WebGL 2), what the pages share, start-up. |
 | `js/i18n.js`, `js/store.js` | The interface in French and English, French dates of sources; what is remembered on the device (`firmament.v1`: language, last pages). |
 | `tools/check.mjs` | Checks the data and counts it. `tools/fonts.py` rebuilds the typeface subset. |
 
