@@ -28,7 +28,7 @@ export const LIFEN = { living: ['Living tradition', 'Tradition vivante'], histor
 export const PLACEDN = { sure: ['Known place', 'Lieu connu'], trad: ['Place by tradition', 'Lieu selon la tradition'], open: ['Place unknown or debated', 'Lieu inconnu ou discuté'] };
 
 const T = {
-  tier: ['Tier', 'Niveau'], tier1: ['In depth', 'En profondeur'], tier2: ['Regional', 'Régional'], tier3: ['Creatures and spirits', 'Créatures et esprits'], tier3s: ['Creatures', 'Créatures'],
+  tier: ['Tier', 'Niveau'], tier1: ['In depth', 'Détaillé'], tier2: ['Regional', 'Régional'], tier3: ['Creatures and spirits', 'Créatures et esprits'], tier3s: ['Creatures', 'Créatures'],
   about: ['About', 'À propos'], home: ['All apps', 'Toutes les apps'], globe: ['Globe with a star on every tradition. Arrow keys turn it, plus and minus zoom.', 'Globe avec une étoile sur chaque tradition. Les flèches le tournent, plus et moins zooment.'], sky: ['Constellation of the tradition’s figures. The same figures are in the list.', 'Constellation des figures de la tradition. Les mêmes figures sont dans la liste.'],
   search: ['Find a god, a story, a creature', 'Trouver un dieu, un récit, une créature'], close: ['Close', 'Fermer'], more: ['Show more or less', 'Afficher plus ou moins'], back: ['Back', 'Retour'],
   hint: ['Every star is a people’s own tradition. Tap one.', 'Chaque étoile est la tradition d’un peuple. Touchez-en une.'],

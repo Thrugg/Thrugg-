@@ -82,7 +82,7 @@ export class Stage {
     const P = this.places.filter(p => p.key === key); if (!P.length) return; this.trip = null; this.sel = { key, kin: new Set(kin) }; this.pop = 0; const spots = P.flatMap(p => p.spots || [[...p.at, 260]]); this.lightUp(spots); this.restar();
     /* far-flung places (a diaspora) are framed around the first one, with as many of the others as the globe can show */
     const c = P[0].v, near = spots.filter(s => angle(vec(s[1], s[0]), c) < 1.15), pts = [c, ...near.flatMap(s => around(s, s[2]))]; let m = [0, 0, 0]; for (const p of pts) m = m.map((x, i) => x + p[i]); const at = lonlat(norm(m));
-    return this.go(() => this.frame(pts, at, { pad: .1, min: .16 }));
+    return this.go(() => this.frame(pts, at, { pad: .1, min: .3 }));
   }
 
   /* several traditions at once (a theme): their stars stay bright, their hearts are lit, the globe stays where it is */
@@ -92,7 +92,7 @@ export class Stage {
   journey(stops, i) {
     if (this.trip?.stops !== stops) { this.lightUp([]); this.trip = { stops, i: -1 }; } this.sel = null; this.trip.i = i; this.route(); this.restar();
     const S = stops.map((s, k) => ({ ...s, k })).filter(s => s.at), here = S.filter(s => s.k <= i).at(-1) || S[0], j = S.indexOf(here), pts = [S[j - 1], here, S[j + 1]].filter(Boolean), far = pts.filter(s => angle(placeVec(s.at), placeVec(here.at)) < .9);
-    this.lightUp([[...here.at, 170]]); return this.go(() => this.frame(i < 0 ? S.map(s => placeVec(s.at)) : far.flatMap(s => around(s.at, s === here ? 120 : 40, 6)), i < 0 ? lonlat(norm(S.map(s => placeVec(s.at)).reduce((a, b) => a.map((x, k) => x + b[k])))) : [here.at[1], here.at[0]], { pad: .14, min: .09 }));
+    this.lightUp([[...here.at, 170]]); return this.go(() => this.frame(i < 0 ? S.map(s => placeVec(s.at)) : far.flatMap(s => around(s.at, s === here ? 120 : 40, 6)), i < 0 ? lonlat(norm(S.map(s => placeVec(s.at)).reduce((a, b) => a.map((x, k) => x + b[k])))) : [here.at[1], here.at[0]], { pad: .14, min: .12 }));
   }
   route() {
     /* behind you a drawn line, ahead of you a dashed one; a stop nobody can place leaves a gap */
@@ -142,10 +142,13 @@ export class Stage {
 
   nameThings(now = performance.now()) {
     this.namedAt = now; const v = this.v || this.cam.view(), a = this.area(), items = [], F = 'Firmament Serif, Georgia, serif';
-    if (this.trip) { const i = this.trip.i, L = [...this.stars].sort((x, y) => Math.abs(x.k - i) - Math.abs(y.k - i)); for (const s of L) items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: s.hot ? 'hot' : '', size: s.hot ? 18 : 14, font: F, weight: s.hot ? 800 : 400, dy: s.r + 12 }); this.labels.choose(items, v, 9, a); return; }
-    const seen = new Set(); for (const s of this.stars) { if (seen.has(s.key)) continue; seen.add(s.key); items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: `t${s.tier}` + (s.hot ? ' hot' : s.low ? ' low' : ''), size: s.hot ? 19 : [0, 16, 14.5, 13][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, dy: s.r * .8 + 11 }); }
-    this.labels.choose(items, v, this.W < 700 ? (this.sel ? 9 : 16) : 40, a);
+    if (this.trip) { const i = this.trip.i, L = [...this.stars].sort((x, y) => Math.abs(x.k - i) - Math.abs(y.k - i)); for (const s of L) items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: s.hot ? 'hot' : '', size: s.hot ? 18 : 14, font: F, weight: s.hot ? 800 : 400, r: s.r * (s.hot ? 1.15 : 1), must: s.hot }); this.labels.choose(items, v, 9, a, this.dots(v)); return; }
+    const seen = new Set(); for (const s of this.stars) { if (seen.has(s.key)) continue; seen.add(s.key); items.push({ key: s.key, text: s.n[this.lang], v: s.v, cls: `t${s.tier}` + (s.hot ? ' hot' : s.low ? ' low' : ''), size: s.hot ? 19 : [0, 16, 14.5, 13][s.tier], font: F, weight: s.hot || s.tier === 1 ? 800 : 400, r: s.r, must: s.hot || s.tier === 1 }); }
+    this.labels.choose(items, v, this.W < 700 ? (this.sel ? 9 : 16) : 40, a, this.dots(v));
   }
+
+  /* every star as a disc on the screen, for the names to keep off */
+  dots(v) { return this.stars.map(s => ({ key: s.key, p: project(v, s.v), r: s.r * (s.tier === 3 ? .95 : .72) })).filter(d => d.p[2]); }
 
   /* ---------- the finger ---------- */
   /* the star under it, or the tradition whose land it touched */

@@ -73,19 +73,21 @@ export function checkSources(src, say) {
 }
 const cites = (src, refs, who, say) => { if (!Array.isArray(refs) || !refs.length) return say(`${who}: no source`); for (const r of refs) if (!src?.[keyOf(r)]) say(`${who}: unknown source "${keyOf(r)}"`); };
 
+/* other names and search words: a list of strings, or of [English, French] pairs */
+const names = (b, say, who) => { for (const k of ['alt', 'also']) if (b[k] && (!Array.isArray(b[k]) || b[k].some(a => !label(a)))) say(`${who}${k}: a list of names, each a string or an [English, French] pair`); };
 /* everything wrong with a tradition file, in words; an empty list means it can go in */
 export function check(t) {
   const out = [], say = s => out.push(`${t.id || '?'}: ${s}`), ids = new Set();
   if (!/^[a-z][a-z0-9-]*$/.test(t.id || '')) say('id must be lower-case letters, digits and dashes'); if (t.tier !== 1 && t.tier !== 2) say('tier must be 1 or 2');
   for (const k of ['n', 'place']) if (!label(t[k])) say(`${k}: missing, or not in both languages`);
   for (const k of ['people', 'region', 'when', 'intro', 'evidence', 'gap']) if (!text(t[k])) say(`${k}: missing, or not in both languages`);
-  if (!PARTS.includes(t.part)) say(`part "${t.part}" is not one of ${PARTS.join(', ')}`); if (!LIVES.includes(t.life)) say(`life "${t.life}" is not one of ${LIVES.join(', ')}`);
+  names(t, say, ''); if (!PARTS.includes(t.part)) say(`part "${t.part}" is not one of ${PARTS.join(', ')}`); if (!LIVES.includes(t.life)) say(`life "${t.life}" is not one of ${LIVES.join(', ')}`);
   if (t.life === 'living' && !text(t.today)) say('a living tradition says who lives it today ("today")'); if (t.care && !text(t.care)) say('care: not in both languages');
   if (!spot(t.at)) say('at: not a [latitude, longitude]'); if (!Array.isArray(t.spots) || !t.spots.length || t.spots.some(s => !spot(s) || !(s[2] > 0))) say('spots: a list of [latitude, longitude, radius in km]');
   checkSources(t.sources, say); const used = new Set(); const cite = (refs, who) => { cites(t.sources, refs, who, say); (refs || []).forEach(r => used.add(keyOf(r))); };
   for (const b of t.beings || []) {
     const who = `being ${b.id}`; if (!/^[a-z][a-z0-9-]*$/.test(b.id || '')) say(`${who}: bad id`); if (ids.has(b.id)) say(`${who}: twice`); ids.add(b.id);
-    if (!label(b.n)) say(`${who}: name`); if (!text(b.r)) say(`${who}: role not in both languages`); if (!text(b.x)) say(`${who}: text not in both languages`); if (b.v && !text(b.v)) say(`${who}: variant not in both languages`);
+    names(b, say, `${who}: `); if (!label(b.n)) say(`${who}: name`); if (!text(b.r)) say(`${who}: role not in both languages`); if (!text(b.x)) say(`${who}: text not in both languages`); if (b.v && !text(b.v)) say(`${who}: variant not in both languages`);
     if (!KINDS.includes(b.k)) say(`${who}: kind "${b.k}"`); if (!b.d?.length || b.d.some(d => !DOMAINS[d])) say(`${who}: domains ${b.d}`); if (![1, 2, 3].includes(b.m)) say(`${who}: size m is 1, 2 or 3`); cite(b.s, who);
   }
   for (const b of t.beings || []) for (const r of b.rel || []) { if (!TIES.includes(String(r[0]).replace('?', ''))) say(`being ${b.id}: tie "${r[0]}"`); if (!ids.has(r[1])) say(`being ${b.id}: tied to unknown "${r[1]}"`); if (r[1] === b.id) say(`being ${b.id}: tied to itself`); if (r[2] && !text(r[2])) say(`being ${b.id}: label of the tie with ${r[1]}`); }
@@ -104,7 +106,7 @@ export function checkCreatures(f, traditions = new Set()) {
   const out = [], say = s => out.push('creatures: ' + s), ids = new Set(), used = new Set(); checkSources(f.sources, say);
   for (const c of f.creatures || []) {
     const who = c.id; if (!/^[a-z][a-z0-9-]*$/.test(c.id || '') || ids.has(c.id)) say(`${who}: bad or repeated id`); ids.add(c.id);
-    if (!label(c.n)) say(`${who}: name`); for (const k of ['of', 'region', 'r', 'x', 'v']) if (!text(c[k])) say(`${who}: ${k} not in both languages`);
+    names(c, say, `${who}: `); if (!label(c.n)) say(`${who}: name`); for (const k of ['of', 'region', 'r', 'x', 'v']) if (!text(c[k])) say(`${who}: ${k} not in both languages`);
     if (!PARTS.includes(c.part)) say(`${who}: part`); if (!LIVES.includes(c.life)) say(`${who}: life`); if (!c.d?.length || c.d.some(d => !DOMAINS[d])) say(`${who}: domains`);
     if (!c.pins?.length || c.pins.some(p => !spot(p) || !label(p[2]))) say(`${who}: pins are [latitude, longitude, place]`); if (c.t && traditions.size && !traditions.has(c.t)) say(`${who}: unknown tradition ${c.t}`);
     cites(f.sources, c.s, who, say); (c.s || []).forEach(r => used.add(keyOf(r)));

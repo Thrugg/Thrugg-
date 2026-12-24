@@ -21,7 +21,7 @@ const chip = (h, html, cls = '') => `<button class="chip ${cls}" data-go="${h}">
 const row = (h, glyph, name, under, x) => `<li><button class="row" data-go="${h}">${glyph}<span><b>${name}</b><small>${under}</small></span>${x ? flagMark(x) : ''}</button></li>`;
 const sec = (title, html, cls = '') => html ? `<section class="${cls}"><h3>${title}</h3>${html}</section>` : '';
 const para = v => `<p>${L(v)}</p>`;
-const alts = b => [...(b.o ? [`<span lang="und">${esc(b.o)}</span>`] : []), ...(b.alt || []).map(esc)].join(' · ');
+const alts = b => [...(b.o ? [`<span lang="und">${esc(b.o)}</span>`] : []), ...(b.alt || []).map(say).filter(n => n !== b.o && n !== say(b.n)).map(esc)].join(' · ');
 const flagBox = x => x.flag ? `<p class="flagged">${flagMark(x)}<span><b>${t('flagB')}.</b> ${t(x.flag === 'told' ? 'flagO' : 'flagX')}</span></p>` : '';
 const src = (s, loc) => `${s.a ? L(s.a) + ', ' : ''}<cite>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${L(s.t)}</a>` : L(s.t)}</cite>${loc ? ' ' + esc(loc) : ''}${s.y ? `, ${D(s.y)}` : ''}`;
 /* the sources of one entry, with the exact place and whose voice each one is */
@@ -134,13 +134,13 @@ function endSearch() { $('.x[data-act=search-close]').hidden = true; $('#q').val
 /* ---------- about, with the coverage map ---------- */
 function about() {
   setMode('about'); earth(); const n = counts(A.T, A.C.creatures), G = A.G.gaps, list = k => PARTS.map(p => { const l = A.T.filter(T => T.tier === k && T.part === p); return l.map(T => { const z = sizeOf(T); return row('#t=' + T.id, mark(k), nameOf(T), `${L(PARTN[p])} · ${t('aRow', z.beings, z.stories, z.journeys)}`); }).join(''); }).join(''), key = (a, b) => say(a.n).localeCompare(say(b.n), S.lang);
-  sheet(`<div class="hd"><h1>${t('aTitle')}</h1></div><p class="lede">${t('aLead')}</p>
+  sheet(`<div class="hd"><h1>${t('aTitle')}</h1></div><div class="seg" role="group" aria-label="${esc(t('aLang'))}"><button data-act="lang" data-l="fr" aria-pressed="${S.lang === 'fr'}" lang="fr">Français</button><button data-act="lang" data-l="en" aria-pressed="${S.lang === 'en'}" lang="en">English</button></div><p class="lede">${t('aLead')}</p>
   ${sec(t('aMap'), `<canvas id="cover" role="img" aria-label="${esc(t('aMapAlt', n[1].traditions, n[2].traditions, n[3].total, G.length))}"></canvas><p class="key"><span>${mark(1)}${t('tier1')}</span><span>${mark(2)}${t('tier2')}</span><span>${mark(3)}${t('tier3s')}</span><span><svg class="mk ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg>${t('aGapKey')}</span></p>`)}
   <section><h3>${t('aIn')}</h3><h4>${mark(1)}${tierName(1)}</h4><p>${t('aT1', n[1].traditions, n[1].total)}</p><ul class="rows">${list(1)}</ul><h4>${mark(2)}${tierName(2)}</h4><p>${t('aT2', n[2].traditions, n[2].total)}</p><ul class="rows">${list(2)}</ul><h4>${mark(3)}${tierName(3)}</h4><p>${t('aT3', n[3].total)}</p><div class="chips">${[...A.C.creatures].sort(key).map(c => chip('#c=' + c.id, nameOf(c))).join('')}</div></section>
   ${sec(t('aGaps'), `<p>${t('aGapsX')}</p>${PARTS.map(p => { const l = G.filter(g => g.part === p); return l.length ? `<h4>${L(PARTN[p])}</h4><dl class="gaps">${l.map(g => `<dt>${nameOf(g)}</dt><dd>${L(g.why)}</dd>`).join('')}</dl>` : ''; }).join('')}`)}
   ${sec(t('aVoice'), `<p>${t('aVoiceX')}</p><dl class="gaps">${[['own', 'vOwn'], ['community', 'vCom'], ['near', 'vNear'], ['told', 'vTold'], ['colonial', 'vCol'], ['study', 'vStu']].map(([k, w]) => `<dt>${L(VOICEN[k])}</dt><dd>${t(w)}</dd>`).join('')}</dl><p class="flagged">${flagMark({ flag: true })}<span>${t('aFlag')}</span></p>`)}
   ${sec(t('aLiving'), `<p>${t('aLivingX')}</p>`)}${sec(t('aWrong'), `<p>${t('aWrongX')}</p>`)}
-  ${sec(t('aLang'), `<div class="seg" role="group" aria-label="${esc(t('aLang'))}"><button data-act="lang" data-l="fr" aria-pressed="${S.lang === 'fr'}" lang="fr">Français</button><button data-act="lang" data-l="en" aria-pressed="${S.lang === 'en'}" lang="en">English</button></div>`)}${sec(t('aData'), `<p>${t('aDataX')}</p><p>${t('aDate', A.updated && new Date(A.updated + 'T12:00').toLocaleDateString(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`)}`, ib('up', 'x', t('close'), 'style="margin-left:auto"'), { full: true });
+  ${sec(t('aData'), `<p>${t('aDataX')}</p><p>${t('aDate', A.updated && new Date(A.updated + 'T12:00').toLocaleDateString(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`)}`, ib('up', 'x', t('close'), 'style="margin-left:auto"'), { full: true });
   drawCoverage($('#cover'), A.T, A.C.creatures, G).catch(() => $('#cover')?.remove());
 }
 

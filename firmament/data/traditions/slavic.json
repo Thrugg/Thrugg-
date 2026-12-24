@@ -1,6 +1,6 @@
 {
 "id": "slavic", "tier": 2, "part": "europe", "life": "revived",
-"n": ["Slavic", "Slave"], "alt": ["Rus", "Polabian", "Russian", "Ukrainian", "Polish", "Serbian", "Polabe"],
+"n": ["Slavic", "Slave"], "also": ["Rus", "Polabian", "Russian", "Ukrainian", "Polish", "Serbian", "Polabe"],
 "people": ["Eastern, western and southern Slavs", "Slaves de l’Est, de l’Ouest et du Sud"],
 "region": ["From the Baltic coast to the Balkans and the upper Volga", "De la côte baltique aux Balkans et à la haute Volga"],
 "at": [50.4590, 30.5170], "place": ["Kyiv, Ukraine", "Kyiv, Ukraine"],

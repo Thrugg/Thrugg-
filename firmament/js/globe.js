@@ -143,6 +143,8 @@ export class Globe {
     const gl = this.gl, k = this.dpr, W = this.canvas.width, H = this.canvas.height; this.v = v; this.S = S; gl.viewport(0, 0, W, H);
     this.lens = [v.f * k, v.cx * k, v.cy * k, H]; const r = Math.hypot(...v.eye); this.z = [Math.max(1e-4, (r - 1) * .2), r + 1]; this.lim = Math.acos(Math.min(1, 1 / r));
     this.lod = Math.max(0, Math.log2(Math.max(1e-6, v.d / this.lens[0]) * 4096 / 6.2832)) - .4;
+    /* close up the picture of the mountains has no more detail to give: it steps back rather than turn to mist */
+    const px = this.lens[0] / this.dpr / Math.max(1e-6, v.d) * 6.2832 / 4096; this.plain = 1 - .62 * Math.min(1, Math.max(0, (px - 4.5) / 9));
     this.lampV = new Float32Array(64); this.lampA = new Float32Array(16); S.lamps.slice(0, 16).forEach((l, i) => { this.lampV.set([...l.v, l.r], 4 * i); this.lampA[i] = l.a; }); this.lampN = Math.min(16, S.lamps.length);
   }
   use(P) {
@@ -150,7 +152,7 @@ export class Globe {
     if (u.uLens) gl.uniform4fv(u.uLens, this.lens); if (u.uSize) gl.uniform2f(u.uSize, this.canvas.width, this.canvas.height); if (u.uZ) gl.uniform2fv(u.uZ, this.z); return u;
   }
   light(u) {
-    const gl = this.gl; gl.uniform1f(u.uLod, this.lod); gl.uniform1f(u.uDim, this.S.dim); gl.uniform1f(u.uHasRelief, this.tex.relief ? 1 : 0); gl.uniform1f(u.uHasGlow, this.tex.glow ? 1 : 0);
+    const gl = this.gl; gl.uniform1f(u.uLod, this.lod); gl.uniform1f(u.uDim, this.S.dim); gl.uniform1f(u.uHasRelief, this.tex.relief ? this.plain : 0); gl.uniform1f(u.uHasGlow, this.tex.glow ? 1 : 0);
     gl.uniform4fv(u.uLamp, this.lampV); gl.uniform1fv(u.uLampA, this.lampA); gl.uniform1i(u.uLamps, this.lampN);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.relief || this.blank); gl.uniform1i(u.uRelief, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex.glow || this.blank); gl.uniform1i(u.uGlow, 2); gl.activeTexture(gl.TEXTURE0);
   }

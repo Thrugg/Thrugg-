@@ -32,14 +32,15 @@ export function search(index, text, limit = 24) {
 }
 /* everything that can be found. themes: { sea: [en, fr] … } */
 export function entries(traditions, creatures, themes = {}) {
-  const two = v => Array.isArray(v) ? v : [v], o = [];
+  /* alt: other names, shown on the page; also: words that only help to find it. Each is a string, or a pair where the languages differ */
+  const two = v => Array.isArray(v) ? v : [v], more = b => [...(b.alt || []).flatMap(two).map(s => [s, .97]), ...(b.also || []).flatMap(two).map(s => [s, .94, 1])], o = [];
   for (const [d, n] of Object.entries(themes)) o.push({ key: '#d=' + d, type: 'theme', d, names: two(n).map(s => [s, .99]), boost: 3 });
   for (const t of traditions) {
-    o.push({ key: '#t=' + t.id, type: 'tradition', t, names: [...two(t.n).map(s => [s]), ...(t.alt || []).map(s => [s, .97]), ...two(t.people).map(s => [s, .8, 1]), ...two(t.place).map(s => [s, .6, 1])], boost: 8 });
-    for (const b of t.beings) o.push({ key: `#t=${t.id}/${b.id}`, type: 'being', t, x: b, names: [...two(b.n).map(s => [s]), ...(b.alt || []).map(s => [s, .97]), [b.o, .97], ...two(b.r).map(s => [s, .62, 1])], boost: b.m * 1.2 + (t.tier === 1 ? .6 : 0) });
+    o.push({ key: '#t=' + t.id, type: 'tradition', t, names: [...two(t.n).map(s => [s]), ...more(t), ...two(t.people).map(s => [s, .8, 1]), ...two(t.place).map(s => [s, .6, 1])], boost: 8 });
+    for (const b of t.beings) o.push({ key: `#t=${t.id}/${b.id}`, type: 'being', t, x: b, names: [...two(b.n).map(s => [s]), ...more(b), [b.o, .97], ...two(b.r).map(s => [s, .62, 1])], boost: b.m * 1.2 + (t.tier === 1 ? .6 : 0) });
     for (const s of t.stories) o.push({ key: `#t=${t.id}/${s.id}`, type: 'story', t, x: s, names: two(s.n).map(n => [n, .92]) });
     for (const j of t.journeys) { o.push({ key: `#t=${t.id}/${j.id}`, type: 'journey', t, x: j, names: two(j.n).map(n => [n, .92]), boost: .5 }); j.stops.forEach((s, i) => o.push({ key: `#t=${t.id}/${j.id}.${i + 1}`, type: 'stop', t, x: j, stop: s, names: two(s.n).map(n => [n, .7, 1]) })); }
   }
-  for (const c of creatures) o.push({ key: '#c=' + c.id, type: 'creature', x: c, names: [...two(c.n).map(s => [s]), ...(c.alt || []).map(s => [s, .97]), [c.o, .97], ...two(c.of).map(s => [s, .62, 1]), ...two(c.r).map(s => [s, .6, 1])], boost: 2 });
+  for (const c of creatures) o.push({ key: '#c=' + c.id, type: 'creature', x: c, names: [...two(c.n).map(s => [s]), ...more(c), [c.o, .97], ...two(c.of).map(s => [s, .62, 1]), ...two(c.r).map(s => [s, .6, 1])], boost: 2 });
   return o;
 }
