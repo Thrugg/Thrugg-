@@ -15,14 +15,31 @@ export const placeVec = at => vec(at[1], at[0]);
 /* a ring of points at `km` around a place, to frame a region */
 export function around(at, km, n = 10) { const a = at[0] * RAD, o = at[1] * RAD, d = km / KM; return Array.from({ length: n }, (_, i) => { const b = i / n * 2 * Math.PI, la = Math.asin(Math.sin(a) * Math.cos(d) + Math.cos(a) * Math.sin(d) * Math.cos(b)); return vec((o + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(a), Math.cos(d) - Math.sin(a) * Math.sin(la))) / RAD, la / RAD); }); }
 
+/* The browser can take the graphics away at any moment (little memory, a page left in the background). Without them only the red
+   ground of the page is left, so this never waits for long: after `ms` without graphics and `tries` attempts, 'wait' a little for
+   the browser to give them back, 'renew' the globe on a fresh canvas, or 'flat': give up, and the flat map takes its place */
+const WAITS = [500, 2000, 5000];
+export const mend = (ms, tries) => tries >= WAITS.length ? 'flat' : ms >= WAITS[tries] ? 'renew' : 'wait';
+
 export class Stage {
   constructor({ canvas, labels, onPick, onTouch, reduced, tier = 0 }) {
     this.canvas = canvas; this.g = new Globe(canvas); this.cam = new Camera(); this.labels = new Labels(labels); this.onPick = onPick; this.onTouch = onTouch; this.reduced = reduced; this.tier = tier;
     this.places = []; this.show = new Set([1, 2, 3]); this.sel = null; this.lamps = []; this.dim = 0; this.trip = null; this.touched = -1e9; this.dirty = true; this.slow = 0; this.ema = 16; this.lang = 0; this.free = null; this.stars = []; this.pop = 1;
-    this.input(); this.fitCanvas(); if (reduced) this.cam.spin.on = false;
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { Object.assign(this.g, { meshes: {}, lines: {}, tex: {}, paths: {} }); this.g.init(); this.lost = false; if (this.land) this.upload(); if (this.relief) this.g.setImage('relief', this.relief); this.glow(); this.restar(); if (this.trip) this.route(); this.dirty = true; });
+    this.attach(canvas); this.fitCanvas(); if (reduced) this.cam.spin.on = false; this.tries = 0; this.losses = 0; this.mended = -1e9; window.addEventListener('resize', () => { this.fitCanvas(); this.namedAt = 0; });
     this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.prev = 0; this.dirty = true; } });
+  }
+
+  /* ---------- losing the graphics, and getting them back ---------- */
+  attach(el) {
+    this.input(el); el.addEventListener('webglcontextlost', e => { e.preventDefault(); if (el === this.canvas) this.drop(); });
+    el.addEventListener('webglcontextrestored', () => { if (el !== this.canvas || !this.lost) return; try { Object.assign(this.g, { meshes: {}, lines: {}, tex: {}, paths: {} }); this.g.init(); if (!this.g.gl.isContextLost()) this.refill(); } catch (e) { /* mend() goes on trying */ } });
+  }
+  /* the names go with the globe: they would hang in the air */
+  drop() { if (this.lost || this.over) return; this.lost = true; this.lostAt = performance.now(); /* again within seconds: draw it lighter, and after five times stop trying */ const soon = this.lostAt - this.mended < 20000; this.losses = soon ? this.losses + 1 : 1; this.tries = this.losses > 5 ? WAITS.length : 0; if (soon && this.tier < 3) this.onTier?.(++this.tier); this.labels.root.hidden = true; }
+  refill() { this.lost = false; this.mended = performance.now(); this.labels.root.hidden = false; if (this.land) this.upload(); if (this.relief) this.g.setImage('relief', this.relief); this.glow(); this.restar(); if (this.trip) this.route(); this.dirty = true; }
+  renew() {
+    const old = this.canvas, el = old.cloneNode(false); this.tries++; try { const g = new Globe(el); if (g.gl.isContextLost()) return; this.g = g; } catch (e) { return; }
+    const had = document.activeElement === old; old.replaceWith(el); this.canvas = el; this.attach(el); this.g.resize(this.W, this.H, this.dpr()); this.refill(); if (had) el.focus({ preventScroll: true });
   }
 
   /* ---------- loading ---------- */
@@ -140,7 +157,9 @@ export class Stage {
     g.points('stars');
   }
   loop(now) {
-    requestAnimationFrame(this.loop); if (document.hidden || this.lost || this.asleep) { this.prev = 0; return; } const dt = this.prev ? now - this.prev : 16; this.prev = now;
+    if (this.over) return; requestAnimationFrame(this.loop); if (!this.lost && this.g.gl.isContextLost()) this.drop();
+    if (this.lost && !document.hidden) { const what = mend(performance.now() - this.lostAt, this.tries); if (what === 'renew') this.renew(); else if (what === 'flat') { this.over = true; this.onGone?.(); return; } }
+    if (document.hidden || this.lost || this.asleep) { this.prev = 0; return; } const dt = this.prev ? now - this.prev : 16; this.prev = now;
     if (!this.reduced) this.cam.spin.on = !this.sel && !this.trip && !this.quiet && now - this.touched > 7000;
     const s = Math.min(dt, 60) / 1000; let busy = this.cam.update(dt); if (this.drift(dt)) busy = true;
     if (this.pop < 1) { this.pop = Math.min(1, this.pop + s / .5); if (!this.trip) this.restar(); busy = true; }
@@ -177,8 +196,8 @@ export class Stage {
     for (const p of this.places) if (p.tier < 3 && (this.lit || this.show.has(p.tier))) for (const [la, lo, r] of p.spots) { const a = angle(vec(lo, la), q) * KM / r; if (a < k) { k = a; near = p; } }
     return near ? { key: near.key, at } : { at };
   }
-  input() {
-    const el = this.canvas, P = new Map(); let pinch = null, t0 = 0, last = 0, multi = false; const XY = e => [e.clientX - (this.box?.left || 0), e.clientY - (this.box?.top || 0)], touch = () => { this.touched = performance.now(); this.dirty = true; };
+  input(el) {
+    const P = new Map(); let pinch = null, t0 = 0, last = 0, multi = false; const XY = e => [e.clientX - (this.box?.left || 0), e.clientY - (this.box?.top || 0)], touch = () => { this.touched = performance.now(); this.dirty = true; };
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button) return; el.setPointerCapture?.(e.pointerId); const [x, y] = XY(e); P.set(e.pointerId, { x, y, sx: x, sy: y }); touch(); this.onTouch?.();
       if (P.size === 1) { multi = false; t0 = last = e.timeStamp; this.cam.grab(); } else if (P.size === 2) { multi = true; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
@@ -196,7 +215,6 @@ export class Stage {
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('wheel', e => { e.preventDefault(); touch(); this.touchedSince = true; const [x, y] = XY(e); this.cam.wheel(Math.exp(clamp(e.deltaY * (e.deltaMode ? 24 : 1), -240, 240) * (e.ctrlKey ? .01 : .0017)), x, y); }, { passive: false });
-    window.addEventListener('resize', () => { this.fitCanvas(); this.namedAt = 0; });
   }
   nudge(k) { this.touched = performance.now(); this.touchedSince = true; const a = this.area(); this.cam.wheel(k, a.x + a.w / 2, a.y + a.h / 2); this.dirty = true; }
 }

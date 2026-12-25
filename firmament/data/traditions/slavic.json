@@ -19,14 +19,14 @@
 "gap": ["We do not know a single full story about any of the gods. Family trees of Slavic gods are modern inventions, so almost no ties are drawn here.", "Nous ne connaissons aucun récit complet sur l’un des dieux. Les arbres généalogiques des dieux slaves sont des inventions modernes ; presque aucun lien n’est donc tracé ici."],
 "today": ["Since the 20th century small groups, often called Rodnovery, have built a new Slavic paganism. Burning or drowning a straw winter figure remains a common spring custom in Poland, Czechia and Slovakia.", "Depuis le XXe siècle, de petits groupes, souvent dits rodnovères, bâtissent un nouveau paganisme slave. Brûler ou noyer au printemps une figure d’hiver en paille reste une coutume courante en Pologne, en Tchéquie et en Slovaquie."],
 "sources": {
-"pc": { "t": ["Primary Chronicle, Kyiv", "Chronique des temps passés, Kyiv"], "y": "c. 1113", "k": "near" },
+"pc": { "t": ["Primary Chronicle, Kyiv", "Chronique des temps passés, Kyiv"], "y": "c. 1113", "k": "near", "p": "year" },
 "pr": { "a": ["Procopius of Caesarea", "Procope de Césarée"], "t": ["History of the Wars", "Histoire des guerres"], "y": "c. 550 CE", "k": "near" },
-"sx": { "a": "Saxo Grammaticus", "t": ["Deeds of the Danes", "La Geste des Danois"], "y": "c. 1200", "k": "near" },
+"sx": { "a": "Saxo Grammaticus", "t": ["Deeds of the Danes", "La Geste des Danois"], "y": "c. 1200", "k": "near", "p": "book" },
 "he": { "a": ["Helmold of Bosau", "Helmold de Bosau"], "t": ["Chronicle of the Slavs", "Chronique des Slaves"], "y": "c. 1170", "k": "near" },
 "eb": { "a": ["Ebbo and Herbord", "Ebbon et Herbord"], "t": ["Lives of Otto of Bamberg", "Vies d’Otton de Bamberg"], "y": "c. 1150–1160", "k": "near" },
 "ig": { "t": ["The Tale of Igor’s Campaign", "Le Dit de la campagne d’Igor"], "y": "c. 1187", "k": "near" },
-"af": { "a": ["Village tellers, collected by Alexander Afanasyev", "Conteurs de village, recueillis par Alexandre Afanassiev"], "t": ["Russian Folk Tales", "Contes populaires russes"], "y": "1855–1863", "k": "own" },
-"vk": { "a": ["Singers, collected by Vuk Karadžić", "Chanteurs, recueillis par Vuk Karadžić"], "t": ["Serbian Folk Songs", "Chants populaires serbes"], "y": "1841–1862", "k": "own" },
+"af": { "a": ["Village tellers, collected by Alexander Afanasyev", "Conteurs de village, recueillis par Alexandre Afanassiev"], "t": ["Russian Folk Tales", "Contes populaires russes"], "y": "1855–1863", "k": "own", "p": "tale" },
+"vk": { "a": ["Singers, collected by Vuk Karadžić", "Chanteurs, recueillis par Vuk Karadžić"], "t": ["Serbian Folk Songs", "Chants populaires serbes"], "y": "1841–1862", "k": "own", "p": "vol" },
 "iv": { "a": "Linda J. Ivanits", "t": ["Russian Folk Belief", "Russian Folk Belief"], "y": "1989", "k": "study" }
 },
 "beings": [

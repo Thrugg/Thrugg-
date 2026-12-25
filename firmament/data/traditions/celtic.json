@@ -26,7 +26,7 @@
 "lg": { "t": ["Lebor Gabála Érenn, the Book of Invasions (Irish)", "Lebor Gabála Érenn, le Livre des conquêtes (irlandais)"], "y": "11th c. CE", "k": "near" },
 "tb": { "t": ["Táin Bó Cúailnge, the Cattle Raid of Cooley (Irish)", "Táin Bó Cúailnge, la Razzia des vaches de Cooley (irlandais)"], "y": "8th–12th c. CE", "k": "near" },
 "oe": { "t": ["The Dream of Óengus; The Wooing of Étaín (Irish)", "Le Rêve d’Óengus ; La Courtise d’Étaín (irlandais)"], "y": "8th–12th c. CE", "k": "near" },
-"ma": { "t": ["The Four Branches of the Mabinogi (Welsh)", "Les Quatre Branches du Mabinogi (gallois)"], "y": "11th–12th c. CE, copied 14th c.", "k": "near", "u": "https://www.gutenberg.org/ebooks/5160" },
+"ma": { "t": ["The Four Branches of the Mabinogi (Welsh)", "Les Quatre Branches du Mabinogi (gallois)"], "y": "11th–12th c. CE, copied 14th c.", "k": "near", "p": "branch", "u": "https://www.gutenberg.org/ebooks/5160" },
 "co": { "t": ["Sanas Cormaic, Cormac’s Glossary (Irish)", "Sanas Cormaic, glossaire de Cormac (irlandais)"], "y": "c. 900 CE", "k": "near" },
 "og": { "a": "Dáithí Ó hÓgáin", "t": ["The Lore of Ireland", "The Lore of Ireland"], "y": "2006", "k": "study" }
 },

@@ -22,7 +22,7 @@
 "co": { "a": "Gregorio Condori Mamani, Asunta Quispe Huamán", "t": ["Andean Lives (Quechua)", "De nosotros, los Runas (quechua)"], "y": "1977", "k": "own" },
 "qe": { "a": ["Tellers of Q’ero, recorded by Óscar Núñez del Prado", "Conteurs de Q’ero, recueillis par Óscar Núñez del Prado"], "t": ["The myth of Inkarrí", "Le mythe d’Inkarrí"], "y": "1955", "k": "own" },
 "un": { "a": "UNESCO", "t": ["Pilgrimage to the sanctuary of the Lord of Qoyllurit’i", "Pèlerinage au sanctuaire du seigneur de Qoyllurit’i"], "y": "2011", "k": "community" },
-"hu": { "t": ["The Huarochirí Manuscript (Quechua)", "Le Manuscrit de Huarochirí (quechua)"], "y": "c. 1608", "k": "told" },
+"hu": { "t": ["The Huarochirí Manuscript (Quechua)", "Le Manuscrit de Huarochirí (quechua)"], "y": "c. 1608", "k": "told", "p": "ch" },
 "ga": { "a": "Garcilaso de la Vega, el Inca", "t": ["Royal Commentaries of the Incas", "Commentaires royaux des Incas"], "y": "1609", "k": "told" },
 "gp": { "a": "Felipe Guaman Poma de Ayala", "t": ["The First New Chronicle and Good Government", "Nouvelle Chronique et bon gouvernement"], "y": "1615", "k": "told" },
 "be": { "a": "Juan de Betanzos", "t": ["Narrative of the Incas", "Suma y narración de los Incas"], "y": "1551", "k": "colonial" },

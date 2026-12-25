@@ -17,10 +17,13 @@ const styled = () => new Promise(ok => { const l = $('#css'); if (l.media === 'a
 /* the globe opens on the person's side of the Earth, guessed from the clock's time zone alone */
 const lon0 = () => Math.max(-150, Math.min(150, -new Date().getTimezoneOffset() / 4));
 
+/* no graphics, or no more of them: the flat map and the list stand where the globe was */
+function noGlobe() { A.stage = null; const el = document.createElement('div'); el.id = 'flat'; $('#globe')?.replaceWith(el); }
+
 async function boot() {
   step(.12); await styled(); step(.24); const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, blur = () => { if (document.activeElement === $('#q')) $('#q').blur(); };
   if (!A.sky) { A.sky = new Sky({ canvas: $('#sky'), reduced: calm, onPick: onStar, onTouch: blur }); }
-  if (!A.stage) try { A.stage = new Stage({ canvas: $('#globe'), labels: $('#labels'), reduced: calm, tier: S.ui.tier || 0, onPick, onTouch: () => { blur(); onGlobe(); } }); A.stage.onTier = n => { S.ui.tier = n; save(); }; } catch (e) { A.stage = null; const el = document.createElement('div'); el.id = 'flat'; $('#globe')?.replaceWith(el); }
+  if (!A.stage) try { A.stage = new Stage({ canvas: $('#globe'), labels: $('#labels'), reduced: calm, tier: S.ui.tier || 0, onPick, onTouch: () => { blur(); onGlobe(); } }); A.stage.onTier = n => { S.ui.tier = n; save(); }; A.stage.onGone = () => { noGlobe(); ready(); tiers(); if (A.booted) route(); }; } catch (e) { noGlobe(); }
   shellText(); const st = A.stage; let ix;
   try { [ix] = await Promise.all([json('data/index.json'), st && st.load('data/land.json', step)]); }
   catch (e) { $('#load').classList.add('still'); notice(t('loadFail'), t('retry'), () => { $('#notice').hidden = true; $('#load').classList.remove('still'); boot(); }); return; }

@@ -21,15 +21,15 @@
 "care": ["The calls by which shamans invite their own spirits, and the names and places of family spirits.", "Les appels par lesquels les chamanes invitent leurs propres esprits, et les noms et lieux des esprits de famille."],
 "today": ["Suppressed under Buddhist rulers and again under communism, practised openly since 1990. The state holds ceremonies on sacred mountains, and travellers walk three times around an ovoo, a cairn for the spirits of the place.", "Réprimée sous les souverains bouddhistes puis sous le communisme, elle est pratiquée au grand jour depuis 1990. L’État tient des cérémonies sur des montagnes sacrées, et les voyageurs font trois fois le tour d’un ovoo, un cairn pour les esprits du lieu."],
 "sources": {
-"sh": { "t": ["The Secret History of the Mongols", "L’Histoire secrète des Mongols"], "y": "13th c. CE", "k": "own" },
+"sh": { "t": ["The Secret History of the Mongols", "L’Histoire secrète des Mongols"], "y": "13th c. CE", "k": "own", "p": "para" },
 "at": { "a": "Lubsandanzan", "t": ["Altan Tobchi, the Golden Summary", "Altan Tobchi, le Sommaire d’or"], "y": "17th c. CE", "k": "own" },
 "gs": { "t": ["Epic of Geser, Mongolian edition printed in Beijing", "Épopée de Geser, édition mongole imprimée à Pékin"], "y": "1716", "k": "own" },
 "rn": { "a": "Byambyn Rinchen", "t": ["Les matériaux pour l’étude du chamanisme mongol", "Les matériaux pour l’étude du chamanisme mongol"], "y": "1959–1975", "k": "own" },
 "kh": { "a": "Pureviin Khorloo, Hilary Roe Metternich", "t": ["Mongolian Folktales", "Mongolian Folktales"], "y": "1996", "k": "own" },
 "un": { "a": "UNESCO", "t": ["Great Burkhan Khaldun Mountain; Mongolian practices of worshipping the sacred sites; traditional music of the Morin Khuur", "Montagne Grand Burkhan Khaldun ; pratiques mongoles de vénération des sites sacrés ; musique traditionnelle du morin khuur"], "y": "2003–2017", "k": "community" },
 "ok": { "t": ["Old Turkic inscriptions of the Orkhon valley", "Inscriptions en vieux turc de la vallée de l’Orkhon"], "y": "c. 732–735 CE", "k": "near" },
-"cp": { "a": ["John of Plano Carpini", "Jean de Plan Carpin"], "t": ["History of the Mongols", "Histoire des Mongols"], "y": "1247", "k": "near" },
-"rb": { "a": ["William of Rubruck", "Guillaume de Rubrouck"], "t": ["Journey to the Eastern Parts", "Voyage dans l’Empire mongol"], "y": "1255", "k": "near" },
+"cp": { "a": ["John of Plano Carpini", "Jean de Plan Carpin"], "t": ["History of the Mongols", "Histoire des Mongols"], "y": "1247", "k": "near", "p": "ch" },
+"rb": { "a": ["William of Rubruck", "Guillaume de Rubrouck"], "t": ["Journey to the Eastern Parts", "Voyage dans l’Empire mongol"], "y": "1255", "k": "near", "p": "ch" },
 "bz": { "a": "Dorji Banzarov", "t": ["The Black Faith, or Shamanism among the Mongols", "La Foi noire, ou le chamanisme chez les Mongols"], "y": "1846", "k": "told" },
 "hs": { "a": "Walther Heissig", "t": ["The Religions of Mongolia", "Les religions de la Mongolie"], "y": "1970", "k": "study" }
 },

@@ -19,10 +19,10 @@
 "evidence": ["Clay tablets in Sumerian and Akkadian, by the thousands, often broken. Many poems are known from schoolboys’ copies. Most Sumerian names have an Akkadian twin, given here as another name.", "Des tablettes d’argile en sumérien et en akkadien, par milliers, souvent brisées. Beaucoup de poèmes sont connus par des copies d’écoliers. La plupart des noms sumériens ont un équivalent akkadien, donné ici comme autre nom."],
 "gap": ["Elam, the Hurrians and the Hittites next door are not covered. Tablets with better endings may still be in the ground.", "Les voisins, Élam, Hourrites et Hittites, ne sont pas couverts. Des tablettes mieux conservées dorment peut-être encore en terre."],
 "sources": {
-"ee": { "t": ["Enūma eliš, the Babylonian poem of creation", "Enūma eliš, le poème babylonien de la création"], "y": "late 2nd millennium BCE", "k": "own" },
-"gi": { "t": ["Epic of Gilgamesh, standard version", "Épopée de Gilgamesh, version standard"], "y": "c. 1100 BCE", "k": "own" },
-"ah": { "t": ["Atra-ḫasīs", "Atra-ḫasīs"], "y": "c. 1650 BCE", "k": "own" },
-"id": { "t": ["Inana’s descent to the nether world (Sumerian)", "La descente d’Inanna aux enfers (sumérien)"], "y": "copied c. 1750 BCE", "k": "own" },
+"ee": { "t": ["Enūma eliš, the Babylonian poem of creation", "Enūma eliš, le poème babylonien de la création"], "y": "late 2nd millennium BCE", "k": "own", "p": "tablet" },
+"gi": { "t": ["Epic of Gilgamesh, standard version", "Épopée de Gilgamesh, version standard"], "y": "c. 1100 BCE", "k": "own", "p": "tablet" },
+"ah": { "t": ["Atra-ḫasīs", "Atra-ḫasīs"], "y": "c. 1650 BCE", "k": "own", "p": "tablet" },
+"id": { "t": ["Inana’s descent to the nether world (Sumerian)", "La descente d’Inanna aux enfers (sumérien)"], "y": "copied c. 1750 BCE", "k": "own", "p": "line" },
 "dr": { "t": ["Dumuzid’s dream (Sumerian)", "Le rêve de Dumuzi (sumérien)"], "y": "copied c. 1750 BCE", "k": "own" },
 "ie": { "t": ["Inana and Enki (Sumerian)", "Inanna et Enki (sumérien)"], "y": "copied c. 1750 BCE", "k": "own" },
 "ew": { "t": ["Enki and the world order (Sumerian)", "Enki et l’ordre du monde (sumérien)"], "y": "copied c. 1750 BCE", "k": "own" },
@@ -34,7 +34,7 @@
 "ad": { "t": ["Adapa and the south wind", "Adapa et le vent du sud"], "y": "14th c. BCE", "k": "own" },
 "et": { "t": ["Etana", "Etana"], "y": "2nd millennium BCE", "k": "own" },
 "ne": { "t": ["Nergal and Ereškigal", "Nergal et Ereshkigal"], "y": "14th–7th c. BCE", "k": "own" },
-"er": { "t": ["Erra and Išum", "Erra et Ishum"], "y": "8th c. BCE", "k": "own" },
+"er": { "t": ["Erra and Išum", "Erra et Ishum"], "y": "8th c. BCE", "k": "own", "p": "tablet" },
 "ha": { "t": ["Laws of Hammurabi, prologue and epilogue", "Lois d’Hammurabi, prologue et épilogue"], "y": "c. 1750 BCE", "k": "own" },
 "hy": { "t": ["Hymns and prayers: Nisaba, Gula, Šamaš, Lamaštu", "Hymnes et prières : Nisaba, Gula, Shamash, Lamashtu"], "y": "2nd–1st millennium BCE", "k": "own" },
 "bg": { "a": "Jeremy Black, Anthony Green", "t": ["Gods, Demons and Symbols of Ancient Mesopotamia", "Gods, Demons and Symbols of Ancient Mesopotamia"], "y": "1992", "k": "study" }

@@ -19,13 +19,13 @@
 "gap": ["China has 55 officially recognised minorities with traditions of their own: Miao, Yi, Zhuang, Dai, Nakhi and many more. None is shown yet, and they should not be read as part of this page.", "La Chine compte 55 minorités officiellement reconnues, avec leurs propres traditions : Miao, Yi, Zhuang, Dai, Naxi et bien d’autres. Aucune ne figure encore ici, et cette page ne parle pas pour elles."],
 "today": ["Temples to Mazu, Guan Yu and Guanyin are busy from Fujian to San Francisco. Families burn incense and paper money for their dead at Qingming and send off the Kitchen God before New Year.", "Les temples de Mazu, Guan Yu et Guanyin sont fréquentés du Fujian à San Francisco. Les familles brûlent encens et papier-monnaie pour leurs morts à Qingming et prennent congé du dieu du foyer avant le Nouvel An."],
 "sources": {
-"sh": { "t": ["Classic of Mountains and Seas", "Livre des monts et des mers"], "y": "4th–1st c. BCE", "k": "own" },
+"sh": { "t": ["Classic of Mountains and Seas", "Livre des monts et des mers"], "y": "4th–1st c. BCE", "k": "own", "p": "ch" },
 "cc": { "a": ["Qu Yuan and others", "Qu Yuan et autres"], "t": ["Songs of Chu, with the Heavenly Questions", "Chants de Chu, avec les Questions au Ciel"], "y": "4th–2nd c. BCE", "k": "own" },
-"hn": { "a": ["Liu An and scholars", "Liu An et ses lettrés"], "t": ["Huainanzi", "Huainanzi"], "y": "139 BCE", "k": "own" },
-"sj": { "a": "Sima Qian", "t": ["Records of the Grand Historian", "Mémoires historiques"], "y": "c. 90 BCE", "k": "own" },
+"hn": { "a": ["Liu An and scholars", "Liu An et ses lettrés"], "t": ["Huainanzi", "Huainanzi"], "y": "139 BCE", "k": "own", "p": "ch" },
+"sj": { "a": "Sima Qian", "t": ["Records of the Grand Historian", "Mémoires historiques"], "y": "c. 90 BCE", "k": "own", "p": "ch" },
 "fs": { "a": "Ying Shao", "t": ["Fengsu tongyi, on Customs", "Fengsu tongyi, sur les coutumes"], "y": "c. 195 CE", "k": "own" },
 "xz": { "a": "Xu Zheng", "t": ["Sanwu liji, quoted in the Yiwen leiju", "Sanwu liji, cité dans le Yiwen leiju"], "y": "3rd c. CE", "k": "own" },
-"xy": { "a": ["Attributed to Wu Cheng’en", "Attribué à Wu Cheng’en"], "t": ["Journey to the West", "La Pérégrination vers l’Ouest"], "y": "1592", "k": "own" },
+"xy": { "a": ["Attributed to Wu Cheng’en", "Attribué à Wu Cheng’en"], "t": ["Journey to the West", "La Pérégrination vers l’Ouest"], "y": "1592", "k": "own", "p": "ch" },
 "un": { "a": "UNESCO", "t": ["Mazu belief and customs", "La croyance et les coutumes de Mazu"], "y": "2009", "k": "community" },
 "ya": { "a": "Lihui Yang, Deming An", "t": ["Handbook of Chinese Mythology", "Handbook of Chinese Mythology"], "y": "2005", "k": "own" }
 },

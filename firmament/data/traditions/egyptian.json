@@ -19,9 +19,9 @@
 "evidence": ["Three thousand years of temples, tombs and papyri, all by Egyptians. The myths are mostly hinted at in spells and hymns; the only full telling of the death of Osiris is by a Greek, Plutarch.", "Trois mille ans de temples, de tombes et de papyrus, tous égyptiens. Les mythes sont surtout évoqués dans des formules et des hymnes ; le seul récit complet de la mort d’Osiris est d’un Grec, Plutarque."],
 "gap": ["Each town had its own god and creation story; only a few are here. What farmers and women believed at home is much less known than what priests wrote.", "Chaque ville avait son dieu et son récit de création ; seuls quelques-uns figurent ici. Les croyances des paysans et des femmes sont bien moins connues que les écrits des prêtres."],
 "sources": {
-"pt": { "t": ["Pyramid Texts (Sethe’s paragraph numbers)", "Textes des Pyramides (paragraphes de Sethe)"], "y": "c. 2350–2150 BCE", "k": "own" },
-"ct": { "t": ["Coffin Texts", "Textes des Sarcophages"], "y": "c. 2100–1700 BCE", "k": "own" },
-"bd": { "t": ["Book of Going Forth by Day (Book of the Dead)", "Livre pour sortir au jour (Livre des Morts)"], "y": "from c. 1550 BCE", "k": "own" },
+"pt": { "t": ["Pyramid Texts (Sethe’s paragraph numbers)", "Textes des Pyramides (paragraphes de Sethe)"], "y": "c. 2350–2150 BCE", "k": "own", "p": "para" },
+"ct": { "t": ["Coffin Texts", "Textes des Sarcophages"], "y": "c. 2100–1700 BCE", "k": "own", "p": "spell" },
+"bd": { "t": ["Book of Going Forth by Day (Book of the Dead)", "Livre pour sortir au jour (Livre des Morts)"], "y": "from c. 1550 BCE", "k": "own", "p": "spell" },
 "am": { "t": ["Amduat, the book of the hidden chamber", "Amdouat, le livre de la chambre cachée"], "y": "c. 1450 BCE", "k": "own" },
 "hc": { "t": ["Book of the Heavenly Cow", "Livre de la Vache du Ciel"], "y": "c. 1320 BCE", "k": "own", "u": "https://www.gutenberg.org/ebooks/9411" },
 "os": { "t": ["Hymn to Osiris, stela of Amenmose (Louvre C 286)", "Hymne à Osiris, stèle d’Aménmosé (Louvre C 286)"], "y": "c. 1400 BCE", "k": "own" },
@@ -34,7 +34,7 @@
 "ph": { "t": ["Texts of the temples of Philae and Dendera", "Textes des temples de Philae et de Dendéra"], "y": "3rd c. BCE to 1st c. CE", "k": "own" },
 "fa": { "t": ["Famine Stela, Sehel", "Stèle de la Famine, Séhel"], "y": "2nd c. BCE", "k": "own" },
 "he": { "a": ["Herodotus", "Hérodote"], "t": ["Histories", "Histoires"], "y": "c. 430 BCE", "k": "near" },
-"pl": { "a": ["Plutarch", "Plutarque"], "t": ["On Isis and Osiris", "Sur Isis et Osiris"], "y": "c. 100 CE", "k": "near", "u": "https://www.gutenberg.org/ebooks/9411" },
+"pl": { "a": ["Plutarch", "Plutarque"], "t": ["On Isis and Osiris", "Sur Isis et Osiris"], "y": "c. 100 CE", "k": "near", "p": "ch", "u": "https://www.gutenberg.org/ebooks/9411" },
 "wi": { "a": "Richard H. Wilkinson", "t": ["The Complete Gods and Goddesses of Ancient Egypt", "The Complete Gods and Goddesses of Ancient Egypt"], "y": "2003", "k": "study" }
 },
 "beings": [
