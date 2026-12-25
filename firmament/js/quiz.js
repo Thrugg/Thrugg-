@@ -91,3 +91,13 @@ export function nextStreak(prev, today) { if (prev?.last === today) return prev;
 export const liveStreak = (s, today) => s?.n && (s.last === today || s.last === before(today)) ? s.n : 0;
 /* the row of squares one sends to a friend */
 export const squares = log => log.map(x => x.ok ? '🟩' : x.km > 0 && x.km < 800 ? '🟨' : '🟥').join('');
+
+/* a game as it is kept on the device: which questions, how far, what was answered */
+const asked = qs => qs.map(q => [q.x.key, ...(q.options || []).map(o => o.key)].join()).join('|');
+export const pack = g => ({ seed: g.seed, ks: hash(asked(g.qs)), i: g.i, pts: g.pts, row: g.row, over: !!g.over, log: g.log.map(({ ok, km, p }) => ({ ok, km, p })), said: g.said && (({ way, ...a }) => a)(g.said) });
+/* → the same game again, or null when it is another day's, damaged, or when the atlas has changed since and asks other questions */
+export function revive(run, seed, qs) {
+  if (!run || run.seed !== seed || !Array.isArray(run.log) || run.ks !== hash(asked(qs))) return null; const n = qs.length, { i, log, over } = run, said = !over && run.said || null;
+  if (!Number.isInteger(i) || i < 0 || i > n || over !== (i === n) || log.length !== i + (said ? 1 : 0) || ![run.pts, run.row, ...log.map(l => l?.p)].every(Number.isFinite)) return null;
+  return { i, over, said, pts: run.pts, row: run.row, log: log.map((l, k) => ({ ...l, x: qs[k].x })) };
+}

@@ -21,7 +21,7 @@ First version built 24 December 2026.
 | `js/travel.js` | The journey player: play, pause, the bar with its stops. |
 | `js/quiz.js`, `js/play.js` | The quizzes. First what is asked from a seed, what is fair to ask, scores and days in a row (pure; seeds and scores copied from Méridien). Then the screens. |
 | `js/ui.js`, `js/coverage.js`, `js/app.js`, `js/main.js` | Every page, the flat coverage map (also shown instead of the globe where there is no WebGL 2), what the pages share, start-up. |
-| `js/i18n.js`, `js/store.js` | The interface in French and English, French dates of sources; what is remembered on the device (`firmament.v1`: language, last pages, quiz records and days in a row). |
+| `js/i18n.js`, `js/store.js` | The interface in French and English, French dates of sources; what is remembered on the device (`firmament.v1`: language, last pages, quiz records, days in a row, today’s games as far as they went). |
 | `tools/check.mjs` | Checks the data and counts it. `tools/fonts.py` rebuilds the typeface subset. |
 
 ## The fields
@@ -42,7 +42,7 @@ A text is `["English", "French"]`. A name is one string, or a pair when the two 
 | `time` | when it is known to be alive: `from` `[earliest, latest]` for its first dated trace, `to` for its end (never on a living tradition), `again` for a revival; `x` says why, `d` where the dates were read. A year is a whole number, BCE negative, and there is no year 0 |
 | `texts` | key texts for the timeline: `n` name, `y` `[earliest, latest]`, `x` a remark, `s` a key of `sources`, `d` where the date was read |
 | `today`, `care` | who lives the tradition now (required if `living`); what is left out on purpose |
-| `sources` | `key: { a: author, t: title, y: date, k: voice, u: https link }`; `a` and `u` are optional. The date is written once, in English (`c. 1890`, `late 5th c. BCE`, `since 2002`); the app reads it in French, and the check names any word it does not know |
+| `sources` | `key: { a: author, t: title, y: date, k: voice, u: https link }`; `a` and `u` are optional. `p` says what a bare number counts in this source (`ch`, `book`, `line`, `tablet`…, the list is `PARTS_OF` in `js/model.js`): with it `id 8` prints as “ch. 8”; the check refuses a bare number without it. The date is written once, in English (`c. 1890`, `late 5th c. BCE`, `since 2002`); the app reads it in French, and the check names any word it does not know |
 | `beings`, `stories`, `journeys` | below |
 
 **A figure:** `id`; `m` size, 1 to 3; `n`; `alt` other names, shown; `also` search words, not shown; `o` name in its own script; `k` kind (`first`, `elder`, `god`, `spirit`, `hero`, `beast`); `d` what it is about, first one gives the colour; `r` one line; `x` text; `v` other versions; `sym` the sign to know the figure by, for the quiz (below); `rel` ties; `s` sources, `"key"` or `"key chapter.line"`.

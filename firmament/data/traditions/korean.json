@@ -17,7 +17,7 @@
 "today": ["Shamans, called mudang or on Jeju simbang, still hold rites for the dead, for luck and for fishing boats. South Korea celebrates Dangun’s founding of the country on 3 October.", "Les chamanes, mudang ou, à Jeju, simbang, tiennent toujours des rites pour les morts, la chance et les bateaux de pêche. La Corée du Sud fête le 3 octobre la fondation du pays par Dangun."],
 "sources": {
 "yg": { "a": "Yi Gyu-bo", "t": ["The Lay of King Dongmyeong", "Le Chant du roi Dongmyeong"], "y": "1193", "k": "own" },
-"sy": { "a": ["Iryeon, monk", "Iryeon, moine"], "t": ["Samguk yusa, Memorabilia of the Three Kingdoms", "Samguk yusa, Gestes mémorables des Trois Royaumes"], "y": "c. 1281", "k": "own" },
+"sy": { "a": ["Iryeon, monk", "Iryeon, moine"], "t": ["Samguk yusa, Memorabilia of the Three Kingdoms", "Samguk yusa, Gestes mémorables des Trois Royaumes"], "y": "c. 1281", "k": "own", "p": "book" },
 "jj": { "a": ["Jeju shamans, recorded by Hyun Yong-jun", "Chamanes de Jeju, recueillis par Hyun Yong-jun"], "t": ["Jeju-do musok jaryo sajeon, Materials on Jeju Shamanism; Legends of Jeju", "Jeju-do musok jaryo sajeon, Matériaux sur le chamanisme de Jeju ; Légendes de Jeju"], "y": "1976–1980", "k": "own" },
 "km": { "a": ["Mainland shamans, recorded by Kim Tae-gon", "Chamanes du continent, recueillis par Kim Tae-gon"], "t": ["Hanguk muga jip, Collected Korean Shaman Songs", "Hanguk muga jip, Recueil de chants chamaniques coréens"], "y": "1971–1980", "k": "own" },
 "un": { "a": "UNESCO", "t": ["Jeju Chilmeoridang Yeongdeunggut", "Le Yeongdeunggut du Chilmeoridang de Jeju"], "y": "2009", "k": "community" },

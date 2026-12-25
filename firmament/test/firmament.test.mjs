@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { check, checkCreatures, checkGaps, colonialOnly, counts, prepare, prepareCreatures, siblings, kids, folks, sizeOf, DOMAINS, PARTS, VOICES, keyOf } from '../js/model.js';
+import { check, checkCreatures, checkGaps, colonialOnly, counts, prepare, prepareCreatures, siblings, kids, folks, sizeOf, DOMAINS, PARTS, VOICES, keyOf, bare, placesIn, PARTS_OF } from '../js/model.js';
 import { layout, levels } from '../js/layout.js';
 import { fold, typo, makeIndex, entries, search } from '../js/search.js';
 import { level, root as rootOf, steps, landing, hub } from '../js/nav.js';
@@ -13,7 +13,8 @@ import { Camera } from '../js/camera.js';
 import { meet, apart, arrange, boxOf } from '../js/labels.js';
 import { dashOf } from '../js/globe.js';
 import { START, NOW, placeOf, yearAt, yearText, spanText, lightOf, isNear, allTexts, whereAt, dateSources, checkTime } from '../js/when.js';
-import { MODES, ROUNDS, rng, day, isDay, parseLink, stock, deal, past, pastFr, scoreOne, scorePlace, offBy, streakBonus, nextStreak, liveStreak, squares } from '../js/quiz.js';
+import { MODES, ROUNDS, rng, day, isDay, parseLink, stock, deal, past, pastFr, scoreOne, scorePlace, offBy, streakBonus, nextStreak, liveStreak, squares, pack, revive } from '../js/quiz.js';
+import { Stage, mend } from '../js/stage.js';
 import { build, lines } from '../js/mesh.js';
 import { S, record } from '../js/store.js';
 import { dateFr, thin, say, DOM, REALMN, PARTN, KINDN, VOICEN, LIFEN, PLACEDN, TIEN, tieWords, keys } from '../js/i18n.js';
@@ -186,6 +187,30 @@ test('quiz: links, days in a row, the first game of the day counts, squares to s
 });
 
 /* ---------- the globe ---------- */
+test('quiz: a game left half way comes back at the same question, a finished one stays finished; another day, other questions or damage start afresh', () => {
+  const pools = stock(T, C); for (const mode of MODES) {
+    const seed = '2026-12-25', qs = deal(mode, seed, pools), log = qs.slice(0, 4).map((q, k) => ({ x: q.x, ok: k % 2 === 0, km: null, p: k * 100 })), said = { ok: false, p: 0, plus: 0, km: 900, tap: [1, 2], near: [3, 4], way: [{}] };
+    const kept = g => JSON.parse(JSON.stringify(pack(g))), g = { seed, qs, i: 4, pts: 600, row: 1, log, said: null, over: false }, r = kept(g), back = revive(r, seed, deal(mode, seed, stock(T, C)));
+    assert.deepEqual({ ...back }, { i: 4, over: false, said: null, pts: 600, row: 1, log }); assert.deepEqual(revive(kept({ ...g, i: 3, said }), seed, qs).said, (({ way, ...a }) => a)(said));
+    const done = revive(kept({ ...g, i: ROUNDS, over: true, log: qs.map(q => ({ x: q.x, ok: true, km: null, p: 900 })) }), seed, qs); assert.ok(done.over && done.log.length === ROUNDS);
+    assert.equal(revive(r, '2026-12-26', deal(mode, '2026-12-26', pools)), null); assert.equal(revive(r, seed, qs.slice().reverse()), null); assert.equal(revive(undefined, seed, qs), null);
+    for (const bad of [{ i: 5 }, { i: 11 }, { log: null }, { pts: null }, { over: true }]) assert.equal(revive({ ...r, ...bad }, seed, qs), null, JSON.stringify(bad)); }
+});
+test('globe: when the graphics are lost the red ground never stays alone: the globe is built again, or the flat map takes over', () => {
+  assert.equal(mend(0, 0), 'wait'); assert.equal(mend(600, 0), 'renew'); assert.equal(mend(1e6, 3), 'flat'); const keep = { document: globalThis.document, raf: globalThis.requestAnimationFrame };
+  try { globalThis.document = { hidden: false }; let next = null; globalThis.requestAnimationFrame = f => { next = f; };
+    for (const works of [true, false]) { let now = 1000, gone = 0; const clock = performance.now; performance.now = () => now; try {
+      const s = Object.assign(Object.create(Stage.prototype), { g: { gl: { isContextLost: () => true } }, tries: 0, losses: 0, mended: -1e9, tier: 0, asleep: true, labels: { root: { hidden: false } }, glow() { }, restar() { }, onGone() { gone++; } });
+      s.renew = function () { this.tries++; if (works) { this.g = { gl: { isContextLost: () => false } }; this.refill(); } }; s.loop = s.loop.bind(s); next = s.loop;
+      let t = 0; for (; t < 12000 && next; t += 16) { const f = next; next = null; now += 16; f(now); if (t < 100) assert.ok(s.lost && s.labels.root.hidden, 'a loss nobody announced is noticed'); if (works && !s.lost) break; }
+      assert.ok(works ? !s.lost && !s.labels.root.hidden && !gone && t < 1000 : gone === 1 && s.over && t < 6000, `${works} ${t}`); if (works) { for (let k = 0; k < 4; k++) { now += 50; s.drop(); assert.equal(s.tries, 0); s.refill(); } s.drop(); assert.equal(mend(0, s.tries), 'flat', 'a globe that keeps dying is given up'); } } finally { performance.now = clock; } }
+  } finally { globalThis.document = keep.document; globalThis.requestAnimationFrame = keep.raf; }
+});
+test('sources: a bare number always says what it counts, in both languages; numbers with a point stand alone', () => {
+  const id = T.find(t => t.id === 'yoruba').sources.id; assert.equal(placesIn(id, ['8'], 0), 'ch.\u00a08'); assert.equal(placesIn(id, ['8'], 1), 'chap.\u00a08'); assert.equal(placesIn({ p: 'book' }, ['3', '5–7', '3', '6.32'], 0), 'books\u00a03, 5–7; 6.32'); assert.equal(placesIn({}, ['1.571–594'], 0), '1.571–594');
+  assert.ok(bare('8') && bare('30B, 125') && !bare('12.39–54') && !bare('Yasna 44')); assert.ok(Object.values(PARTS_OF).every(u => u.length === 4 && u.every(x => / $/.test(x))));
+  const one = structuredClone(T.find(t => t.id === 'yoruba')); delete one.sources.id.p; assert.ok(check(one).some(m => /bare number/.test(m)));
+});
 test('globe: a point projected and picked again is the same point; the far side is hidden', () => {
   const W = 390, H = 844; for (const [lon, lat, d] of [[2, 48, 2.2], [139, 35, .4], [-157, 21, .15], [174, -41, 1.1]]) { const v = look({ lon, lat, d, pitch: pitchFor(d), bear: 0 }, W, H), p = vec(lon + 1.5, lat + 1), s = project(v, p), q = unproject(v, s[0], s[1]); assert.ok(s[2]); assert.ok(angle(p, q) < 1e-6); assert.equal(project(v, vec(lon + 180, -lat))[2], false); }
   assert.deepEqual(lonlat(vec(12.5, 41.9)).map(x => +x.toFixed(6)), [12.5, 41.9]); assert.equal(wrap(190), -170); near(angle(slerp(vec(0, 0), vec(90, 0), .5), vec(45, 0)), 0, 1e-9);

@@ -65,14 +65,22 @@ export function counts(traditions, creatures) {
 const text = v => Array.isArray(v) && v.length === 2 && v.every(s => typeof s === 'string' && s.trim());
 const label = v => typeof v === 'string' && v.trim() || text(v);
 const spot = p => Array.isArray(p) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180 && p[0] !== p[1];
+/* a bare number after a title says nothing ("Belief 8, 1962"): the source tells what it counts (p), one of these, in English and
+   French, one and several. Numbers with a point (Iliad 1.571) are the usual way to quote and stand alone */
+export const PARTS_OF = { ch: ['ch. ', 'ch. ', 'chap. ', 'chap. '], book: ['book ', 'books ', 'livre ', 'livres '], line: ['line ', 'lines ', 'vers ', 'vers '], stanza: ['stanza ', 'stanzas ', 'strophe ', 'strophes '], tablet: ['tablet ', 'tablets ', 'tablette ', 'tablettes '], canto: ['canto ', 'cantos ', 'chant ', 'chants '], para: ['§ ', '§§ ', '§ ', '§§ '], spell: ['spell ', 'spells ', 'formule ', 'formules '], hymn: ['hymn ', 'hymns ', 'hymne ', 'hymnes '], ode: ['ode ', 'odes ', 'ode ', 'odes '], part: ['part ', 'parts ', 'partie ', 'parties '], branch: ['branch ', 'branches ', 'branche ', 'branches '], plate: ['plate ', 'plates ', 'planche ', 'planches '], tale: ['tale ', 'tales ', 'conte ', 'contes '], vol: ['vol. ', 'vol. ', 'vol. ', 'vol. '], year: ['year ', 'years ', 'année ', 'années '], sura: ['sura ', 'suras ', 'sourate ', 'sourates '] };
+export const bare = loc => /^\d+(?!\d*\.)/.test(loc);
+/* the places in one source, ready to print: "ch. 8", "books 3, 5–7; 6.32" */
+export function placesIn(s, locs, fr) {
+  const all = [...new Set(locs)], num = all.filter(bare).join(', '), u = PARTS_OF[s.p]; return [num && u ? u[(fr ? 2 : 0) + (/\d[A-Z]?(–|, )\d/.test(num) ? 1 : 0)].replace(' ', '\u00a0') + num : num, ...all.filter(l => !bare(l))].filter(Boolean).join('; ').replace('appendix', fr ? 'appendice' : 'appendix');
+}
 export function checkSources(src, say) {
   if (!src || !Object.keys(src).length) say('no sources');
   for (const [k, s] of Object.entries(src || {})) {
     if (!s.t) say(`source ${k}: no title`); if (!s.y) say(`source ${k}: no date`); if (!VOICES.includes(s.k)) say(`source ${k}: voice "${s.k}" is not one of ${VOICES.join(', ')}`);
-    if (s.u && !/^https:\/\//.test(s.u)) say(`source ${k}: link must start with https://`); if (/\s/.test(k)) say(`source ${k}: no spaces in a key`);
+    if (s.p && !PARTS_OF[s.p]) say(`source ${k}: unknown part "${s.p}" (p)`); if (s.u && !/^https:\/\//.test(s.u)) say(`source ${k}: link must start with https://`); if (/\s/.test(k)) say(`source ${k}: no spaces in a key`);
   }
 }
-const cites = (src, refs, who, say) => { if (!Array.isArray(refs) || !refs.length) return say(`${who}: no source`); for (const r of refs) if (!src?.[keyOf(r)]) say(`${who}: unknown source "${keyOf(r)}"`); };
+const cites = (src, refs, who, say) => { if (!Array.isArray(refs) || !refs.length) return say(`${who}: no source`); for (const r of refs) { const s = src?.[keyOf(r)]; if (!s) say(`${who}: unknown source "${keyOf(r)}"`); else if (bare(r.slice(keyOf(r).length + 1)) && !s.p) say(`${who}: "${r}" is a bare number, and source "${keyOf(r)}" does not say of what (p)`); } };
 
 /* other names and search words: a list of strings, or of [English, French] pairs */
 const names = (b, say, who) => { for (const k of ['alt', 'also']) if (b[k] && (!Array.isArray(b[k]) || b[k].some(a => !label(a)))) say(`${who}${k}: a list of names, each a string or an [English, French] pair`); };

@@ -50,7 +50,7 @@ export function landed() {
 }
 /* rows of chips: faded where more is hidden, and the chosen one in view */
 export function strips(root = document) { for (const s of $$('.strip, .pan', root)) { const on = $('[aria-current]', s), mark = () => { s.classList.toggle('more-l', s.scrollLeft > 4); s.classList.toggle('more-r', s.scrollLeft + s.clientWidth < s.scrollWidth - 4); }; if (on) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; mark(); s.onscroll = mark; } }
-export const ICON = { x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>', play: '<path d="M8 5.2v13.6L19 12z" fill="currentColor"/>', pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4" stroke-linecap="butt"/>', again: '<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.6 3v4.2h4.2"/>' };
+export const ICON = { x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>', play: '<path d="M8 5.2v13.6L19 12z" fill="currentColor"/>', pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4" stroke-linecap="butt"/>', check: '<path d="M5 12.5l4.6 4.6L19 7.5"/>', again: '<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.6 3v4.2h4.2"/>' };
 export const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 export const ib = (act, k, label, extra = '') => `<button class="btn sq" data-act="${act}" aria-label="${esc(label)}" ${extra}>${icon(k)}</button>`;
 export { S };

@@ -1,7 +1,7 @@
 /* Firmament — every screen. route() reads the address and shows it; nothing here knows any tradition by name. */
 import { A, $, S, sheet, closeSheet, setMode, free, url, here, icon, ib, toast, shellText, strips } from './app.js';
 import { t, li, L, D, say, esc, DOM, REALMN, PARTN, KINDN, TIEN, TIEH, tieWords, VOICEN, LIFEN, PLACEDN } from './i18n.js';
-import { DOMAINS, KINDS, PARTS, REALMS, VOICES, counts, siblings, sizeOf, keyOf } from './model.js';
+import { DOMAINS, KINDS, PARTS, REALMS, VOICES, counts, siblings, sizeOf, keyOf, placesIn } from './model.js';
 import { REALM, colourOf } from './sky.js';
 import { search } from './search.js';
 import { save, remember } from './store.js';
@@ -27,9 +27,9 @@ export const sec = (title, html, cls = '') => html ? `<section class="${cls}"><h
 export const para = v => `<p>${L(v)}</p>`;
 const alts = b => [...(b.o ? [`<span lang="und">${esc(b.o)}</span>`] : []), ...(b.alt || []).map(say).filter(n => n !== b.o && n !== say(b.n)).map(esc)].join(' · ');
 export const flagBox = x => x.flag ? `<p class="flagged">${flagMark(x)}<span><b>${t('flagB')}.</b> ${t(x.flag === 'told' ? 'flagO' : 'flagX')}</span></p>` : '';
-export const src = (s, loc) => `${s.a ? L(s.a) + ', ' : ''}<cite>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${L(s.t)}</a>` : L(s.t)}</cite>${loc ? ' ' + esc(loc) : ''}${s.y ? `, ${D(s.y)}` : ''}`;
+export const src = (s, locs = []) => `${s.a ? L(s.a) + ', ' : ''}<cite>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${L(s.t)}</a>` : L(s.t)}</cite>${locs.length ? ', ' + esc(placesIn(s, locs, li())) : ''}${s.y ? `, ${D(s.y)}` : ''}`;
 /* the sources of one entry, with the exact place and whose voice each one is */
-export const cites = (S_, refs) => { const by = new Map(); for (const r of refs) { const k = keyOf(r), loc = r.slice(k.length + 1); by.set(k, [...(by.get(k) || []), loc].filter(Boolean)); } return `<ul class="src">${[...by].map(([k, l]) => `<li>${src(S_[k], l.join('; '))} <em>${L(VOICEN[S_[k].k])}</em></li>`).join('')}</ul>`; };
+export const cites = (S_, refs) => { const by = new Map(); for (const r of refs) { const k = keyOf(r), loc = r.slice(k.length + 1); by.set(k, [...(by.get(k) || []), loc].filter(Boolean)); } return `<ul class="src">${[...by].map(([k, l]) => `<li>${src(S_[k], l)} <em>${L(VOICEN[S_[k].k])}</em></li>`).join('')}</ul>`; };
 export const head = (h1, tags, under = '') => `<div class="hd"><div class="tags">${tags}</div><h1>${h1}</h1>${under ? `<p class="under">${under}</p>` : ''}</div>`;
 export const nameOf = x => L(x.n);
 /* somewhere new: its first page. Back, and closing the search, find a tradition as it was left */
@@ -147,7 +147,7 @@ function endSearch() { $('.x[data-act=search-close]').hidden = true; $('#q').val
 function about() {
   setMode('about'); earth(); const n = counts(A.T, A.C.creatures), G = A.G.gaps, mong = A.T.find(T => T.id === 'mongolian'), by = mong && sizeOf(mong), list = k => PARTS.map(p => { const l = A.T.filter(T => T.tier === k && T.part === p); return l.map(T => { const z = sizeOf(T); return row('#t=' + T.id, mark(k), nameOf(T), `${L(PARTN[p])} · ${t('aRow', z.beings, z.stories, z.journeys)}`); }).join(''); }).join('');
   sheet(`<div class="hd"><h1>${t('aTitle')}</h1></div><div class="seg" role="group" aria-label="${esc(t('aLang'))}"><button data-act="lang" data-l="fr" aria-pressed="${S.lang === 'fr'}" lang="fr">Français</button><button data-act="lang" data-l="en" aria-pressed="${S.lang === 'en'}" lang="en">English</button></div><p class="lede">${t('aLead')}</p>
-  ${sec(t('aMap'), `<div class="pan"><canvas id="cover" role="img" aria-label="${esc(t('aMapAlt', n[1].traditions, n[2].traditions, n[3].total, G.length))}"></canvas></div><p id="covered" aria-live="polite">${t('aMapTap')}</p><p class="key"><span>${mark(1)}${t('tier1')}</span><span>${mark(2)}${t('tier2')}</span><span>${mark(3)}${t('tier3s')}</span><span><svg class="mk ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg>${t('aGapKey')}</span></p>`)}
+  ${sec(t('aMap'), `<div class="pan" id="covers"><canvas id="cover" role="img" aria-label="${esc(t('aMapAlt', n[1].traditions, n[2].traditions, n[3].total, G.length))}"></canvas></div><div class="mapbar"><p id="covered" aria-live="polite">${t('aMapTap')}</p><button class="chip" data-act="map-size" aria-pressed="false">${t('aMapBig')}</button></div><p class="key"><span>${mark(1)}${t('tier1')}</span><span>${mark(2)}${t('tier2')}</span><span>${mark(3)}${t('tier3s')}</span><span><svg class="mk ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg>${t('aGapKey')}</span></p>`)}
   <section><h3>${t('aIn')}</h3><h4>${mark(1)}${tierName(1)}</h4><p>${t('aT1', n[1].traditions, n[1].total)}</p><ul class="rows">${list(1)}</ul><h4>${mark(2)}${tierName(2)}</h4><p>${t('aT2', n[2].traditions, n[2].total)}</p><ul class="rows">${list(2)}</ul><h4>${mark(3)}${tierName(3)}</h4><p>${t('aT3', n[3].total)}</p><div class="chips">${[...A.C.creatures].sort(byName).map(c => chip('#c=' + c.id, nameOf(c))).join('')}</div></section>
   ${sec(t('aGaps'), `<p>${t('aGapsX')}</p>${PARTS.map(p => { const l = G.filter(g => g.part === p); return l.length ? `<h4>${L(PARTN[p])}</h4><dl class="gaps">${l.map(g => `<dt>${nameOf(g)}</dt><dd>${L(g.why)}</dd>`).join('')}</dl>` : ''; }).join('')}`)}
   ${by ? sec(t('aMong'), `<p>${t('aMongX', by.beings, by.stories)}</p>`) : ''}
@@ -156,14 +156,15 @@ function about() {
   ${sec(t('aData'), `<p>${t('aDataX')}</p><p>${t('aDate', A.updated && new Date(A.updated + 'T12:00').toLocaleDateString(S.lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>`)}`, ib('up', 'x', t('close'), 'style="margin-left:auto"'), { full: true });
   cover(G);
 }
-/* the coverage map: twice the width of a phone, moved with a finger, with its names; a tap says what a mark is and opens it */
-function cover(G) {
-  const el = $('#cover'), box = el.parentElement, W = Math.max(box.clientWidth, Math.min(1100, Math.max(860, box.clientWidth * 1.2))); el.style.width = W + 'px';
+/* the coverage map: it opens whole, as wide as the panel; the button makes it larger, to be moved with a finger. A tap says what
+   a mark is and opens it */
+function cover(G, big = false) {
+  const el = $('#cover'), box = el.parentElement, W = big ? Math.max(860, Math.min(1500, box.clientWidth * 2)) : box.clientWidth; el.style.width = W + 'px';
   drawCoverage(el, A.T, A.C.creatures, G, { names: true, lang: li() }).then(marks => {
-    box.scrollLeft = W * .52 - box.clientWidth / 2; strips(); el.addEventListener('click', e => {
-      const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, m = marks.map(m => [Math.hypot(m.x - x, m.y - y) - m.r, m]).sort((a, b) => a[0] - b[0])[0]; if (!m || m[0] > 16) return; const o = m[1].of;
-      $('#covered').innerHTML = m[1].key ? chip(m[1].key, `${mark(o.tier || 3)}<span>${nameOf(o)}</span>`) : `<b>${nameOf(o)}</b> ${L(o.why)}`; });
-  }).catch(() => box.remove());
+    if (!big) { el.style.width = '100%'; el.style.height = 'auto'; } box.scrollLeft = big ? W * .52 - box.clientWidth / 2 : 0; strips(); el.onclick = e => {
+      const r = el.getBoundingClientRect(), k = W / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, m = marks.map(m => [Math.hypot(m.x - x, m.y - y) - m.r, m]).sort((a, b) => a[0] - b[0])[0]; if (!m || m[0] > 16) return; const o = m[1].of;
+      $('#covered').innerHTML = m[1].key ? chip(m[1].key, `${mark(o.tier || 3)}<span>${nameOf(o)}</span>`) : `<b>${nameOf(o)}</b> ${L(o.why)}`; };
+  }).catch(() => $('#covers')?.remove());
 }
 
 /* ---------- the address → a screen ---------- */
@@ -188,6 +189,7 @@ const up = () => { const h = here(), u = history.state?.u; if (history.state?.i 
 export const ACT = {
   home: () => { if (hub(history.state?.u || '')) history.back(); else go(''); }, up, find: openSearch, key: () => { const open = $('#key').hidden; S.ui.key = 1; save(); key(open); }, ...TRAVEL, ...TIMES, ...PLAY, about: () => go('#about'), legend: b => { const el = $('.legend'); if (el) el.remove(); else legend(); $('#sheet').classList.toggle('tall', !el); b.setAttribute('aria-expanded', !el); free(); },
   tab: b => tradition(A.by.get(kept.id), { tab: b.dataset.tab }), theme: b => go('#d=' + b.dataset.d), 'search-close': () => { endSearch(); route(); },
+  'map-size': b => { const big = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', big); b.textContent = t(big ? 'aMapFit' : 'aMapBig'); cover(A.G.gaps, big); },
   tier: b => { const n = +b.dataset.n, s = new Set(shown()); if (s.has(n) && s.size === 1) [1, 2, 3].forEach(k => s.add(k)); else if (s.has(n)) s.delete(n); else s.add(n); A.show = s; A.stage?.setShow(s); tiers(); },
   lang: b => { S.lang = b.dataset.l; save(); shellText(); tiers(); const y = $('#body').scrollTop; about(); $('#body').scrollTop = y; },
   grow: () => { const s = $('#sheet'); s.classList.toggle('full'); if (!s.classList.contains('full')) { $('#body').scrollTop = 0; free(); } }

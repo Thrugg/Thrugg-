@@ -21,7 +21,7 @@
 "sb": { "t": ["Murals of San Bartolo", "Peintures murales de San Bartolo"], "y": "c. 100 BCE", "k": "own" },
 "dr": { "t": ["Dresden Codex", "Codex de Dresde"], "y": "c. 11th–14th c. CE", "k": "own" },
 "at": { "a": ["Cofradías of Santiago Atitlán", "Confréries de Santiago Atitlán"], "t": ["Public veneration of Rilaj Mam", "Vénération publique de Rilaj Mam"], "y": "today", "k": "community" },
-"pv": { "t": ["Popol Vuh (K’iche’)", "Popol Vuh (k’iche’)"], "y": "c. 1554–1558, copied c. 1701", "k": "told", "u": "https://www.mesoweb.com/publications/Christenson/PopolVuh.pdf" },
+"pv": { "t": ["Popol Vuh (K’iche’)", "Popol Vuh (k’iche’)"], "y": "c. 1554–1558, copied c. 1701", "k": "told", "p": "part", "u": "https://www.mesoweb.com/publications/Christenson/PopolVuh.pdf" },
 "la": { "a": "Diego de Landa", "t": ["Account of the Things of Yucatán", "Relation des choses du Yucatán"], "y": "c. 1566", "k": "colonial" },
 "mt": { "a": "Mary Miller, Karl Taube", "t": ["The Gods and Symbols of Ancient Mexico and the Maya", "The Gods and Symbols of Ancient Mexico and the Maya"], "y": "1993", "k": "study" }
 },
