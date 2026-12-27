@@ -2,6 +2,17 @@
 
 The newest update is at the top. Hikes added in an update show a **New** badge in the app for 30 days, and the list can be sorted by *Recently added*.
 
+## 27 Dec 2026 · Salaries
+
+Safety Net Score: a new page under World, **Salaries**. It compares what one job (controlling and FP&A in a multinational) pays in 26 cities.
+
+- Net pay a month comes first: one single person, no church tax, bonus shown apart. Below it, what is left after the rent of about 80 m² and the months to a savings target you set.
+- Sort by net pay, by what is left after rent, by access or by confidence. Pick an industry, or show only the cities where you are free to work.
+- Every city opens with the calculation line by line, the sources with date and grade, the assumptions, the access score factor by factor, and what happens there if you lose the job.
+- Plain numbers are sourced, numbers with a dotted line are modelled, a dash means there is no reliable data. Salzburg and Monaco have no published pay range and stay blank. Industry pay is always modelled, from US statistics.
+- The profile starts as an invented example. What you type is saved with the rest of the app.
+- The figures were read from search results, not from the pages themselves: open the source before you rely on one.
+
 ## 15 Nov 2026 · 166 hikes
 
 - From our own trail-sign photos around the Jenner (Hinterbrand, Vorderbrand, Jennerbahn middle and top stations, Königsbachalm, Mitterkaseralm).
