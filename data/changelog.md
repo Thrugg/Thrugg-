@@ -11,7 +11,7 @@ Safety Net Score: a new page under World, **Salaries**. It compares what one job
 - Every city opens with the calculation line by line, the sources with date and grade, the assumptions, the access score factor by factor, and what happens there if you lose the job.
 - Plain numbers are sourced, numbers with a dotted line are modelled, a dash means there is no reliable data. Salzburg and Monaco have no published pay range and stay blank. Industry pay is always modelled, from US statistics.
 - The profile starts as an invented example. What you type is saved with the rest of the app.
-- The figures were read from search results, not from the pages themselves: open the source before you rely on one.
+- The tax maths was compared with OECD Taxing Wages. The pay ranges and rents were read from search results, not from the pages themselves: open the source before you rely on one.
 
 ## 15 Nov 2026 · 166 hikes
 

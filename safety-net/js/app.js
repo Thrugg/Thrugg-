@@ -956,6 +956,13 @@
     $('slFoot').textContent = 'Tax rules and ranges as of ' + slDay(SD.ASOF) + '. Exchange rates: ' + SD.FX.source + '.' + (late ? ' The ' + new Date().getFullYear() + ' refresh is due in January.' : '') + ' ' + SD.READ_NOTE;
   }
 
+  /** the official check: our rate and the OECD's for the same gross pay */
+  function slOecd(ct) {
+    const o = SD.OECD.v[ct.cc]; if (!o) return '';
+    const mine = o.gross.map(g => { const n = SL.net(ct, g, SL.clean({ citizen: 'other', permits: [] })); return n ? (n.off / g * 100).toFixed(1) + ' %' : '–'; }), cur = SD.COUNTRIES[ct.cc].cur;
+    return '<h3 style="margin-top:18px">Against the OECD</h3><div class="tablewrap"><table class="sl-t"><thead><tr><th>Tax and contributions, share of gross</th><th>OECD 2025</th><th>Board 2026</th></tr></thead><tbody>' + o.gross.map((g, j) => '<tr><th scope="row">At ' + slF(g, cur) + '</th><td>' + o.rate[j].toFixed(1) + ' %</td><td>' + slV(mine[j], mine[j] === '–' ? 'missing' : 'modelled') + '</td></tr>').join('') + '</tbody></table></div><p class="hint" style="margin-top:8px">' + (o.note ? esc(o.note) + ' ' : '') + slLink('OECD Taxing Wages', SD.OECD.url) + '</p>';
+  }
+
   function slDetail(k) {
     const p = SL.clean(slP()), u = slU(), r = SL.row(k, u.ind, p), c = r.c, ct = r.city, i = slInd(u.ind), pay = ct.pay, place = ct.taxKey ? SD.PLACES[ct.taxKey] : null, loc = x => slF(x, r.cur), home = x => slF(x, r.pcur), a = r.access;
     const tr = (l, v, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + l + '</th><td>' + v + '</td></tr>';
@@ -983,7 +990,7 @@
         r.net.lines.map(l => tr(esc(l[0]), '−' + loc(l[1]))).join('') +
         tr('Net a year ' + slTag('modelled') + slG(r.net.conf, 'Tax rules'), slV(loc(r.net.year), 'modelled'), 'sum') + tr('Net a month, ÷ 12', slV(loc(r.net.month), 'modelled'), 'sum') + conv0) +
         '<h3 style="margin-top:18px">Assumptions</h3><ul class="sl-ul">' + ['Tax year ' + c.year + (c.cur === 'GBP' ? '/27' : '') + ', one single person, no children, no church tax.'].concat(c.assume || SD.CH_ASSUME, place && place.note ? [place.name + ': ' + place.note] : [], p.household === 'single' ? [] : ['You entered "' + slOf(SD.HOUSEHOLDS, p.household) + '". The figures stay those of a single person, so cities compare; allowances for a partner or children would raise net pay in most countries.']).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
-        ((place && place.check) || c.check ? '<p class="note" style="margin-top:12px">Checked: ' + esc((place && place.check) || c.check) + '</p>' : ''), 'Your step comes from ' + p.years + (p.years === 1 ? ' year' : ' years') + ' of experience. ' + esc(ct.pay.role) + '.'));
+        ((place && place.check) || c.check ? '<p class="note" style="margin-top:12px">Checked: ' + esc((place && place.check) || c.check) + '</p>' : '') + slOecd(ct), 'Your step comes from ' + p.years + (p.years === 1 ? ' year' : ' years') + ' of experience. ' + esc(ct.pay.role) + '.'));
       const steps = r.steps.map(s => '<tr' + (s.band === r.band ? ' class="on"' : '') + '><th scope="row">' + s.band.name + '<small>' + s.band.label + (s.band === r.band ? ' · you' : '') + '</small></th><td>' + slV(loc(s.gross.v), s.gross.state) + '</td><td>' + (s.net ? slV(home(SL.conv(s.net.month, r.cur, r.pcur)), 'modelled') : slV(null)) + '</td></tr>').join('');
       out.push(panel('The whole range', '<div class="tablewrap"><table class="sl-t"><thead><tr><th></th><th>Gross a year</th><th>Net a month</th></tr></thead><tbody>' + steps + '</tbody></table></div>' +
         '<ul class="sl-ul">' + ['The three figures are: ' + pay.basis + '. ' + (pay.scope === 'city' ? 'Published for the city itself.' : 'Published for the ' + pay.scope + ', not for the city.'), pay.n ? 'Sample: ' + pay.n.toLocaleString('en-GB') + (ct.k === 'mil' ? ' people in the whole survey.' : ' reports.') : 'Sample size: not published.', pay.note, pay.alt ? 'For comparison: ' + pay.alt : ''].filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'));

@@ -22,7 +22,7 @@
   /* How the figures were read. The build environment could not open most of the sites below, so the values were taken
      from the text a web search returned for each page, not from the page itself. Opening the links is the first job
      of the next refresh. */
-  const READ_NOTE = 'Read on 26 and 27 December 2026 from the text a web search returned for each page, not from the page itself. Open the link before you rely on a figure.';
+  const READ_NOTE = 'Read on 26 and 27 December 2026. OECD, World Bank, Wikidata, Wikipedia and Hays Germany were read directly. Everything else, including every pay range and rent, comes from the text a web search returned for the page, not from the page itself. Open the link before you rely on a figure.';
 
   /* ---------- exchange rates: units per euro ---------- */
   const FX = { EUR: 1, USD: 1.0704, GBP: 0.83885, CHF: 0.9326, DKK: 7.4758, PLN: 4.4683, AUD: 1.6723, SGD: 1.3944,
@@ -81,10 +81,10 @@
         note: 'National range. Robert Half job adverts for Amsterdam ran from 70,000 to 90,000 €, which supports using it for the city.', alt: 'Michael Page Netherlands 2026: 65,000 to 80,000 € junior, 80,000 to 100,000 € mid-level, above 100,000 € senior, holiday allowance included.' },
       rent: { v: 2285, per: 'm²', unit: 28.56, src: 'Pararius rental monitor, new lettings in the free sector', date: '2026-Q3', url: 'https://www.pararius.com/news/most-expensive-rental-homes-now-sold-most-often', conf: 'B', note: '28.56 € per m² × 80. Free sector only, so above what sitting tenants pay.' } },
     { k: 'muc', name: 'Munich', cc: 'DE', lang: ['de'], gawc: 'Alpha−',
-      pay: { p25: 62150, p50: 83055, p75: 100853, basis: 'percentiles', scope: 'city', role: 'Controller', src: RH + ' Gehaltsübersicht, Munich', edition: '2026', date: '2026', url: 'https://www.roberthalf.com/de/de/job-details/controller/munchen', conf: 'B', note: '', alt: 'The 2027 edition, seen on a neighbouring page, lists 64,975 / 84,750 / 101,700 €.' },
+      pay: { p25: 62150, p50: 83055, p75: 100853, basis: 'percentiles', scope: 'city', role: 'Controller', src: RH + ' Gehaltsübersicht, Munich', edition: '2026', date: '2026', url: 'https://www.roberthalf.com/de/de/job-details/controller/munchen', conf: 'B', note: '', alt: 'The 2027 edition, seen on a neighbouring page, lists 64,975 / 84,750 / 101,700 €. Hays is lower for Germany as a whole: 50,000 to 70,000 € on average, 60,000 to 115,000 € for senior controllers.' },
       rent: { v: 1732, per: 'm²', unit: 21.65, src: 'immowelt Mietkompass, asking rents', date: '2026-10-01', url: 'https://content.cdn.immowelt.com/iw_group2/import/Redaktion/Pressemitteilungen/2026/20261001_immowelt_Mietkompass_Q3.pdf', conf: 'B', note: '21.65 € per m² × 80, without heating. Other portals range from 19.68 to 23.70 €.' } },
     { k: 'fra', name: 'Frankfurt', cc: 'DE', lang: ['de'], gawc: 'Alpha',
-      pay: { p25: 60500, p50: 80850, p75: 98175, basis: 'percentiles', scope: 'city', role: 'Controller', src: RH + ' Gehaltsübersicht, Frankfurt', edition: '2026', date: '2026', url: 'https://www.roberthalf.com/de/de/job-details/controller/frankfurt', conf: 'B', note: '', alt: 'Germany as a whole, 2027 edition: 57,500 / 75,000 / 90,000 €.' },
+      pay: { p25: 60500, p50: 80850, p75: 98175, basis: 'percentiles', scope: 'city', role: 'Controller', src: RH + ' Gehaltsübersicht, Frankfurt', edition: '2026', date: '2026', url: 'https://www.roberthalf.com/de/de/job-details/controller/frankfurt', conf: 'B', note: '', alt: 'Germany as a whole, 2027 edition: 57,500 / 75,000 / 90,000 €. Hays is lower for Germany as a whole: 50,000 to 70,000 € on average, 60,000 to 115,000 € for senior controllers.' },
       rent: { v: 1370, per: 'm²', unit: 17.12, src: 'immowelt Mietkompass, asking rents', date: '2026-10-01', url: 'https://content.cdn.immowelt.com/iw_group2/import/Redaktion/Pressemitteilungen/2026/20261001_immowelt_Mietkompass_Q3.pdf', conf: 'B', note: '17.12 € per m² × 80, without heating. Other portals range from 15.45 to 18.06 €.' } },
     { k: 'waw', name: 'Warsaw', cc: 'PL', lang: ['pl'], gawc: 'Alpha',
       pay: { p25: 99960, p50: 132120, p75: 167040, basis: 'percentiles', scope: 'region', role: 'Financial controller (kontroler finansowy)', src: 'wynagrodzenia.pl survey on praca.money.pl, Mazowieckie region', edition: 'undated page', date: '2026', url: 'https://praca.money.pl/wynagrodzenia/s/kontroler-finansowy/w/mazowieckie/', n: 498, conf: 'C',
@@ -170,6 +170,7 @@
       tax: { box1: [[38883, 0.3575], [78426, 0.3756], [null, 0.495]], ahk: { max: 3115, from: 29736, rate: 0.06398 },
         ak: [[11965, 0, 0, 0.08324], [25845, 996, 11965, 0.31009], [45592, 5300, 25845, 0.0195], [132920, 5685, 45592, -0.0651]] },
       taxSrc: [['Belastingdienst, rates and tax credits 2026', 'https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen'], ['Belastingdienst, employed person\'s tax credit table 2026', 'https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2026']],
+      check: '80,000 € gross gives 53,914 € net a year, a published 2026 example.',
       assume: ['National insurance is part of the first tax rate. The gross figure is read as including holiday allowance.', 'Your health insurance premium (paid to the insurer, not the tax office) and a company pension share are not taken off.'],
       change: ['The tax break for staff hired from abroad (the "30 % ruling") raises net pay for some years; it is not applied.', 'Most employers take a pension contribution from pay; ask for the percentage.'],
       vac: { v: 4.0, date: '2026-Q3', src: 'Eurostat job vacancy rate, released 16 December 2026', conf: 'B' }, bonus: null,
@@ -187,7 +188,7 @@
     PL: { name: 'Poland', flag: 'PL', cur: 'PLN', app: 'PL', ef: 587, eu: true, year: 2026, conf: 'A',
       tax: { er: 0.1126, sick: 0.0245, cap: 282600, health: 0.09, costs: 3000, bands: [[120000, 0.12], [null, 0.32]], credit: 3600 },
       taxSrc: [['GazetaPrawna, contribution cap 2026', 'https://www.gazetaprawna.pl/praca/artykuly/10493630,az-282-600-zl-dopiero-taki-przychod-zwolni-ze-skladek-zus-w-2026-r.html'], ['Pay calculator 2026 with all rates', 'https://solid.jobs/kalkulator-wynagrodzen/uop/6700/8100']],
-      check: 'The minimum wage of 4,806 zł a month gives 3,605.85 zł net, the published 2026 figure.',
+      check: '10,000 zł a month gives 7,147 zł net and the minimum wage of 4,806 zł gives 3,606 zł, both published 2026 figures.',
       assume: ['Employment contract (umowa o pracę), standard costs of 250 zł a month, no youth relief, no PPK pension plan.'],
       change: ['The PPK pension plan takes a share of pay unless you opt out.', 'Income-tax relief for young people.', 'A move to a B2B contract changes everything about this calculation.'],
       vac: { v: 0.8, date: '2026-Q3', src: 'Eurostat job vacancy rate, released 16 December 2026', conf: 'B' }, bonus: null,
@@ -205,11 +206,11 @@
       vac: { v: 1.4, date: '2026-Q3', src: 'Eurostat job vacancy rate (firms with 10 staff or more), through a secondary source', conf: 'C' },
       bonus: { lo: 10, hi: 15, conf: 'B', src: 'Michael Page Italy salary guide 2026, controllers', url: 'https://www.michaelpage.it/', note: '' },
       visa: { route: 'EU Blue Card', min: null, note: 'No 2026 threshold found.', src: null } },
-    FR: { name: 'France', flag: 'FR', cur: 'EUR', app: 'FR', ef: 530, eu: true, year: 2026, conf: 'B',
+    FR: { name: 'France', flag: 'FR', cur: 'EUR', app: 'FR', ef: 530, eu: true, year: 2026, conf: 'A',
       tax: { pass: 48060, plaf: 0.069, deplaf: 0.004, t1: 0.0401, t2: 0.0972, cet: 0.0014, apec: 0.00024, csg: 0.092, csgDed: 0.068, crds: 0.005, csgBase: 0.9825,
         abatt: 0.10, abattMax: 14555, abattMin: 509, bands: [[11600, 0], [29579, 0.11], [84577, 0.30], [181917, 0.41], [null, 0.45]], decote: { a: 897, r: 0.4525 } },
       taxSrc: [['Income tax scale 2026, checked against service-public', 'https://donnees-publiques.fr/impots/calculateurs/impot-revenu/'], ['10 % deduction, floor and cap', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1989'], ['Employee contributions 2026', 'https://www.pepit.eu/blog/taux-cotisations-salariales/']],
-      check: 'For 68,000 € calculators show about 3,900 to 4,000 € a month after tax; this one gives 3,813 €, so it errs on the low side.',
+      check: 'Within 0.1 points of the OECD rate. For 68,000 € some calculators show 3,900 to 4,000 € a month after tax; this one gives 3,813 €.',
       assume: ['Executive status (cadre). Employee contributions of 2026.', 'The scale of 2026 (for 2025 income) is applied, because the one for 2026 income was not final when this was written.', 'The company health plan (mutuelle) is not taken off.'],
       change: ['The scale for 2026 income comes with the 2027 budget and will move the bands a little.', 'Profit sharing (participation, intéressement) comes on top and is not in the figures.'],
       vac: { v: 2.2, date: '2026-Q3', src: 'Eurostat job vacancy rate (firms with 10 staff or more)', conf: 'B' }, bonus: null,
@@ -240,7 +241,7 @@
       change: ['Commuter allowance and family bonus lower the tax.', 'An all-in contract hides overtime in the salary.'],
       vac: { v: 2.8, date: '2026-Q3', src: 'Eurostat job vacancy rate, released 16 December 2026', conf: 'B' }, bonus: null,
       visa: { route: 'EU Blue Card or Red-White-Red card', min: 55678, note: 'Blue Card 2026, 13th and 14th salary included.', src: 'Reported by guides, 2026' } },
-    AU: { name: 'Australia', flag: 'AU', cur: 'AUD', app: null, ef: null, eu: false, year: 2026, conf: 'B',
+    AU: { name: 'Australia', flag: 'AU', cur: 'AUD', app: null, ef: null, eu: false, year: 2026, conf: 'A',
       tax: { bands: [[18200, 0], [45000, 0.15], [135000, 0.30], [190000, 0.37], [null, 0.45]], medicare: 0.02 },
       taxSrc: [['Resident tax rates 2026-27', 'https://workcalc.com.au/tax-rates-australia/']],
       assume: ['Tax year 1 July 2026 to 30 June 2027, resident rates, Medicare levy of 2 %.', 'Superannuation is paid by the employer on top and is not in the figures.'],
@@ -306,6 +307,21 @@
   const CH_ASSUME = ['Employee contributions: state pension 5.3 %, unemployment 1.1 % up to 148,200 CHF, accident 1.4 % (varies by employer).', 'Pension fund at the legal minimum for ages 35 to 44. Good employers pay in more, and so do you.', 'Health insurance is compulsory, paid privately and not taken off. It is a large monthly bill: budget for it.'];
   const CH_CHANGE = ['Your age and the pension plan: from 45 the legal rate rises by half.', 'The town you live in: tax rates differ from one commune to the next.', 'Payments into pillar 3a lower the tax.'];
 
+  /* ---------- official cross-check: tax and employee contributions of a single person, % of gross, 2025 ----------
+     At 100 % and 167 % of the average wage. The rules on the board are those of 2026, so small gaps are normal. */
+  const OECD = { src: 'OECD Taxing Wages, average rate of income tax and employee contributions, single without children, 2025', url: 'https://sdmx.oecd.org/public/rest/data/OECD.CTP.TPS,DSD_TAX_WAGES_COMP@DF_TW_COMP,/all?startPeriod=2025', conf: 'A', v: {
+    NL: { gross: [69028, 115278], rate: [27.86, 37.23], note: 'The OECD figure is about two points lower at this pay. We could not tell why; a published 2026 example agrees with the board.' },
+    DE: { gross: [66700, 111389], rate: [38.68, 42.31], note: '' },
+    PL: { gross: [105738, 176582], rate: [24.44, 29.26], note: 'The income tax is the same to two decimals. The OECD counts less in contributions; its data does not say why. Published 2026 pay calculators agree with the board.' },
+    CH: { gross: [100715, 168193], rate: [18.05, 22.90], note: 'The OECD leaves out accident insurance and the pension fund. Income tax alone at the average wage: 11.65 % there, 11.75 % on the board for Zurich.' },
+    IT: { gross: [36594, 61112], rate: [28.63, 39.85], note: 'The OECD figure is for 2025, when the middle tax rate was 35 % and not 33 %, and it has used the local surtaxes of Rome.' },
+    FR: { gross: [45964, 76761], rate: [27.98, 33.76], note: '' },
+    UK: { gross: [55983, 93491], rate: [23.14, 30.71], note: '' },
+    DK: { gross: [537071, 896909], rate: [35.33, 41.60], note: 'The OECD figure is for 2025, before the new middle tax bracket, and uses an average city tax.' },
+    AT: { gross: [63054, 105300], rate: [32.48, 37.08], note: '' },
+    AU: { gross: [108674, 181486], rate: [23.52, 28.72], note: '' },
+    US: { gross: [73520, 122779], rate: [24.31, 29.18], note: 'The OECD uses the state and city tax of Detroit, Michigan, so Texas and Washington State come out lower here and New York higher.' } } };
+
   /* ---------- what feeds the access score ---------- */
   const CITIZENS = [
     { k: 'eu', name: 'EU, EEA', degree: 'ehea' }, { k: 'ch', name: 'Swiss', degree: 'CH' }, { k: 'uk', name: 'British', degree: 'UK' }, { k: 'us', name: 'American', degree: 'US' },
@@ -352,7 +368,7 @@
   /* ---------- the example profile: invented, never a real person ---------- */
   const EXAMPLE = { example: true, role: 'controlling', years: 5, net: 3000, cur: 'EUR', langs: ['en', 'de'], citizen: 'eu', permits: [], degree: '', household: 'single', target: 15000 };
 
-  const DATA = { ASOF, READ, READ_NOTE, FX, PPP, ROLES, BANDS, INDUSTRIES, IND_SRC, IND_CONF, IND_NOTE, CITIES, COUNTRIES, PLACES, CH_FED, CH_ASSUME, CH_CHANGE,
+  const DATA = { ASOF, READ, READ_NOTE, FX, PPP, ROLES, BANDS, INDUSTRIES, IND_SRC, IND_CONF, IND_NOTE, CITIES, COUNTRIES, PLACES, OECD, CH_FED, CH_ASSUME, CH_CHANGE,
     CITIZENS, DEGREES, LANGS, HOUSEHOLDS, AUTH, LANGUAGE, HUB, VACANCY, CREDENTIAL, TRANSFER, WEIGHTS, EXAMPLE };
   root.SALARY_DATA = DATA;
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;

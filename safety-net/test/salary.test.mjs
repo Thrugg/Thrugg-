@@ -121,6 +121,19 @@ test('Net pay rises with gross pay and stays between 40 and 100 % of it, everywh
   }
 });
 
+test('Net pay against OECD Taxing Wages 2025, single person, at the average wage and at 167 % of it', () => {
+  const rate = (k, g) => { const n = S.net(city(k), g); return n.off / g * 100; };
+  // same definition, rules one year apart: within half a point
+  for (const [cc, k] of [['DE', 'muc'], ['UK', 'lon'], ['FR', 'par'], ['AT', 'szg'], ['AU', 'syd']]) D.OECD.v[cc].gross.forEach((g, i) => near(rate(k, g), D.OECD.v[cc].rate[i], 0.5, `${cc} at ${g}`));
+  // Switzerland: the OECD leaves out accident insurance and the pension fund; income tax alone was 11.65 % and 16.63 %
+  D.OECD.v.CH.gross.forEach((g, i) => near(S.net(city('zrh'), g).lines.filter(l => / tax/.test(l[0])).reduce((a, l) => a + l[1], 0) / g * 100, [11.65, 16.63][i], 1, `Zurich income tax at ${g}`));
+  // Poland: income tax alone was 6.61 % and 11.44 %
+  D.OECD.v.PL.gross.forEach((g, i) => near(S.net(city('waw'), g).lines.find(l => l[0] === 'Income tax')[1] / g * 100, [6.61, 11.44][i], 0.02, `Poland income tax at ${g}`));
+  // the rest differ by design (local taxes, new 2026 brackets); no gap may grow past 7 points unnoticed
+  for (const [cc, k] of [['NL', 'ams'], ['IT', 'mil'], ['DK', 'cph'], ['US', 'nyc'], ['US', 'dal']]) D.OECD.v[cc].gross.forEach((g, i) => { near(rate(k, g), D.OECD.v[cc].rate[i], 7, `${cc} ${k}`); assert.ok(D.OECD.v[cc].note, `${cc} explains the gap`); });
+});
+test('Net pay, Netherlands and Poland: published 2026 examples', () => { near(year('ams', 80000), 53914, 2, 'the source rounds each part down to whole euros'); near(year('waw', 120000) / 12, 7147.39, 0.6); });
+
 /* ---------- experience and industry ---------- */
 test('Experience picks the published step: up to 3 years, 4 to 8, 9 and more', () => {
   assert.deepEqual([0, 3, 4, 8, 9, 30].map(y => S.bandOf(y).k), ['p25', 'p25', 'p50', 'p50', 'p75', 'p75']);
