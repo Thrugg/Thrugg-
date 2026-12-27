@@ -43,6 +43,8 @@
     o.langs = list(o.langs, k => by(D.LANGS, k)); o.permits = list(o.permits, k => k in D.COUNTRIES);
     o.citizen = by(D.CITIZENS, o.citizen) ? o.citizen : 'other';
     o.degree = by(D.DEGREES, o.degree) ? o.degree : '';
+    // a profile saved before this field existed must not inherit the invented industry of the example
+    o.sector = by(D.INDUSTRIES, p && typeof p === 'object' && !p.example ? p.sector : o.sector) ? o.sector : '';
     o.household = by(D.HOUSEHOLDS, o.household) ? o.household : 'single';
     return o;
   }
@@ -179,7 +181,29 @@
     return { year: g - off, month: (g - off) / 12, lines: lines.filter(l => l[1] > 0.005), off, conf: taxConf(city) };
   }
 
-  /* ---------- after rent ---------- */
+  /* ---------- health cover ----------
+     'line'   a premium you pay yourself: comes off after the net pay
+     'inside' already in the taxes and contributions: nothing comes off again
+     'blank'  no figure: nothing comes off, and the rest is not fully comparable */
+  function health(city, prof) {
+    const h = D.HEALTH[city.taxKey] || D.HEALTH[city.cc];
+    if (!h) return { state: 'blank', v: null, why: 'No figure for health cover.' };
+    if (num(h.v)) return { state: 'line', v: h.v, h };
+    if (h.inside) return { state: 'inside', v: null, why: h.inside };
+    if (h.local && prof && authOf(prof, city.cc) === 'free') return { state: 'inside', v: null, why: h.local };
+    return { state: 'blank', v: null, why: h.why, h };
+  }
+  const afterHealth = (netMonth, h) => num(netMonth) ? netMonth - (h.state === 'line' ? h.v : 0) : null;
+
+  /* ---------- bonus: only for the city view, never in the headline ---------- */
+  /** net a month with the middle of the published bonus range on top of base pay; null where no bonus figure exists */
+  function withBonus(city, g, prof) {
+    const b = D.COUNTRIES[city.cc].bonus; if (!b || !num(g)) return null;
+    const share = (b.lo + b.hi) / 2, n = net(city, g * (1 + share / 100), prof);
+    return n ? { share, gross: g * share / 100, month: n.month, conf: b.conf } : null;
+  }
+
+  /* ---------- after health cover and rent ---------- */
   const residual = (netMonth, rent) => num(netMonth) && num(rent) ? netMonth - rent : null;
   /** months to save the target. null = cannot be said, Infinity = nothing is left to save */
   function monthsTo(target, left) {
@@ -200,6 +224,23 @@
     if (!by(D.INDUSTRIES, ind)) { const p = row.map(x => stepPts(x, H.steps)); return { pts: Math.round(p.reduce((a, b) => a + b, 0) / p.length * 10) / 10, n: null }; }
     const i = H.keys.indexOf(ind); return i < 0 ? null : { pts: stepPts(row[i], H.steps), n: row[i] };
   }
+  /** same, near or far: read from the list of pairs in the data file */
+  function sectorPts(from, to) {
+    const T = D.SECTOR, a = by(D.INDUSTRIES, from), b = by(D.INDUSTRIES, to);
+    if (!b) return { pts: null, input: 'No industry picked', why: 'Pick an industry above the list to compare it with yours.' };
+    if (!a) return { pts: null, input: 'Your current industry is not entered', why: 'Add it to the profile to rate this factor.' };
+    if (from === to) return { pts: T.same, input: 'Same industry as now', why: a.name + '.' };
+    const p = T.pairs.find(x => (x[0] === from && x[1] === to) || (x[1] === from && x[0] === to));
+    return p ? { pts: T.near, input: 'Neighbouring industry', why: 'From ' + a.name + ' to ' + b.name + '. ' + p[2] }
+      : { pts: T.far, input: 'Distant industry', why: 'From ' + a.name + ' to ' + b.name + '. Not on the list of neighbouring industries.' };
+  }
+  /** head offices per million people: fewer employers for more people means more rivals for a job */
+  function rivals(cityK, ind) {
+    const R = D.RIVALS, H = D.HUB, pop = R.pop[cityK], row = H.v[cityK]; if (!row || !pop) return null;
+    const per = n => n / pop * 1e6;
+    if (!by(D.INDUSTRIES, ind)) return { pts: Math.round(row.reduce((a, n) => a + stepPts(per(n), R.steps), 0) / row.length * 10) / 10, per: null };
+    const i = H.keys.indexOf(ind); return i < 0 ? null : { pts: stepPts(per(row[i]), R.steps), per: per(row[i]), n: row[i], pop };
+  }
   function access(city, ind, prof) {
     const c = D.COUNTRIES[city.cc], A = D.AUTH, f = {}, mine = prof.langs, i = by(D.INDUSTRIES, ind);
     const st = authOf(prof, city.cc);
@@ -212,6 +253,11 @@
     const h = hubPts(city.k, ind);
     f.hub = h ? { pts: h.pts, input: h.n == null ? 'Average of nine industries' : h.n + ' head offices within 30 km', why: h.n == null ? 'Pick an industry for its own count.' : 'Well-known companies in ' + i.name + ' with their head office there.', conf: D.HUB.conf, src: D.HUB.src, url: D.HUB.url }
       : { pts: null, input: 'Not rated', why: 'Consulting head offices are hardly recorded in the source.', conf: null, src: D.HUB.src, url: D.HUB.url };
+    f.sector = Object.assign({ conf: D.SECTOR.conf, src: D.SECTOR.src, url: null }, sectorPts(prof.sector, ind));
+    if (f.sector.pts == null) f.sector.conf = null;
+    const q = rivals(city.k, ind), R = D.RIVALS;
+    f.rivals = q ? { pts: q.pts, input: q.per == null ? 'Average of nine industries' : q.per.toFixed(2) + ' head offices per million people', why: (q.per == null ? 'Pick an industry for its own figure. ' : q.n + ' head offices, ' + (q.pop / 1e6).toFixed(1) + ' million people in the commuting area. ') + 'Fewer employers for each person means more rivals. A stand-in: applicants are not counted anywhere.', conf: R.conf, src: R.src, url: R.url }
+      : { pts: null, input: 'Not rated', why: R.pop[city.k] ? 'Consulting head offices are hardly recorded in the source.' : 'No population figure for the commuting area.', conf: null, src: R.src, url: R.url };
     f.vac = c.vac ? { pts: stepPts(c.vac.v, D.VACANCY.steps), input: c.vac.v.toFixed(1) + ' open per 100 jobs', why: 'Whole country, all jobs, ' + c.vac.date + '.', conf: c.vac.conf, src: c.vac.src, url: null }
       : { pts: null, input: 'Not rated', why: 'No vacancy rate is published.', conf: null, src: null, url: null };
     const d = degreeOf(prof), C = D.CREDENTIAL, eu = d === 'ehea' || C.members.includes(d), own = d === city.cc;
@@ -232,17 +278,18 @@
   function row(cityK, ind, profile) {
     const p = clean(profile), city = CITY[cityK], c = D.COUNTRIES[city.cc], b = bandOf(p.years);
     const steps = D.BANDS.map(x => { const g = gross(city, x.k, ind), n = net(city, g.v, p); return { band: x, gross: g, net: n }; });
-    const me = steps.find(s => s.band === b), n = me.net, rent = city.rent ? city.rent.v : null, left = residual(n && n.month, rent), to = x => conv(x, c.cur, p.cur);
+    const me = steps.find(s => s.band === b), n = me.net, rent = city.rent ? city.rent.v : null, h = health(city, p), after = afterHealth(n && n.month, h), left = residual(after, rent), to = x => conv(x, c.cur, p.cur);
     const home = to(n && n.month), leftH = to(left);
     return {
       k: city.k, city, c, band: b, steps, gross: me.gross, net: n, cur: c.cur, pcur: p.cur,
       netHome: home, rentHome: to(rent), leftHome: leftH, left, months: monthsTo(p.target, leftH),
+      health: h, after, afterHome: to(after), healthHome: h.state === 'line' ? to(h.v) : null, comparable: h.state !== 'blank', withBonus: withBonus(city, me.gross.v, p),
       diff: home != null && p.net > 0 ? home - p.net : null,
       bonus: c.bonus, access: access(city, ind, p),
       state: n ? 'modelled' : 'missing',
       why: n ? '' : me.gross.v == null ? me.gross.why : 'This pay lies outside the tax table we have for ' + city.name + '.',
       conf: { pay: city.pay ? city.pay.conf : null, ind: me.gross.v != null && industry(ind, city.cc) ? industry(ind, city.cc).conf : null, tax: n ? n.conf : null, rent: city.rent ? city.rent.conf : null,
-        net: n ? worst([me.gross.conf, n.conf]) : null, left: left == null ? null : worst([me.gross.conf, n.conf, city.rent.conf]) }
+        net: n ? worst([me.gross.conf, n.conf]) : null, left: left == null ? null : worst([me.gross.conf, n.conf, city.rent.conf, h.state === 'line' ? h.h.conf : null]) }
     };
   }
 
@@ -256,7 +303,7 @@
   /* ---------- sort and filter: cities without data always come last ---------- */
   const SORTS = {
     net: r => r.netHome, left: r => r.leftHome, access: r => r.access.score,
-    conf: r => r.conf.net == null ? null : -(GRADES.indexOf(r.conf.net) * 100 + GRADES.indexOf(r.conf.pay) * 10 + (r.conf.rent ? GRADES.indexOf(r.conf.rent) : 9))
+    conf: r => r.conf.net == null ? null : -GRADES.indexOf(r.conf.net) // the grade on the row; equal grades fall back to net pay, which the row shows too
   };
   function board(profile, ui) {
     const u = Object.assign({ ind: 'all', sort: 'net', auth: 'all', hub: false }, ui), key = SORTS[u.sort] || SORTS.net;
@@ -272,11 +319,11 @@
   function gaps() {
     const cells = [], cs = D.CITIES;
     cs.forEach(c => { if (!c.pay) D.INDUSTRIES.forEach(i => cells.push([c.k, i.k])); });
-    return { cells, pay: cs.filter(c => !c.pay), rent: cs.filter(c => !c.rent), bonus: Object.keys(D.COUNTRIES).filter(k => !D.COUNTRIES[k].bonus), vac: Object.keys(D.COUNTRIES).filter(k => !D.COUNTRIES[k].vac),
+    return { cells, pay: cs.filter(c => !c.pay), health: cs.filter(c => health(c, clean({ citizen: 'other', permits: [] })).state === 'blank'), unopened: cs.filter(c => c.rent && !c.rent.opened), rent: cs.filter(c => !c.rent), bonus: Object.keys(D.COUNTRIES).filter(k => !D.COUNTRIES[k].bonus), vac: Object.keys(D.COUNTRIES).filter(k => !D.COUNTRIES[k].vac),
       visa: Object.keys(D.COUNTRIES).filter(k => D.COUNTRIES[k].visa.min == null), hub: D.INDUSTRIES.filter(i => !D.HUB.keys.includes(i.k)), a: cs.filter(c => c.pay && c.pay.conf === 'A') };
   }
 
-  const API = { DATA: D, CITY, GRADES, bands, conv, clean, bandOf, degreeOf, industry, gross, net, deTariff, irpef, line, residual, monthsTo, authOf, stepPts, access, score, row, board, atHomePrices, gaps, worst };
+  const API = { DATA: D, CITY, GRADES, bands, conv, clean, bandOf, degreeOf, industry, gross, net, deTariff, irpef, line, residual, health, afterHealth, withBonus, sectorPts, rivals, monthsTo, authOf, stepPts, access, score, row, board, atHomePrices, gaps, worst };
   root.SALARY = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
