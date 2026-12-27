@@ -137,15 +137,15 @@ test('Net pay, Netherlands and Poland: published 2026 examples', () => { near(ye
 /* ---------- experience and industry ---------- */
 test('Experience picks the published step: up to 3 years, 4 to 8, 9 and more', () => {
   assert.deepEqual([0, 3, 4, 8, 9, 30].map(y => S.bandOf(y).k), ['p25', 'p25', 'p50', 'p50', 'p75', 'p75']);
-  assert.equal(S.row('muc', 'all', { years: 2 }).gross.v, 62150);
-  assert.equal(S.row('muc', 'all', { years: 12 }).gross.v, 100853);
+  assert.equal(S.row('muc', 'all', { years: 2 }).gross.v, 64975);
+  assert.equal(S.row('muc', 'all', { years: 12 }).gross.v, 101700);
 });
 test('Industry: one ratio of two published medians, applied once, and marked as modelled', () => {
   const base = S.gross(city('fra'), 'p50', 'all'), pharma = S.gross(city('fra'), 'p50', 'pharma');
-  assert.equal(base.v, 80850); assert.equal(base.state, 'sourced'); assert.equal(base.m, null);
-  near(pharma.v, 80850 * 48.12 / 47.60, 1e-6); assert.equal(pharma.state, 'modelled'); assert.equal(pharma.base, 80850);
+  assert.equal(base.v, 82500); assert.equal(base.state, 'sourced'); assert.equal(base.m, null);
+  near(pharma.v, 82500 * 48.12 / 47.60, 1e-6); assert.equal(pharma.state, 'modelled'); assert.equal(pharma.base, 82500);
   assert.equal(pharma.conf, 'D', 'the American ratio is weak evidence in Germany');
-  assert.equal(S.gross(city('chi'), 'p50', 'pharma').conf, 'C');
+  assert.equal(S.gross(city('chi'), 'p50', 'pharma').conf, 'D', 'the BLS pages could not be opened');
   near(38.07, (36.37 * 2100 + 39.70 * 2200) / 4300, 0.01, 'retail and logistics, weighted by jobs');
 });
 test('Ranges that the board had to convert are never called sourced', () => {
@@ -181,17 +181,17 @@ test('Buying power uses the price level of both countries, and is blank where on
 test('Access score: weights add up to 100 and the score can be redone from what is shown', () => {
   assert.equal(D.WEIGHTS.reduce((a, w) => a + w.w, 0), 100);
   for (const citizen of D.CITIZENS.map(c => c.k)) for (const ind of ['all', 'pharma', 'consulting']) for (const c of D.CITIES) {
-    const a = S.access(c, ind, S.clean({ citizen, langs: ['en'] }));
+    const a = S.access(c, ind, S.clean({ citizen, langs: ['en'], sector: 'food' }));
     assert.deepEqual(a.factors.map(f => f.k), D.WEIGHTS.map(w => w.k));
     let sum = 0, w = 0;
     for (const f of a.factors) { assert.ok(f.input && f.why, `${c.name} ${f.k} explains itself`); if (f.pts == null) continue; assert.ok(f.pts >= 0 && f.pts <= 5); sum += f.w * f.pts / 5; w += f.w; }
     assert.equal(a.score, Math.round(sum / w * 100), `${c.name} ${citizen} ${ind}`);
   }
 });
-test('Access score: worked example, EU citizen with English and German, pharma, Basel', () => {
-  // work 5 × 30 + language 5 × 20 + hub (8 head offices) 3 × 15 + openings (1.6) 2 × 15 + degree 4 × 10 + transfer (not listed) 1 × 10, each ÷ 5 = 30 + 20 + 9 + 6 + 8 + 2
-  const a = S.access(city('bsl'), 'pharma', S.clean({ citizen: 'eu', langs: ['en', 'de'] }));
-  assert.deepEqual(a.factors.map(f => f.pts), [5, 5, 3, 2, 4, 1]); assert.equal(a.score, 75); assert.equal(a.rated, 6);
+test('Access score: worked example, EU citizen with English and German, chemicals to pharma, Basel', () => {
+  // work 5 × 25 + language 5 × 15 + near industry 3 × 15 + hub (8 head offices) 3 × 10 + competition (8 per 0.59 million = 13.6) 5 × 10 + openings (1.6) 2 × 10 + transfer (not listed) 1 × 10 + degree 4 × 5, each ÷ 5 = 25 + 15 + 9 + 6 + 10 + 4 + 2 + 4
+  const a = S.access(city('bsl'), 'pharma', S.clean({ citizen: 'eu', langs: ['en', 'de'], sector: 'chem' }));
+  assert.deepEqual(a.factors.map(f => f.pts), [5, 5, 3, 3, 5, 2, 1, 4]); assert.equal(a.score, 75); assert.equal(a.rated, 8);
 });
 test('Access score: work status follows passport and permits', () => {
   const st = (citizen, cc, permits = []) => S.authOf(S.clean({ citizen, permits }), cc);
@@ -201,14 +201,81 @@ test('Access score: work status follows passport and permits', () => {
   assert.equal(st('other', 'DE'), 'sponsor'); assert.equal(st('other', 'DE', ['DE']), 'free');
 });
 test('Access score: a factor without data is left out of both sums, not counted as zero', () => {
-  const a = S.access(city('muc'), 'consulting', S.clean({ citizen: 'eu', langs: ['en', 'de'] }));
-  assert.equal(a.factors.find(f => f.k === 'hub').pts, null); assert.equal(a.weight, 85); assert.equal(a.rated, 5);
+  const a = S.access(city('muc'), 'consulting', S.clean({ citizen: 'eu', langs: ['en', 'de'], sector: 'tech' }));
+  assert.equal(a.factors.find(f => f.k === 'hub').pts, null); assert.equal(a.factors.find(f => f.k === 'rivals').pts, null); assert.equal(a.weight, 80); assert.equal(a.rated, 6);
 });
 test('Access score: never a percentage or a chance of being hired, in the engine or on the screen', () => {
   for (const c of D.CITIES) for (const f of S.access(c, 'pharma', S.clean()).factors) assert.doesNotMatch(`${f.name} ${f.input} ${f.why}`, /%|probab|chance|likelihood/i, `${c.name} ${f.k}`);
   const ui = appjs.slice(appjs.indexOf('salary board'), appjs.indexOf('storm and fortress ----'));
   assert.ok(ui.length > 2000, 'found the board in app.js');
   assert.doesNotMatch(ui, /score \+ ' ?%|score\} ?%|hiring probability of|chance of being hired is/i);
+});
+
+test('Change of industry: same > neighbouring > distant, in the points and in the score', () => {
+  const p = sector => S.clean({ citizen: 'eu', langs: ['en', 'de'], sector }), at = sector => S.access(city('muc'), 'food', p(sector));
+  assert.deepEqual(['food', 'pharma', 'energy'].map(s => S.sectorPts(s, 'food').pts), [5, 3, 1]);
+  assert.ok(at('food').score > at('pharma').score && at('pharma').score > at('energy').score);
+  const keys = D.INDUSTRIES.map(i => i.k), seen = new Set();
+  for (const [a, b, why] of D.SECTOR.pairs) { assert.ok(keys.includes(a) && keys.includes(b) && a !== b); assert.ok(why.length > 30, `${a}-${b} says why`); const id = [a, b].sort().join(); assert.ok(!seen.has(id), id); seen.add(id); }
+  for (const a of keys) for (const b of keys) assert.equal(S.sectorPts(a, b).pts, S.sectorPts(b, a).pts, 'works both ways');
+  assert.equal(S.sectorPts('', 'food').pts, null); assert.equal(S.sectorPts('food', 'all').pts, null);
+  assert.equal(S.clean({ years: 7 }).sector, '', 'a profile saved earlier never inherits the invented industry'); assert.equal(S.clean(null).sector, D.EXAMPLE.sector);
+});
+test('Access anchor: Paris energy sits clearly below Paris FMCG for someone from FMCG, neither above 90', () => {
+  for (const degree of ['', 'FR']) {
+    const s = ind => S.access(city('par'), ind, S.clean({ citizen: 'eu', years: 5, langs: ['fr', 'en'], sector: 'food', degree })).score;
+    assert.ok(s('energy') <= s('food') - 10, `${s('energy')} against ${s('food')}`); assert.ok(s('food') <= 90 && s('energy') <= 90);
+  }
+});
+test('Competition: head offices per million people, redone from the published counts', () => {
+  const r = S.rivals('par', 'food'); near(r.per, 29 / 13277552 * 1e6, 1e-9); assert.equal(r.pts, 3); assert.equal(S.rivals('par', 'energy').pts, 2);
+  assert.equal(S.rivals('mco', 'food'), null); assert.equal(S.rivals('par', 'consulting'), null);
+  for (const c of D.CITIES) assert.ok(c.k in D.RIVALS.pop, c.name);
+});
+
+/* ---------- health cover ---------- */
+test('Health premium: a line only for Switzerland, the Netherlands and the United States; nothing is counted twice', () => {
+  const foreign = S.clean({ citizen: 'eu', permits: [] });
+  for (const c of D.CITIES) {
+    const h = S.health(c, foreign), want = ['CH', 'NL', 'US'].includes(c.cc) ? 'line' : ['SG', 'MC'].includes(c.cc) ? 'blank' : 'inside';
+    assert.equal(h.state, want, c.name);
+    if (want === 'line') { assert.ok(h.v > 50 && h.h.src && h.h.date && h.h.year && GRADE.test(h.h.conf) && h.h.opened === true, c.name); assert.match(h.h.url, /^https:/); }
+    else { assert.equal(h.v, null, c.name); assert.ok(h.why.length > 20, c.name); }
+    // where a premium line exists, no health contribution may already be among the deductions
+    if (c.pay && want === 'line') assert.ok(!S.net(c, c.pay.p50).lines.some(l => /^health/i.test(l[0])), c.name);
+  }
+  assert.ok(S.net(city('muc'), 80000).lines.some(l => l[0] === 'Health insurance'), 'Germany has it inside');
+  assert.equal(S.health(city('sin'), S.clean({ citizen: 'sg' })).state, 'inside'); assert.equal(S.row('sin', 'all', { citizen: 'eu' }).comparable, false);
+  near(D.HEALTH.US.v, 1672 / 12, 0.005); assert.deepEqual(['zrh', 'gva', 'bsl'].map(k => S.health(city(k)).v), [477, 610.6, 570.6]);
+});
+test('After rent and months to target start from the net after the health premium; the headline does not', () => {
+  for (const c of D.CITIES.filter(x => x.pay)) {
+    const r = S.row(c.k, 'all', { years: 5, target: 15000, cur: 'EUR', citizen: 'eu' }), off = r.health.v || 0;
+    near(r.after, r.net.month - off, 1e-9, c.name); near(r.left, r.net.month - off - c.rent.v, 1e-9, c.name);
+    near(r.netHome, S.conv(r.net.month, r.cur, 'EUR'), 1e-9, 'headline'); assert.equal(r.months, Math.ceil(15000 / r.leftHome - 1e-9));
+  }
+});
+
+/* ---------- bonus ---------- */
+test('Net with bonus: the middle of the range, only where a range exists, and never in the headline', () => {
+  for (const c of D.CITIES.filter(x => x.pay)) {
+    const r = S.row(c.k, 'all', { years: 5 }), b = D.COUNTRIES[c.cc].bonus;
+    if (!b) { assert.equal(r.withBonus, null, c.name); continue; }
+    near(r.withBonus.month, S.net(c, r.gross.v * (1 + (b.lo + b.hi) / 200)).month, 1e-6, c.name); assert.ok(r.withBonus.month > r.net.month);
+  }
+  assert.equal(S.row('muc', 'all', null).withBonus.share, 10);
+});
+
+/* ---------- what was opened ---------- */
+test('Sources: a figure whose page was not opened says so and is graded C at best; so is any title but controller', () => {
+  for (const c of D.CITIES) for (const x of [c.pay, c.rent].filter(Boolean)) {
+    assert.equal(typeof x.opened, 'boolean', c.name);
+    if (!x.opened) { assert.match(x.note, /^Not opened/, c.name); assert.match(x.conf, /[CD]/, c.name); }
+  }
+  for (const c of D.CITIES.filter(x => x.pay && x.pay.role !== 'Controller')) assert.match(c.pay.conf, /[CD]/, `${c.name}: ${c.pay.role}`);
+  for (const c of D.CITIES.filter(x => x.rent && !x.rent.opened)) assert.ok(D.READ_NOTE.includes(c.name), `${c.name} is named in the note`);
+  assert.ok(D.READ_NOTE.includes(`${D.CITIES.filter(c => c.rent && c.rent.opened).length} of the ${D.CITIES.filter(c => c.rent).length} rents`)); assert.equal(D.CITIES.filter(c => c.pay && c.pay.opened).length, 24);
+  assert.equal(D.IND_SRC.opened, false); assert.deepEqual(D.IND_CONF, { US: 'D', other: 'D' });
 });
 
 /* ---------- blanks ---------- */
@@ -232,6 +299,7 @@ test('Sorting: by net, after rent, access and confidence', () => {
   const val = { net: r => r.netHome, left: r => r.leftHome, access: r => r.access.score };
   for (const k of Object.keys(val)) { const v = S.board(null, { sort: k }).map(val[k]).filter(x => x != null); assert.deepEqual(v, [...v].sort((a, b) => b - a), k); }
   const g = S.board(null, { sort: 'conf' }).map(r => r.conf.net).filter(Boolean); assert.deepEqual(g, [...g].sort(), 'best grade first');
+  const c = S.board(null, { sort: 'conf' }).filter(r => r.net); for (let i = 1; i < c.length; i++) if (c[i].conf.net === c[i - 1].conf.net) assert.ok(c[i].netHome <= c[i - 1].netHome, 'inside one grade: by net pay');
 });
 test('Filters: by work status and by industry hub', () => {
   const free = S.board({ citizen: 'eu' }, { auth: 'free' }), permit = S.board({ citizen: 'eu' }, { auth: 'permit' });

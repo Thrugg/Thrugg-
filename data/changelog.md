@@ -2,6 +2,18 @@
 
 The newest update is at the top. Hikes added in an update show a **New** badge in the app for 30 days, and the list can be sorted by *Recently added*.
 
+## 27 Dec 2026 (2) · Salaries checked at the source
+
+Safety Net Score, World › Salaries. The source pages were opened one by one.
+
+- All 24 pay pages opened. Four cities had a newer edition: Munich 62,150 / 83,055 / 100,853 → 64,975 / 84,750 / 101,700 €; Frankfurt 60,500 / 80,850 / 98,175 → 63,250 / 82,500 / 99,000 €; Paris 57,750 / 68,250 / 78,750 → 59,400 / 70,200 / 81,000 €; Bordeaux 49,500 / 58,500 / 67,500 → 52,470 / 62,010 / 71,550 €. The other 20 are confirmed.
+- 16 of 25 rents opened and confirmed. The other nine sit on five sites that refuse automated visits, as do the US industry statistics: those figures are marked "Not opened" and graded lower. So is the pension share in the Danish pay figure.
+- Pay for a senior or neighbouring job title is now graded C at best and says so.
+- New line: the health premium you pay yourself in Switzerland (477 to 611 CHF), the Netherlands (173 €) and the United States (139 $). What is left after rent and the months to your target now start after it. The headline stays net pay.
+- Access score: two new factors, change of industry (enter your current one in the profile) and competition (head offices per million people), and new weights. Scores moved for every city.
+- Cities with a bonus figure also show the net including a typical bonus.
+- "All cities" returns to the top of the board, titles stop below the bar at the top, and each sort order says how it works.
+
 ## 27 Dec 2026 · Salaries
 
 Safety Net Score: a new page under World, **Salaries**. It compares what one job (controlling and FP&A in a multinational) pays in 26 cities.

@@ -309,7 +309,7 @@
       <div id="slBoard" class="stack">
         <div class="panel pad">
           <div class="cardhead">
-            <div><div class="eyebrow">26 cities, one job</div><h2>What the job pays after tax and rent</h2><p>Controlling and FP&amp;A in a multinational. Net pay a month for one single person, without church tax and without bonus.</p></div>
+            <div><div class="eyebrow">26 cities, one job</div><h2 id="slTop" tabindex="-1">What the job pays after tax and rent</h2><p>Controlling and FP&amp;A in a multinational. Net pay a month for one single person, without church tax and without bonus.</p></div>
             <button class="btn sm" type="button" id="slEdit" aria-expanded="false" aria-controls="slProfile">Edit profile</button>
           </div>
           <p class="note warn" id="slExample" hidden>This is an invented example, not a real person. Edit the profile to make the board yours.</p>
@@ -327,6 +327,7 @@
               <div class="field"><label for="slTarget">Savings target</label><div class="inp"><input id="slTarget" data-sl="target" type="number" inputmode="decimal" min="0" step="500"><span class="unit" data-slcur></span></div></div>
               <div class="field"><label for="slHouse">Household</label><select id="slHouse" data-sl="household"></select></div>
             </div>
+            <div class="field"><label for="slSector">Current industry</label><select id="slSector" data-sl="sector"></select><span class="hint">Used only for the access score: a move to a distant industry counts as harder.</span></div>
             <div class="row2">
               <div class="field"><label for="slCitizen">Citizenship</label><select id="slCitizen" data-sl="citizen"></select></div>
               <div class="field"><label for="slDegree">Degree from</label><select id="slDegree" data-sl="degree"></select></div>
@@ -344,9 +345,10 @@
           </div>
           <div class="sl-sort"><span class="lbl" id="slSortL">Sort by</span><div class="seg" role="group" aria-labelledby="slSortL"><button type="button" data-slsort="net">Net pay</button><button type="button" data-slsort="left">After rent</button><button type="button" data-slsort="access">Access</button><button type="button" data-slsort="conf">Confidence</button></div></div>
           <div class="sl-key" aria-label="How to read the figures">
-            <span><b class="sl-s">1,234</b> sourced</span><span><b class="sl-m">1,234</b> modelled</span><span><b class="sl-x">–</b> no reliable data</span><span><i class="sl-sw rent"></i>rent</span><span><i class="sl-sw left"></i>left over</span>
+            <span><b class="sl-s">1,234</b> sourced</span><span><b class="sl-m">1,234</b> modelled</span><span><b class="sl-x">–</b> no reliable data</span><span><i class="sl-sw health"></i>health premium you pay yourself</span><span><i class="sl-sw rent"></i>rent</span><span><i class="sl-sw left"></i>left over</span>
           </div>
           <p class="hint" id="slIndNote" aria-live="polite"></p>
+          <p class="hint" id="slOrder" aria-live="polite"></p>
           <ol class="sl-list" id="slList"></ol>
         </div>
         <details class="panel pad sl-gaps"><summary><h2>What is missing</h2></summary><div id="slGaps" class="prose"></div></details>
@@ -386,9 +388,9 @@ This leaves margin for friction the rules do not capture.</div>
         <h2>The score</h2>
         <p>The score runs from 0 to 100 and uses the same band cut-offs as Apple's Sleep Score since watchOS 26.2: <b>0–40, 41–60, 61–80, 81–95, 96–100</b>. Reaching Basic gives 41, Good 61, Very good 81, Excellent 96 and the Ceiling 100. Between two levels the score moves in a straight line. Above the Ceiling it stays at 100, and the page shows the idle cash with the return it gives up at your chosen rate. That figure is an illustration, not a forecast.</p>
         <h2>The salary board</h2>
-        <p>World › Salaries compares what one job, controlling and FP&amp;A in a multinational, pays in 26 cities. Each city starts from a published gross range; your years of experience pick one of its three steps. An industry multiplies that figure by one ratio from US statistics, because no source splits the job by city and industry. Then the 2026 tax and contribution rules of the place are taken off for one single person without church tax, and the rent of about 80 m² after that.</p>
+        <p>World › Salaries compares what one job, controlling and FP&amp;A in a multinational, pays in 26 cities. Each city starts from a published gross range; your years of experience pick one of its three steps. An industry multiplies that figure by one ratio from US statistics, because no source splits the job by city and industry. Then the 2026 tax and contribution rules of the place are taken off for one single person without church tax, and the rent of about 80 m² after that. In Switzerland, the Netherlands and the United States you pay a health premium outside tax, so an average premium comes off before the rent. Elsewhere health cover is already in the taxes and contributions, and it is not taken off twice.</p>
         <p>Plain numbers are sourced. A dotted line under a number means the board worked it out. A dash means there is no reliable data, and it stays a dash through every step. Grades run from A (official or checked against a published result) to D (weak), and a result carries the worst grade of what went into it.</p>
-        <p>The access score adds up six factors: work permission 30, language 20, head offices of the industry nearby 15, open jobs 15, degree recognition 10 and internal transfer 10. Each gets 0 to 5 points, shown with its reason. It describes how open the door is on paper. It does not predict whether you are hired.</p>
+        <p>The access score adds up eight factors: work permission 25, language 15, change of industry 15, head offices of the industry nearby 10, competition 10, open jobs 10, internal transfer 10 and degree recognition 5. A move within your industry gets full points, a neighbouring industry fewer and a distant one the fewest. Competition is a stand-in: head offices per million people. Each gets 0 to 5 points, shown with its reason. It describes how open the door is on paper. It does not predict whether you are hired.</p>
         <h2>What is not modelled</h2>
         <ul>
           <li>Long illness, disability, self-employment and fixed-term contract ends. Sick pay and disability cover are better handled with insurance than with cash.</li>
