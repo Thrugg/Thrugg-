@@ -28,6 +28,8 @@ The SQL in the repository was run in a local PostgreSQL 16 that imitates Supabas
 - **F. All apps share one address.** The sign-in is kept in `localStorage` under `thrugg-auth`, which every page on `thrugg.github.io` can read, including pages of any other repository of that account. A script that any of these apps loads from elsewhere can take the sign-in with it and read what Hub reads. Hub's own strictness does not protect against that: section 3 lists those scripts.
 - **G. The rules do not name a role.** `app_state` and `cordee_items` say "for all" without `to authenticated`. Without an account `auth.uid()` is empty and nothing matches, so it holds, but it is one mistake away from not holding. Fix **F1**.
 
+- **H. A second account on the same device receives the first one's data.** `cloud.js` remembers on the device that an app "has synced", but not with which account. Sign in with another account on a device that already holds an app's data, open that app, and its data is uploaded into the other account (seen in a browser with invented data: 126 days of Forge weights). Row-level security cannot stop it, since each account only writes its own rows, and Hub would then rightly show those figures to the other account. Until it is repaired, do not sign in with a second account in a browser that holds your data; use another browser profile. The repair belongs in `cloud.js` (keep the account's id beside the sync mark, and start afresh when it differs) and concerns every app, so it is reported here and not made.
+
 ### What could not be verified from the repository
 
 - whether row-level security is switched on in the live project, and which policies exist there (someone may have added one by hand; policies add up, so one loose policy is enough);
