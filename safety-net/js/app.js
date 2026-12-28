@@ -874,11 +874,11 @@
   })();
 
   // ---------- salary board ----------
-  /* What the same job pays in 26 cities, after tax and rent. The figures and their sources live in js/salary-data.js,
+  /* What the same job pays in 44 cities, after tax and rent. The figures and their sources live in js/salary-data.js,
      the maths in js/salary.js. S.salary is the person's own profile (saved and synced); S.board is what this screen
      shows (industry, sort, filters, open city) and stays on the device. */
   const SL = window.SALARY, SD = SL.DATA;
-  const SL_CURS = ['EUR', 'CHF', 'DKK', 'PLN', 'GBP', 'USD', 'AUD', 'SGD'];
+  const SL_CURS = ['EUR', 'CHF', 'DKK', 'PLN', 'GBP', 'USD', 'AUD', 'SGD', 'NOK', 'SEK', 'CZK', 'CAD', 'HKD', 'AED'];
   function slP() { if (!S.salary || typeof S.salary !== 'object') S.salary = JSON.parse(JSON.stringify(SD.EXAMPLE)); return S.salary; }
   function slU() { if (!S.board || typeof S.board !== 'object') S.board = { ind: 'all', sort: 'net', auth: 'all', hub: false, open: null, edit: false }; return S.board; }
   const slF = (x, cur) => spFmt(x, cur).replace('-', '−');
@@ -928,7 +928,7 @@
     const bar = r.netHome == null ? '' : '<span class="sl-bar" aria-hidden="true">' + (r.healthHome ? '<i class="health" style="width:' + w(Math.min(r.healthHome, r.netHome)) + '%"></i>' : '') + (r.rentHome == null ? '<i class="left" style="width:' + w(r.afterHome) + '%"></i>' : '<i class="rent" style="width:' + w(Math.min(r.rentHome, r.afterHome)) + '%"></i>' + (over ? '' : '<i class="left" style="width:' + w(r.leftHome) + '%"></i>')) + '</span>';
     const money = r.netHome == null
       ? '<span class="sl-rent">' + (r.rentHome != null ? slV(slF(r.rentHome, r.pcur), 'sourced') + ' rent. ' : '') + 'No published pay range for this job.</span>'
-      : '<span class="sl-rent">' + (r.healthHome ? slV(slF(r.healthHome, r.pcur), 'sourced') + ' health · ' : '') + slV(slF(r.rentHome, r.pcur), 'sourced') + ' rent · ' + slV(slF(r.leftHome, r.pcur), 'modelled') + ' left' + (r.months != null ? ' · ' + slMonths(r.months) : '') + (r.comparable ? '' : ' · health cover not counted') + '</span>';
+      : '<span class="sl-rent">' + (r.healthHome ? slV(slF(r.healthHome, r.pcur), 'sourced') + ' health · ' : '') + slV(slF(r.rentHome, r.pcur), 'sourced') + ' rent · ' + slV(slF(r.leftHome, r.pcur), 'modelled') + ' left' + (r.months != null ? ' · ' + slMonths(r.months) : '') + (r.comparable ? '' : ' · health cover not counted') + (c.short ? ' · ' + esc(c.short) : '') + '</span>';
     return '<li><button type="button" class="sl-row' + (r.netHome == null ? ' none' : '') + '" data-slopen="' + r.k + '">' +
       '<span class="sl-name"><b>' + esc(flagCC(c.flag)) + ' ' + esc(r.city.name) + '</b><small>' + esc(place) + '</small></span>' +
       '<span class="sl-net">' + (r.netHome == null ? slTag('missing') : '<b>' + slV(slF(r.netHome, r.pcur), 'modelled') + '</b><small>net a month</small>' + (r.diff == null ? '' : '<small>' + slDiff(r) + '</small>')) + '</span>' +
@@ -947,9 +947,9 @@
     const g = SL.gaps(), names = l => l.map(k => SD.COUNTRIES[k].name).join(', '), n = SD.CITIES.length * SD.INDUSTRIES.length;
     $('slGaps').innerHTML = '<ul>' + ['<b>Pay in ' + g.pay.map(c => esc(c.name)).join(' and ') + '.</b> ' + g.pay.map(c => esc(c.name + ': ' + c.why)).join(' ') + ' That leaves ' + g.cells.length + ' of ' + n + ' city and industry pairs blank.',
       '<b>Pay by industry.</b> The other ' + (n - g.cells.length) + ' pairs are modelled. We found no source that splits this job by city and industry.',
-      '<b>A grade A salary.</b> No city has an official statistic for exactly this job that we could read.',
+      '<b>A grade A salary.</b> No city has an official statistic for exactly this job in the city itself. Sweden has one for the country, which is why Stockholm is a C.',
       '<b>Rent in ' + g.rent.map(c => esc(c.name)).join(', ') + '.</b> ' + g.rent.map(c => esc(c.rentWhy)).join(' '),
-      '<b>One way of measuring rent.</b> Germany, France, Italy, Poland, Denmark, Austria and the Netherlands: a price per m² of flats on offer, × 80. London: an average of two-bedroom homes. Switzerland, Australia and Singapore: a median flat of that kind. United States: the 40th percentile of the whole metro area, utilities included, which is lower than what a city flat asks. So the US cities look better after rent than they are.',
+      '<b>One way of measuring rent.</b> Most of Europe: a price per m², mostly of flats on offer, × 80. London and Toronto: an average of two-bedroom homes. Switzerland, Australia and Singapore: a median flat of that kind. Oslo and Hong Kong: official figures for this size. Stockholm: a sublet, because first-hand leases need years in a queue. Dubai: two bedrooms in the middle one of eleven communities. United States: the 40th percentile of the whole metro area, utilities included, which is lower than what a city flat asks. So the US cities look better after rent than they are.',
       '<b>Health cover</b> in ' + g.health.map(x => esc(x.name)).join(' and ') + '. ' + g.health.map(x => esc(x.name + ': ' + SL.health(x, SL.clean({ citizen: 'other', permits: [] })).why)).join(' ') + ' What is left there is not fully comparable.',
       '<b>Pages we could not open:</b> the rent in ' + g.unopened.map(x => esc(x.name)).join(', ') + ' and the US industry statistics. They carry a lower grade.',
       '<b>How many people apply for this job.</b> Nobody publishes it by city, so competition uses a stand-in: head offices per million people.',
@@ -979,11 +979,14 @@
     out.push('<div class="panel pad"><button type="button" class="btn sm" data-slback>← All cities</button><div class="cardhead" style="margin:16px 0 0"><div><div class="eyebrow">' + esc(c.name) + (i ? ' · ' + esc(i.name) : '') + '</div><h2 id="slDName" tabindex="-1" class="sl-dn">' + esc(flagCC(c.flag) + ' ' + ct.name) + '</h2></div></div>' +
       (has ? '' : '<p class="note warn" style="margin-top:14px"><b>No reliable data for the pay.</b> ' + esc(r.why) + '</p>') + '</div>');
     out.push('<div class="tiles">' +
-      tile('Net a month', slV(has ? home(r.netHome) : null, r.state), has ? (r.cur !== r.pcur ? loc(r.net.month) + ' · ' : '') + (r.diff == null ? 'single, no church tax' : slDiff(r)) : 'no reliable data') +
+      tile('Net a month', slV(has ? home(r.netHome) : null, r.state), has ? (r.cur !== r.pcur ? loc(r.net.month) + ' · ' : '') + (r.diff == null ? 'single, no church tax' : slDiff(r)) + (c.short ? ' · ' + esc(c.short) : '') : 'no reliable data') +
       tile(r.health.state === 'line' ? 'Left after health and rent' : 'Left after rent', slV(r.leftHome == null ? null : home(r.leftHome), r.leftHome == null ? 'missing' : 'modelled'), r.leftHome == null ? 'needs both pay and rent' : (slMonths(r.months) || 'no target entered') + (r.comparable ? '' : ' · not fully comparable')) +
       tile('Gross a year', slV(r.gross.v == null ? null : loc(r.gross.v), r.gross.state), r.gross.v == null ? 'no reliable data' : r.band.name + ' step · ' + r.band.label) +
       tile('Bonus, on top', c.bonus ? c.bonus.lo + '–' + c.bonus.hi + ' %' : '<span class="sl-x">–</span>', c.bonus ? 'of base, grade ' + c.bonus.conf + ', not in the net' : 'no reliable data') +
       tile('Access', a.score + '<small> / 100</small>', 'points, ' + a.rated + ' of ' + a.of + ' factors rated') + '</div>');
+
+    /* what is special about the place: said before the figures are read */
+    if (ct.facts) out.push(panel('Good to know: ' + esc(ct.name), '<dl class="sl-dl">' + ct.facts.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>'));
 
     /* from gross to net */
     if (has) {
@@ -1010,7 +1013,7 @@
       tr((ct.rent && ct.rent.per === 'flat' ? 'Rent, closest match to 80 m² ' : 'Rent for 80 m² ') + (ct.rent ? slTag('sourced') + slG(ct.rent.conf, 'Rent') : slTag('missing')), ct.rent ? (has ? '−' : '') + slV(loc(ct.rent.v), 'sourced') : slV(null)) +
       tr('Left over a month', r.left == null ? slV(null) : slV(loc(r.left), 'modelled') + (r.cur !== r.pcur ? '<small>' + home(r.leftHome) + '</small>' : ''), 'sum') +
       (p.target ? tr('Months to save ' + home(p.target), r.months == null ? slV(null) : r.months === Infinity ? 'not reachable' : slV(String(r.months), 'modelled'), 'sum') : '')) +
-      '<ul class="sl-ul">' + (r.health.state === 'line' ? '<li>Health: ' + esc(r.health.h.note) + '</li>' : r.health.state === 'inside' ? '<li>Health: ' + esc(r.health.why) + ' So nothing comes off a second time here.</li>' : has ? '<li>Health: no reliable data. ' + esc(r.health.why) + ' Nothing is taken off, so what is left here is not fully comparable with the other cities.</li>' : '') + '<li>Rent: ' + (ct.rent ? esc(ct.rent.note) : esc(ct.rentWhy)) + '</li>' + (r.left == null ? '' : '<li>The months assume you save everything that is left. Food, power, other insurance and travel still have to come out of it.</li>') +
+      '<ul class="sl-ul">' + (r.health.state === 'line' ? '<li>Health: ' + esc(r.health.h.note) + '</li>' : r.health.state === 'inside' ? '<li>Health: ' + esc(r.health.why) + ' So nothing more comes off here.</li>' : has ? '<li>Health: no reliable data. ' + esc(r.health.why) + ' Nothing is taken off, so what is left here is not fully comparable with the other cities.</li>' : '') + '<li>Rent: ' + (ct.rent ? esc(ct.rent.note) : esc(ct.rentWhy)) + '</li>' + (r.left == null ? '' : '<li>The months assume you save everything that is left. Food, power, other insurance and travel still have to come out of it.</li>') +
       '<li>' + (hp == null ? (SD.PPP.v[ct.cc] ? 'Buying power needs a pay figure first.' : 'Price level: no figure for this place.') : 'Prices: the net pay buys about what ' + slV(slF(hp, active.cur), 'modelled') + ' a month buys in ' + esc(active.name) + ' (national price levels ' + SD.PPP.year + ', grade ' + SD.PPP.conf + '). ' + esc(SD.PPP.note)) + '</li></ul>'));
 
     /* access score */
@@ -1020,7 +1023,7 @@
       '<p class="note" style="margin-top:12px">' + a.sum.toFixed(1) + ' ÷ ' + a.weight + ' × 100 = <b>' + a.score + ' points</b>. Each factor adds weight × points ÷ 5; a factor without data is left out of both sums.</p>', 'How open the door is on paper. It is a sum of the factors below, not a prediction of whether you get the job.'));
     if (a.status !== 'free') {
       const v = c.visa, floor = v.minFinance && u.ind === 'finance' ? v.minFinance : v.min;
-      out.push(panel('Permission to work', table(tr('Your status', SD.AUTH.names[a.status]) + tr('Usual route', esc(v.route)) + tr('Lowest pay for it', floor ? loc(floor) + ' a year' : slV(null)) +
+      out.push(panel('Permission to work', table(tr('Your status', SD.AUTH.names[a.status]) + tr('Usual route', '<span style="white-space:normal">' + esc(v.route) + '</span>') + tr('Lowest pay for it', floor ? loc(floor) + ' a year' : slV(null)) +
         (floor && r.gross.v != null ? tr('This estimate', slV(loc(r.gross.v), r.gross.state) + '<small>' + (r.gross.v >= floor ? 'above the floor' : 'below the floor') + '</small>') : '')) + '<ul class="sl-ul">' + [v.note, v.src ? 'Source: ' + v.src + '.' : ''].filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'));
     }
 
@@ -1032,7 +1035,8 @@
         ben = q.plan.eligible ? table(tr('Unemployment benefit, first months', slV(loc(q.firstNet), 'modelled') + '<small>a month</small>') + tr('Share of this net pay', q.replNet == null ? slV(null) : slV(pct(q.replNet), 'modelled')) + tr('Longest duration', Math.round(q.plan.durDays / DPM) + ' months')) + '<p class="hint" style="margin-top:8px">Worked out by the Score engine for this pay, with the age and years worked of your Score profile' + (prof().example ? ' (still the example)' : '') + '.</p>' : '<p class="ink2">With your Score profile there would be no benefit: ' + esc(q.plan.why || 'the conditions are not met') + '.</p>';
       }
       out.push(panel('If you lose the job there', ben + '<dl class="sl-dl">' + [['You qualify with', F.eligibility], ['Waiting time and notice', F.waiting], ['How long it pays', F.duration], ['If you resign', F.resign]].filter(x => x[1]).map(x => '<dt>' + x[0] + '</dt><dd>' + rich(x[1]) + '</dd>').join('') + '</dl><div class="btnrow" style="margin-top:14px"><button type="button" class="btn sm" data-slcountry="' + c.app + '">Open ' + esc(C[c.app].name) + ' in Score</button></div>'));
-    } else out.push(panel('If you lose the job there', '<p class="ink2">' + esc(c.name) + ' is not among the countries of this app, so there is no unemployment or notice figure here.</p>'));
+    } else if (c.jobLoss) out.push(panel('If you lose the job there', '<dl class="sl-dl">' + c.jobLoss.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl><p class="hint" style="margin-top:12px">' + esc(c.name) + ' is not among the countries of this app, so the Score cannot size a safety net for it.</p>'));
+    else out.push(panel('If you lose the job there', '<p class="ink2">' + esc(c.name) + ' is not among the countries of this app, so there is no unemployment or notice figure here.</p>'));
 
     /* what would change it, and the sources */
     const next = r.steps.find(s => s.band !== r.band && s.net && SD.BANDS.indexOf(s.band) === SD.BANDS.indexOf(r.band) + 1);
@@ -1045,6 +1049,7 @@
       i && has ? s('Industry effect', SD.IND_SRC.name + ': ' + i.naics + ', ' + i.n.toLocaleString('en-GB') + ' jobs', i.url, '', r.conf.ind) : '',
       ...(place ? place.src.concat(c.cc === 'CH' || ct.cc === 'CH' ? SD.CH_FED.src : c.taxSrc || []) : c.taxSrc || []).map(x => s('Tax and contributions ' + c.year, x[0], x[1], '', place ? SL.worst([c.conf, place.conf]) : c.conf)),
       ct.rent ? s('Rent', ct.rent.src, ct.rent.url, ct.rent.date, ct.rent.conf) : '', r.health.h && r.health.h.url ? s('Health premium' + (r.health.h.year ? ' ' + r.health.h.year : ''), r.health.h.src || 'Ministry of Manpower: no insurance duty for Employment Pass holders', r.health.h.url, r.health.h.date || '', r.health.h.conf || null) : '', c.bonus ? s('Bonus', c.bonus.src, c.bonus.url, '', c.bonus.conf) : '', s('Exchange rates', SD.FX.source, SD.FX.url, '', 'A'), SD.PPP.v[ct.cc] ? s('Price levels', SD.PPP.source, SD.PPP.url, '', SD.PPP.conf) : '',
+      ...(ct.factSrc || []).map(x => s('Good to know', x[0], x[1], '')), ...(c.jobSrc || []).map(x => s('Losing the job', x[0], x[1], '')),
       ...a.factors.filter(f => f.src && f.src !== 'Your profile').map(f => s('Access: ' + f.name.toLowerCase(), f.src, f.url, f.k === 'hub' ? SD.HUB.date : f.k === 'rivals' ? SD.RIVALS.date : '', f.conf))].filter(Boolean);
     out.push(panel('Sources and dates', '<ul class="sl-src">' + list.join('') + '</ul>' + (c.bonus && c.bonus.note ? '<p class="hint" style="margin-top:12px">Bonus: ' + esc(c.bonus.note) + '</p>' : '') + (i && has ? '<p class="hint" style="margin-top:12px">Industry effect: ' + esc(SD.IND_NOTE) + (i.note ? ' ' + esc(i.note) : '') + '</p>' : '') + '<p class="hint" style="margin-top:12px">Head offices: ' + esc(SD.HUB.note) + ' ' + esc(SD.READ_NOTE) + ' Grades: A ' + SL_G.A + ', B ' + SL_G.B + ', C ' + SL_G.C + ', D ' + SL_G.D + '.</p>'));
     $('slDetail').innerHTML = out.join('');

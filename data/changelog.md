@@ -2,6 +2,17 @@
 
 The newest update is at the top. Hikes added in an update show a **New** badge in the app for 30 days, and the list can be sorted by *Recently added*.
 
+## 28 Dec 2026 · Salaries: 18 more cities
+
+Safety Net Score, World › Salaries: 44 cities instead of 26.
+
+- New: Luxembourg, Dublin, Brussels, Zug, Oslo, Houston, Dubai, Düsseldorf, Stockholm, Madrid, Lyon, Toulouse, Prague, Toronto, Hong Kong, Rotterdam, Stuttgart and Berlin. All 18 pay ranges and rents were read on the source page. Most pay ranges are grade C: a neighbouring title, or a national range for a city.
+- Ten new tax models, each compared with a published result: Luxembourg, Ireland, Belgium, Norway, Sweden (matches the official monthly table to the krona), Spain (Madrid), Czechia, Canada (Ontario), Hong Kong and the Emirates (no tax, so nothing to compare). Eight of them also with the OECD.
+- Zug has its own tariff and multiplier: about half the income tax of Zurich on the same pay.
+- "Good to know" in six cities: wage indexation and living across the border in Luxembourg; no pension, end-of-service payment, health insurance duty and the small job-loss insurance in Dubai; provident fund and no unemployment insurance in Hong Kong; what the pay figure leaves out in Oslo and Stockholm; why Zug is cheap to tax and dear to rent.
+- Money can also be shown in NOK, SEK, CZK, CAD, HKD and AED. New languages in the profile: Norwegian, Swedish, Spanish and Czech.
+- The figures of the 26 earlier cities did not change.
+
 ## 27 Dec 2026 (2) · Salaries checked at the source
 
 Safety Net Score, World › Salaries. The source pages were opened one by one.

@@ -134,6 +134,55 @@
       const fed = Math.max(0, n - cost - p.insFed), can = Math.max(0, n - (p.costCanton || cost) - p.insCanton - p.dedCanton);
       return lines.concat([['Federal tax', bands(fed, D.CH_FED.bands)], ['Cantonal and city tax', bands(can, p.canton) * p.multiplier]]);
     },
+    LU(g, c) {
+      const t = c.tax, b = Math.min(g, t.cap), soc = b * (t.sick + t.pension);
+      const z = Math.max(0, g - soc - t.flat), tax = bands(z, t.bands), low = bands(Math.min(z, t.fund[1]), t.bands);
+      const credit = t.credit * Math.max(0, Math.min(1, (t.creditTo - g) / (t.creditTo - t.creditFrom)));
+      return [['Sickness insurance', b * t.sick], ['Pension insurance', b * t.pension], ['Care insurance', Math.max(0, g - t.careFree) * t.care], ['Income tax, after credits', Math.max(0, tax - credit)], ['Employment fund surcharge', low * t.fund[0] + (tax - low) * t.fund[2]]];
+    },
+    IE(g, c) {
+      const t = c.tax;
+      return [['Income tax', Math.max(0, bands(g, t.bands) - t.credits)], ['Universal social charge (USC)', bands(g, t.usc)], ['Social insurance (PRSI)', g * t.prsi]];
+    },
+    BE(g, c) {
+      const t = c.tax, rsz = g * t.rsz, n = g - rsz, z = n - Math.min(t.cost[1], n * t.cost[0]), m = g / 12;
+      const tax = Math.max(0, bands(z, t.bands) - bands(t.free, t.bands)), i = t.special.findIndex(r => r[0] == null || m <= r[0]), s = t.special[i];
+      return [['Social security (ONSS, RSZ)', rsz], ['Income tax', tax], ['City tax', tax * t.city], ['Special social contribution', 12 * (s[1] + (m - (i ? t.special[i - 1][0] : 0)) * s[2])]];
+    },
+    NO(g, c) {
+      const t = c.tax;
+      return [['Tax on general income', Math.max(0, g - Math.min(t.ded[1], g * t.ded[0]) - t.personal) * t.general], ['Step tax', bands(g, t.step)], ['Social contribution', g * t.social]];
+    },
+    SE(g, c) {
+      const t = c.tax, P = t.pbb, x = g / P;
+      // basic allowance, then the job tax credit, both in units of the price base amount and from SKV 433
+      const ga = P * (x <= 0.99 ? 0.423 : x <= 2.72 ? 0.423 + 0.2 * (x - 0.99) : x <= 3.11 ? 0.77 : x <= 7.88 ? 0.77 - 0.1 * (x - 3.11) : 0.293), allow = Math.min(g, Math.ceil(ga / 100 - 1e-9) * 100);
+      const z = Math.max(0, g - allow), job = P * (x <= 0.91 ? x : x <= 3.24 ? 0.91 + 0.3874 * (x - 0.91) : x <= 8.08 ? 1.813 + 0.251 * (x - 3.24) : 3.027) - allow;
+      const local = Math.max(0, z * t.city - Math.max(0, job) * t.city - Math.min(t.earned[2], Math.max(0, z - t.earned[0]) * t.earned[1]));
+      return [['City and region tax, after credits', local], ['State tax', Math.max(0, z - t.state[0]) * t.state[1]], ['Burial and public service fee', z * t.fee + Math.min(t.radio[1], z * t.radio[0])]];
+    },
+    ES(g, c) {
+      const t = c.tax, over = Math.max(0, g - t.cap), soc = Math.min(g, t.cap) * t.ss + bands(over, t.solidarity.map(([to, r]) => [to == null ? null : to * t.cap, r]));
+      const z = Math.max(0, g - soc - t.costs), part = (list, min) => Math.max(0, bands(z, list) - bands(min, list));
+      return [['Social security', soc], ['Income tax (IRPF), state', part(t.state, t.min[0])], ['Income tax (IRPF), region', part(t.region, t.min[1])]];
+    },
+    CZ(g, c) {
+      const t = c.tax;
+      return [['Social insurance', Math.min(g, t.cap) * t.social], ['Health insurance', g * t.health], ['Income tax', Math.max(0, bands(g, t.bands) - t.credit)]];
+    },
+    CA(g, c) {
+      const t = c.tax, cpp = Math.max(0, Math.min(g, t.cpp[2]) - t.cpp[1]) * t.cpp[0], cpp2 = Math.max(0, Math.min(g, t.cpp2[1]) - t.cpp[2]) * t.cpp2[0], ei = Math.min(g, t.ei[1]) * t.ei[0];
+      const base = cpp * t.cpp[3] / t.cpp[0], z = g - (cpp - base) - cpp2, low = t.fed[0][1], pl = t.prov[0][1]; // the added CPP is a deduction, the base part a credit
+      const bpa = t.bpa[0] - (t.bpa[0] - t.bpa[1]) * Math.max(0, Math.min(1, (z - t.bpa[2]) / (t.bpa[3] - t.bpa[2])));
+      const fed = Math.max(0, bands(z, t.fed) - low * (bpa + t.employment + base + ei)), on = Math.max(0, bands(z, t.prov) - pl * (t.provBpa + base + ei));
+      const i = t.health.findIndex(r => r[0] == null || z <= r[0]), h = t.health[i], hp = i ? Math.min(h[3], h[1] + (z - t.health[i - 1][0]) * h[2]) : 0;
+      return [['Pension plan (CPP)', cpp + cpp2], ['Employment insurance (EI)', ei], ['Federal income tax', fed], ['Ontario income tax, with surtax', on + t.surtax.reduce((a, x) => a + Math.max(0, on - x[0]) * x[1], 0)], ['Ontario health premium', hp]];
+    },
+    HK(g, c) {
+      const t = c.tax, mpf = Math.min(t.mpf[1], g * t.mpf[0]), n = g - mpf;
+      return [['Provident fund (MPF), your own account', mpf], ['Salaries tax', Math.min(bands(Math.max(0, n - t.allowance), t.bands), bands(n, t.standard))]];
+    },
+    AE(g, c) { return [['Job-loss insurance (ILOE), compulsory', c.tax.iloe]]; },
     AU(g, c) { return [['Income tax', bands(g, c.tax.bands)], ['Medicare levy', g * c.tax.medicare]]; },
     SG(g, c, city, prof) {
       const local = prof && (prof.citizen === 'sg' || prof.permits.includes('SG')), cpf = local ? Math.min(g, c.tax.cpfCap) * c.tax.cpf : 0;
