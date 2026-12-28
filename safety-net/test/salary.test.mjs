@@ -21,9 +21,10 @@ const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''}
 const GRADE = /^[ABCD]$/;
 
 /* ---------- the data file ---------- */
-test('Data: the 26 cities and 10 industries of the brief, each once', () => {
-  assert.deepEqual(D.CITIES.map(c => c.name).sort(), ['Amsterdam', 'Munich', 'Frankfurt', 'Warsaw', 'Krakow', 'Zurich', 'Geneva', 'Basel', 'Milan', 'Paris', 'Bordeaux', 'London', 'Copenhagen', 'Salzburg', 'Vienna', 'Sydney', 'Melbourne', 'Perth', 'Singapore', 'New York', 'Los Angeles', 'Washington DC', 'Seattle', 'Chicago', 'Dallas', 'Monaco'].sort());
-  assert.equal(new Set(D.CITIES.map(c => c.k)).size, 26);
+test('Data: the 44 cities and 10 industries of the brief, each once', () => {
+  assert.deepEqual(D.CITIES.map(c => c.name).sort(), ['Amsterdam', 'Munich', 'Frankfurt', 'Warsaw', 'Krakow', 'Zurich', 'Geneva', 'Basel', 'Milan', 'Paris', 'Bordeaux', 'London', 'Copenhagen', 'Salzburg', 'Vienna', 'Sydney', 'Melbourne', 'Perth', 'Singapore', 'New York', 'Los Angeles', 'Washington DC', 'Seattle', 'Chicago', 'Dallas', 'Monaco',
+    'Luxembourg', 'Dublin', 'Brussels', 'Zug', 'Oslo', 'Houston', 'Dubai', 'Düsseldorf', 'Stockholm', 'Madrid', 'Lyon', 'Toulouse', 'Prague', 'Toronto', 'Hong Kong', 'Rotterdam', 'Stuttgart', 'Berlin'].sort());
+  assert.equal(new Set(D.CITIES.map(c => c.k)).size, 44);
   assert.deepEqual(D.INDUSTRIES.map(i => i.k), ['food', 'energy', 'pharma', 'auto', 'aero', 'chem', 'tech', 'consulting', 'finance', 'retail']);
 });
 
@@ -54,6 +55,9 @@ test('Data: the multiplied-out and converted ranges can be recomputed from the p
   assert.deepEqual([8330, 11010, 13920].map(x => x * 12), [city('waw').pay.p25, city('waw').pay.p50, city('waw').pay.p75]);
   assert.deepEqual([6810, 8860, 11760].map(x => x * 12), [city('krk').pay.p25, city('krk').pay.p50, city('krk').pay.p75]);
   assert.deepEqual([(38000 + 43000) / 2, (48000 + 56000) / 2, (60000 + 70000) / 2], [city('mil').pay.p25, city('mil').pay.p50, city('mil').pay.p75]);
+  // added 28 December 2026: monthly figures of the source × 12, Brussels × 13.92
+  for (const [k, m, by] of [['osl', [61670, 74580, 88000], 12], ['sto', [50700, 59500, 72000], 12], ['prg', [60909, 81228, 108982], 12], ['dxb', [25000, 30000, 35000], 12], ['bru', [4250, 5250, 6500], 13.92]])
+    m.forEach((x, i) => near([city(k).pay.p25, city(k).pay.p50, city(k).pay.p75][i], x * by, 0.01, k));
   const f = 59669 / 68112, cph = city('cph').pay;
   [51914, 64768, 81146].forEach((x, i) => near([cph.p25, cph.p50, cph.p75][i], x * 12 * f, 12, 'Copenhagen without pension'));
 });
@@ -124,15 +128,81 @@ test('Net pay rises with gross pay and stays between 40 and 100 % of it, everywh
 test('Net pay against OECD Taxing Wages 2025, single person, at the average wage and at 167 % of it', () => {
   const rate = (k, g) => { const n = S.net(city(k), g); return n.off / g * 100; };
   // same definition, rules one year apart: within half a point
-  for (const [cc, k] of [['DE', 'muc'], ['UK', 'lon'], ['FR', 'par'], ['AT', 'szg'], ['AU', 'syd']]) D.OECD.v[cc].gross.forEach((g, i) => near(rate(k, g), D.OECD.v[cc].rate[i], 0.5, `${cc} at ${g}`));
+  for (const [cc, k] of [['DE', 'muc'], ['UK', 'lon'], ['FR', 'par'], ['AT', 'szg'], ['AU', 'syd'], ['LU', 'lux'], ['IE', 'dub'], ['BE', 'bru'], ['CZ', 'prg'], ['CA', 'tor']]) D.OECD.v[cc].gross.forEach((g, i) => near(rate(k, g), D.OECD.v[cc].rate[i], 0.5, `${cc} at ${g}`));
   // Switzerland: the OECD leaves out accident insurance and the pension fund; income tax alone was 11.65 % and 16.63 %
   D.OECD.v.CH.gross.forEach((g, i) => near(S.net(city('zrh'), g).lines.filter(l => / tax/.test(l[0])).reduce((a, l) => a + l[1], 0) / g * 100, [11.65, 16.63][i], 1, `Zurich income tax at ${g}`));
   // Poland: income tax alone was 6.61 % and 11.44 %
   D.OECD.v.PL.gross.forEach((g, i) => near(S.net(city('waw'), g).lines.find(l => l[0] === 'Income tax')[1] / g * 100, [6.61, 11.44][i], 0.02, `Poland income tax at ${g}`));
+  // Norway and Spain: lower rules for 2026 (Norway), a region that taxes less (Madrid). Within 1.2 points
+  for (const [cc, k] of [['NO', 'osl'], ['ES', 'mad']]) D.OECD.v[cc].gross.forEach((g, i) => { near(rate(k, g), D.OECD.v[cc].rate[i], 1.2, cc); assert.ok(D.OECD.v[cc].note); });
   // the rest differ by design (local taxes, new 2026 brackets); no gap may grow past 7 points unnoticed
-  for (const [cc, k] of [['NL', 'ams'], ['IT', 'mil'], ['DK', 'cph'], ['US', 'nyc'], ['US', 'dal']]) D.OECD.v[cc].gross.forEach((g, i) => { near(rate(k, g), D.OECD.v[cc].rate[i], 7, `${cc} ${k}`); assert.ok(D.OECD.v[cc].note, `${cc} explains the gap`); });
+  for (const [cc, k] of [['NL', 'ams'], ['IT', 'mil'], ['DK', 'cph'], ['US', 'nyc'], ['US', 'dal'], ['SE', 'sto']]) D.OECD.v[cc].gross.forEach((g, i) => { near(rate(k, g), D.OECD.v[cc].rate[i], 7, `${cc} ${k}`); assert.ok(D.OECD.v[cc].note, `${cc} explains the gap`); });
 });
 test('Net pay, Netherlands and Poland: published 2026 examples', () => { near(year('ams', 80000), 53914, 2, 'the source rounds each part down to whole euros'); near(year('waw', 120000) / 12, 7147.39, 0.6); });
+
+/* ---------- the ten countries and Zug, added 28 December 2026 ---------- */
+test('Net pay, Luxembourg: within 200 € a year of luxtoday.lu for 2026, always below it (a temporary credit is left out)', () => {
+  for (const [g, n] of [[45000, 35931], [80000, 53916], [150000, 88861], [250000, 142500]]) { const d = n - year('lux', g); assert.ok(d > 0 && d < 200, `${g}: ${d}`); }
+  // by hand at 80,000: contributions 11.55 % = 9,240 + care 1.4 % × (80,000 − 8,313.96) = 1,003.60; luxtoday has 10,245
+  const l = Object.fromEntries(S.net(city('lux'), 80000).lines); near(l['Sickness insurance'] + l['Pension insurance'] + l['Care insurance'], 10243.6, 0.01);
+});
+test('Net pay, Ireland: 80,000 € gives 54,979 € (income.ie, 2026)', () => {
+  // by hand: 44,000 × 20 % + 36,000 × 40 % − 4,000 = 19,200 · USC 60.06 + 333.76 + 1,240.32 + 796.48 = 2,430.62 · PRSI 4.2375 % = 3,390
+  near(year('dub', 80000), 80000 - 19200 - 2430.62 - 3390, 0.01); near(year('dub', 80000), 54979, 1);
+});
+test('Net pay, Belgium: 4,500, 5,000 and 6,000 € a month (indexo.be and brutonet.com, November 2026)', () => {
+  for (const [m, n] of [[4500, 2840.33], [5000, 3060.19], [6000, 3475.54]]) near(year('bru', m * 12) / 12, n, 0.5, String(m));
+  // by hand, special contribution at 4,500 a month: 39.61 + 1.1 % × 400 = 44.01, as printed
+  near(Object.fromEntries(S.net(city('bru'), 54000).lines)['Special social contribution'] / 12, 44.01, 0.01);
+});
+test('Net pay, Norway: 600,000 kr gives 455,818 kr (conta.no, 2026)', () => {
+  // by hand: 22 % × (600,000 − 95,700 − 114,540) = 85,747.20 · step 1,567.40 + 4 % × 281,700 = 12,835.40 · 7.6 % = 45,600
+  near(year('osl', 600000), 600000 - 85747.2 - 12835.4 - 45600, 0.01); near(year('osl', 600000), 455818, 1);
+});
+test('Net pay, Sweden: the official monthly table 32 of 2026, to the krona', () => {
+  // table 32: 30.84 % city and region + 1.16 % burial and church, column 1, upper end of the pay step
+  const c = structuredClone(D.COUNTRIES.SE), keep = D.COUNTRIES.SE; c.tax.city = 0.3084; c.tax.fee = 0.0116; D.COUNTRIES.SE = c;
+  try { for (const [m, t] of [[37400, 7506], [50200, 11415], [51000, 11671], [60000, 15544], [73600, 22616], [74000, 22824]]) near(m - year('sto', m * 12) / 12, t, 1, String(m)); } finally { D.COUNTRIES.SE = keep; }
+});
+test('Net pay, Spain: 50,000 € in Madrid gives 36,184 € (anchorless.io, 2026)', () => near(year('mad', 50000), 36184, 10));
+test('Net pay, Czechia: 80,000 Kč a month gives 61,290 Kč (penize.cz and flekni.cz, 2026)', () => {
+  // by hand: 7.1 % = 5,680 · 4.5 % = 3,600 · 15 % − 2,570 = 9,430
+  near(year('prg', 960000) / 12, 80000 - 5680 - 3600 - 9430, 0.01);
+});
+test('Net pay, Canada: 100,000 C$ in Ontario gives 74,206 C$ (aftertaxcanada.ca, 2026)', () => near(year('tor', 100000), 74206, 1));
+test('Net pay, Hong Kong: 380,000 HK$ owes 21,950 HK$ (Inland Revenue Department, worked example 1, 2026/27)', () => {
+  const t = D.COUNTRIES.HK.tax; near(S.bands(380000 - t.allowance, t.bands), 21950, 0.01, 'the example leaves the MPF out');
+  // by hand with the MPF, 500,000: 18,000 off, 337,000 chargeable = 1,000 + 3,000 + 5,000 + 7,000 + 17 % × 137,000 = 39,290
+  const l = Object.fromEntries(S.net(city('hkg'), 500000).lines); near(l['Salaries tax'], 39290, 0.01); near(l['Provident fund (MPF), your own account'], 18000, 0.01);
+  near(Object.fromEntries(S.net(city('hkg'), 4000000).lines)['Salaries tax'], (4000000 - 18000) * 0.15, 0.01, 'the flat rate caps it');
+});
+test('Net pay, Dubai: no income tax, and the board never shows that without its price', () => {
+  const n = S.net(city('dxb'), 360000); assert.ok(!n.lines.some(l => / tax/i.test(l[0]))); near(n.year, 360000 - 126, 0.01);
+  const c = D.COUNTRIES.AE, all = JSON.stringify([city('dxb').facts, c.jobLoss, c.assume]);
+  assert.match(c.short, /pension/); assert.match(appjs, /c\.short/); assert.match(all, /21 days of basic pay/); assert.match(all, /employer must insure you/); assert.match(all, /no benefit from the state/); assert.match(all, /at most 3 months/);
+});
+test('Net pay, Zug: its own tariff and multiplier, well below Zurich', () => {
+  const p = D.PLACES['CH-ZG'], z = D.PLACES['CH-ZH'], tax = (k, g) => S.net(city(k), g).lines.filter(l => / tax/.test(l[0])).reduce((a, l) => a + l[1], 0);
+  near(p.multiplier, 0.78 + 0.52, 1e-9); assert.notDeepEqual(p.canton, z.canton); assert.ok(tax('zug', 110000) < tax('zrh', 110000) * 0.6);
+  // by hand, simple tax on 74,700: 5.50 + 22 + 56 + 120 + 169 + 203 + 232 + 360 + 1,364 + 975
+  near(S.bands(74700, p.canton), 3506.5, 0.01);
+  near(tax('zug', 100000), 5290, 550, 'two calculators: 5,259 and 5,321'); near(D.HEALTH['CH-ZG'].v, 324.9, 1e-9);
+});
+test('Special cases are said where the city is read: Luxembourg, Hong Kong, Oslo, Stockholm, Zug', () => {
+  const t = k => JSON.stringify([city(k).facts, D.COUNTRIES[city(k).cc].jobLoss || '', D.COUNTRIES[city(k).cc].short || '']);
+  assert.match(t('lux'), /2\.5 % by law/); assert.match(t('lux'), /assumes you live there/); assert.match(t('lux'), /across the border/);
+  assert.match(t('hkg'), /MPF/); assert.match(t('hkg'), /no unemployment insurance/); assert.match(t('osl'), /pension/); assert.match(t('sto'), /31\.42 %/); assert.match(t('zug'), /130 %/);
+  assert.match(appjs, /ct\.facts/); assert.match(appjs, /c\.jobLoss/);
+  for (const c of D.CITIES.filter(x => x.facts)) for (const f of c.facts) assert.ok(f.length === 2 && f[1].length > 30, c.name);
+  for (const x of [...D.CITIES.map(c => c.factSrc), ...Object.values(D.COUNTRIES).map(c => c.jobSrc)].filter(Boolean).flat()) assert.match(x[1], /^https:\/\//);
+});
+test('No city copies a neighbour: a shared pay range is always a national one, and says so', () => {
+  const seen = {};
+  for (const c of D.CITIES.filter(x => x.pay)) { const id = [c.cc, c.pay.p25, c.pay.p50, c.pay.p75].join(); (seen[id] = seen[id] || []).push(c); }
+  const twins = Object.values(seen).filter(l => l.length > 1); assert.deepEqual(twins.map(l => l.map(c => c.k).join()).sort(), ['ams,rtm', 'syd,per'].sort());
+  assert.ok(['ams', 'rtm'].every(k => city(k).pay.scope === 'country')); assert.match(city('rtm').pay.note, /same range for Amsterdam/); assert.match(city('per').pay.note, /same figures as Sydney/);
+  for (const k of ['zug', 'hou', 'dus', 'str', 'ber', 'lyo', 'tls', 'rtm']) for (const c of D.CITIES) if (c.k !== k && c.rent && c.cc === city(k).cc) assert.notEqual(city(k).rent.v, c.rent.v, `${k} and ${c.k}`);
+});
 
 /* ---------- experience and industry ---------- */
 test('Experience picks the published step: up to 3 years, 4 to 8, 9 and more', () => {
@@ -152,6 +222,7 @@ test('Ranges that the board had to convert are never called sourced', () => {
   assert.equal(S.gross(city('cph'), 'p50', 'all').state, 'modelled');
   assert.equal(S.gross(city('mil'), 'p50', 'all').state, 'modelled');
   assert.equal(S.gross(city('waw'), 'p50', 'all').state, 'sourced');
+  for (const k of ['bru', 'dxb']) assert.equal(S.gross(city(k), 'p50', 'all').state, 'modelled', k);
 });
 
 /* ---------- rent, target, money ---------- */
@@ -193,11 +264,24 @@ test('Access score: worked example, EU citizen with English and German, chemical
   const a = S.access(city('bsl'), 'pharma', S.clean({ citizen: 'eu', langs: ['en', 'de'], sector: 'chem' }));
   assert.deepEqual(a.factors.map(f => f.pts), [5, 5, 3, 3, 5, 2, 1, 4]); assert.equal(a.score, 75); assert.equal(a.rated, 8);
 });
+test('Access score: worked example for a new city, EU citizen with French and English, chemicals to pharma, Brussels', () => {
+  // work 25 + language 15 + near industry 3 → 9 + hub (6 head offices → 3) 6 + competition (6 per 3.65 million = 1.64 → 3) 6 + openings (3.3 → 4) 8 + transfer (Alpha 4) 8 + degree 4 → 4 = 81
+  const a = S.access(city('bru'), 'pharma', S.clean({ citizen: 'eu', langs: ['en', 'fr'], sector: 'chem' }));
+  assert.deepEqual(a.factors.map(f => f.k + f.pts), ['auth5', 'lang5', 'sector3', 'hub3', 'rivals3', 'vac4', 'move4', 'cred4']); assert.equal(a.score, 81);
+});
+test('Access inputs: every city has languages, a rated or unlisted class, nine counts and a population', () => {
+  for (const c of D.CITIES) {
+    assert.ok(c.lang.length && c.lang.every(l => D.LANGS.some(x => x.k === l)), c.name); assert.ok(c.gawc === null || D.TRANSFER.points[c.gawc] > 0, `${c.name} ${c.gawc}`);
+    assert.equal(D.HUB.v[c.k].length, D.HUB.keys.length, c.name); assert.ok(D.RIVALS.pop[c.k] > 1e5 || c.k === 'mco', c.name);
+  }
+});
 test('Access score: work status follows passport and permits', () => {
   const st = (citizen, cc, permits = []) => S.authOf(S.clean({ citizen, permits }), cc);
   assert.equal(st('eu', 'DE'), 'free'); assert.equal(st('eu', 'CH'), 'free'); assert.equal(st('eu', 'UK'), 'sponsor'); assert.equal(st('eu', 'US'), 'quota');
   assert.equal(st('ch', 'FR'), 'free'); assert.equal(st('uk', 'DE'), 'sponsor'); assert.equal(st('us', 'CH'), 'quota');
   assert.equal(st('au', 'US'), 'treaty'); assert.equal(st('sg', 'US'), 'treaty'); assert.equal(st('eu', 'MC'), 'priority');
+  for (const cc of ['LU', 'IE', 'BE', 'NO', 'SE', 'ES', 'CZ']) { assert.equal(st('eu', cc), 'free', cc); assert.equal(st('ch', cc), 'free', cc); assert.equal(st('us', cc), 'sponsor', cc); }
+  assert.equal(st('uk', 'IE'), 'free'); assert.equal(st('uk', 'BE'), 'sponsor'); assert.equal(st('us', 'CA'), 'treaty'); for (const cc of ['CA', 'HK', 'AE']) assert.equal(st('eu', cc), 'sponsor', cc);
   assert.equal(st('other', 'DE'), 'sponsor'); assert.equal(st('other', 'DE', ['DE']), 'free');
 });
 test('Access score: a factor without data is left out of both sums, not counted as zero', () => {
@@ -247,6 +331,7 @@ test('Health premium: a line only for Switzerland, the Netherlands and the Unite
   assert.ok(S.net(city('muc'), 80000).lines.some(l => l[0] === 'Health insurance'), 'Germany has it inside');
   assert.equal(S.health(city('sin'), S.clean({ citizen: 'sg' })).state, 'inside'); assert.equal(S.row('sin', 'all', { citizen: 'eu' }).comparable, false);
   near(D.HEALTH.US.v, 1672 / 12, 0.005); assert.deepEqual(['zrh', 'gva', 'bsl'].map(k => S.health(city(k)).v), [477, 610.6, 570.6]);
+  assert.match(S.health(city('dxb'), foreign).why, /employer has to insure you/);
 });
 test('After rent and months to target start from the net after the health premium; the headline does not', () => {
   for (const c of D.CITIES.filter(x => x.pay)) {
@@ -274,7 +359,7 @@ test('Sources: a figure whose page was not opened says so and is graded C at bes
   }
   for (const c of D.CITIES.filter(x => x.pay && x.pay.role !== 'Controller')) assert.match(c.pay.conf, /[CD]/, `${c.name}: ${c.pay.role}`);
   for (const c of D.CITIES.filter(x => x.rent && !x.rent.opened)) assert.ok(D.READ_NOTE.includes(c.name), `${c.name} is named in the note`);
-  assert.ok(D.READ_NOTE.includes(`${D.CITIES.filter(c => c.rent && c.rent.opened).length} of the ${D.CITIES.filter(c => c.rent).length} rents`)); assert.equal(D.CITIES.filter(c => c.pay && c.pay.opened).length, 24);
+  assert.ok(D.READ_NOTE.includes(`${D.CITIES.filter(c => c.rent && c.rent.opened).length} of the ${D.CITIES.filter(c => c.rent).length} rents`)); assert.equal(D.CITIES.filter(c => c.pay && c.pay.opened).length, 42); assert.ok(D.READ_NOTE.includes('all 42 pay ranges'));
   assert.equal(D.IND_SRC.opened, false); assert.deepEqual(D.IND_CONF, { US: 'D', other: 'D' });
 });
 
@@ -291,7 +376,7 @@ test('Blanks stay blank: no pay, no net, no residual, no months, for every indus
 });
 test('Blanks sort last whichever way the board is sorted, except by access score', () => {
   for (const sort of ['net', 'left', 'conf']) for (const ind of ['all', 'retail', 'aero']) {
-    const rows = S.board(null, { sort, ind }); assert.equal(rows.length, 26);
+    const rows = S.board(null, { sort, ind }); assert.equal(rows.length, 44);
     assert.deepEqual(rows.slice(-2).map(r => r.k).sort(), ['mco', 'szg'], sort);
   }
 });
@@ -303,15 +388,15 @@ test('Sorting: by net, after rent, access and confidence', () => {
 });
 test('Filters: by work status and by industry hub', () => {
   const free = S.board({ citizen: 'eu' }, { auth: 'free' }), permit = S.board({ citizen: 'eu' }, { auth: 'permit' });
-  assert.equal(free.length + permit.length, 26); assert.ok(free.every(r => ['NL', 'DE', 'PL', 'CH', 'IT', 'FR', 'DK', 'AT'].includes(r.city.cc)));
+  assert.equal(free.length + permit.length, 44); assert.ok(free.every(r => ['NL', 'DE', 'PL', 'CH', 'IT', 'FR', 'DK', 'AT', 'LU', 'IE', 'BE', 'NO', 'SE', 'ES', 'CZ'].includes(r.city.cc)));
   assert.equal(S.board({ citizen: 'other', permits: [] }, { auth: 'free' }).length, 0);
   const auto = S.board(null, { ind: 'auto', hub: true }).map(r => r.k); assert.ok(auto.includes('muc') && !auto.includes('bod'));
-  assert.equal(S.board(null, { ind: 'consulting', hub: true }).length, 26, 'an unrated industry hides nothing');
+  assert.equal(S.board(null, { ind: 'consulting', hub: true }).length, 44, 'an unrated industry hides nothing');
 });
 test('A damaged profile is repaired instead of breaking the board', () => {
   const p = S.clean({ years: 'x', net: -5, cur: 'date', langs: 'en', citizen: 'moon', permits: ['XX', 'DE', 'DE'], degree: 'none', household: 7, target: null });
   assert.equal(p.cur, 'EUR'); assert.deepEqual(p.langs, []); assert.deepEqual(p.permits, ['DE']); assert.equal(p.citizen, 'other'); assert.equal(p.net, 0); assert.equal(p.target, 0);
-  assert.equal(S.board(p, { sort: 'nonsense' }).length, 26);
+  assert.equal(S.board(p, { sort: 'nonsense' }).length, 44);
 });
 
 /* ---------- wiring ---------- */
