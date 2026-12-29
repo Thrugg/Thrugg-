@@ -1,6 +1,9 @@
 /* Hub — what is drawn, as text. Pure: a state goes in, HTML comes out, so the tests can look for figures where there must be none.
    No style attributes: the page's content policy refuses them. Lengths are SVG attributes, everything else is in app.css. */
-import { t, esc, say, nf, money, dur, clock, dayText, monthText, li, locale } from './i18n.js';
+import { t, esc, say, nf, signed, money, dur, hourOf, clock, dayText, monthText, li, locale } from './i18n.js';
+import { around } from './brief.js';
+import { ahead } from './countdowns.js';
+import { ageDays } from './when.js';
 
 export const ICON = {
   out: '<path d="M14 5H6v14h8M10.5 12H21M17 8l4 4-4 4"/>', again: '<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.6 3v4.2h4.2"/>', old: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', go: '<path d="M9 5l7 7-7 7"/>',
@@ -55,24 +58,52 @@ export function cell(v, today) {
   return `<a class="cell ${v.fresh.level} w-${v.id}" href="${esc(v.href)}">${head}<span class="fig${isName ? ' name' : ''}"><b>${val}</b>${unit}</span>${v.viz ? VIZ[v.viz.type](v.viz) : ''}<span class="ln">${esc(lineOf(v, today))}</span>${v.id === 'safety' ? `<span class="ln purse">${esc(purse(v))}</span>` : ''}${date}`;
 }
 
+/* ---------- around the widgets: the brief, the flags, the streaks ---------- */
+const CLAUSE = {
+  weight: x => t(x.n ? 'b.weightWeek' : 'b.weight', { ...x, v: nf(x.v, 1), d: x.n && signed(x.d) }),
+  arena: x => t(x.n ? 'b.arenaOf' : 'b.arena', { ...x, dom: t('dom.' + x.dom) }),
+  safety: x => t(x.top ? 'b.safetyTop' : !x.rung ? 'b.safety' : !x.n ? 'b.safetyNext' : x.n === 1 ? 'b.safetyIn1' : 'b.safetyIn', { ...x, rung: x.rung && t('rung.' + x.rung), a: x.rung && money(x.a, x.cur), put: x.put && money(x.put, x.cur) }),
+  sleep: x => t(x.out === undefined ? 'b.sleep' : 'b.sleepOut', { a: dur(x.a), out: x.out !== undefined && hourOf(x.out) })
+};
+const FLAG = {
+  weight: (x, today) => t('f.weight', { ...x, d: signed(x.d), p: signed(x.p), day: dayText(x.day, today) }),
+  sleep: (x, today) => t('f.sleep', { ...x, need: dur(x.need), day: dayText(x.day, today) }),
+  saving: x => t('f.saving', { a: money(x.a, x.cur), m: money(x.m, x.cur), from: monthText(x.from, 'short'), to: monthText(x.to, 'short') })
+};
+/* last night says so in its own words; every other clause is followed by its date. Numbers stay with their unit at the end of a line */
+const dated = (c, today) => freshText(c.fresh.what === 'month' && c.fresh.day ? { ...c.fresh, what: 'saved', ago: Math.max(0, ageDays(c.fresh.day, today)) } : c.fresh, today), tied = s => s.replace(/([~\d]) (?=[a-z])/g, '$1\u00a0');
+const strip = (list, today) => !list.length ? '' : `<section class="brief" aria-label="${t('brief')}"><p>${list.map(c => `<span>${esc(tied(CLAUSE[c.id](c.x)))}${c.id === 'sleep' ? '' : ` <small>(${esc(dated(c, today))})</small>`}</span>`).join('\u00a0<i>·</i> ')}</p></section>`;
+const flagged = (list, today) => !list.length ? '' : `<ul class="flags" aria-label="${t('flags')}">${list.map(f => `<li><a href="../${f.app}/">${esc(FLAG[f.id](f.x, today))}</a></li>`).join('')}</ul>`;
+function until(s, today) {
+  const at = 'month' in s ? s.month : s.day; if (!at) return t('to.never'); const day = 'month' in s ? monthText(at, 'short') : dayText(at, today); if (!s.n) return t('to.last', { day });
+  if ('month' in s) return t('to.month', { day }); const ago = ageDays(at, today); return t(ago <= 0 ? 'to.today' : ago === 1 ? 'to.yesterday' : 'to.on', { day });
+}
+const rowOf = (list, today) => !list.length ? '' : `<section class="streaks"><h2>${t('streaks')}</h2><ul>${list.map(s => `<li><a href="${esc(s.href)}"><b>${nf(s.n)}</b><span class="what">${esc(t(`s.${s.id}${s.n === 1 ? '1' : ''}`))}</span><span class="to">${esc(until(s, today))}</span></a></li>`).join('')}</ul></section>`;
+
 /* ---------- the personal part of the page: empty in every phase but 'in' ---------- */
 export const ORDER = ['night', 'weight', 'fat', 'arena', 'safety', 'ladder', 'scent'];
 const note = (h, p, btn = '') => `<div class="note"><h2>${h}</h2><p>${p}</p>${btn}</div>`, again = () => `<button class="btn" data-act="refresh">${t('refresh')}</button>`;
 /* opened without a connection: nothing was read in this session and no figure is kept on the device, so the page is the signed-out one,
    sign-in and discoveries, with a word about why */
 export const cold = s => s.phase === 'unsure' || (s.phase === 'in' && !s.rows && s.offline);
-export function panel(s, views, today) {
+export function panel(s, views, today, items = []) {
   if (s.phase !== 'in' || !s.uid || cold(s)) return '';
   if (!s.rows) { if (s.trouble) return note(t('trouble'), t('troubleLead'), again()); return skeleton(); }
   if (!Object.keys(s.rows).length) return note(t('emptyHead'), t('emptyLead', { e: `<b>${esc(s.email || '?')}</b>` })); if (!views) return skeleton();
   const list = ORDER.map(id => views.find(v => v.id === id)).filter(Boolean), band = s.offline ? t('offBand', { t: clock(s.at) }) : s.trouble ? t('troubleBand', { t: clock(s.at) }) : '';
-  return `${band ? `<p class="alert" role="status">${icon('old')}<span>${esc(band)}</span></p>` : ''}<div class="deck${band ? ' held' : ''}">${list.map(v => cell(v, today)).join('')}</div>`;
+  const x = around(items);
+  return `${band ? `<p class="alert" role="status">${icon('old')}<span>${esc(band)}</span></p>` : ''}${strip(x.brief, today)}${flagged(x.flags, today)}<div class="deck${band ? ' held' : ''}">${list.map(v => cell(v, today)).join('')}</div>${rowOf(x.streaks, today)}`;
 }
 const skeleton = () => `<div class="deck wait" aria-busy="true"><p class="sr">${t('reading')}</p>${ORDER.map(id => `<div class="cell ghost w-${id}"><span class="nm">${t('w.' + id)}</span><span class="fig"><b></b></span><span class="ln"></span></div>`).join('')}</div>`;
 /* the small button that says when the figures were read, and reads them again */
 export const chip = s => s.phase !== 'in' || cold(s) ? '' : s.busy && !s.at ? t('reading') : s.offline ? t('offlineAt', { t: clock(s.at) }) : s.trouble ? (s.at ? t('troubleAt', { t: clock(s.at) }) : t('trouble')) : s.at ? t('readAt', { t: clock(s.at) }) : t('reading');
 
 /* ---------- the public part ---------- */
+/* the dates ahead: no figure of anybody's, so they show signed out too; nothing ahead, nothing drawn */
+export function countdowns(now) {
+  const list = ahead(now); if (!list.length) return '';
+  return `<ul aria-label="${t('dates')}">${list.map(d => { const day = d.month ? monthText(d.day.slice(0, 7), 'short') : dayText(d.day, ' '); return `<li${d.n ? '' : ' class="on"'}><b>${esc(d.n === 0 ? t('isToday') : d.n === 1 ? t('inDay') : t('inDays', { n: nf(d.n) }))}</b><span>${t('cd.' + d.id)}</span><small>${esc(d.at ? t('atHour', { day, at: d.at }) : day)}</small></li>`; }).join('')}</ul>`;
+}
 export const grid = apps => apps.length ? `<ul>${apps.map((a, i) => `<li><a href="${esc(a.href)}"${a.away ? ' target="_blank" rel="noopener"' : ''}><span class="ic"${a.paint ? ` data-paint="${esc(a.paint)}"` : ''}>${a.icon ? `<img src="${esc(a.icon)}" alt="" width="60" height="60" loading="lazy" decoding="async">` : esc(a.letter)}</span><span class="an">${esc(a.name)}</span>${a.away ? `<span class="sr">(${t('newTab')})</span>` : ''}</a></li>`).join('')}</ul>` : `<p class="miss">${t('noApps')}</p>`;
 const popText = ([n, y]) => { const big = n >= 1e6; return t(big ? 'people' : 'peopleFew', { n: big ? new Intl.NumberFormat(locale(), { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 3 }).format(n) : nf(n), y }); };
 export function lorePick(c) {

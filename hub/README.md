@@ -18,6 +18,21 @@ No framework, no build step, nothing loaded from other sites. **Read [SECURITY.m
 | Funds Ladder | what is missing on the next rung | the rung and its target; when it lands at the monthly amount set in Ladder; then the first that applies: what is really put in when that is well below the plan, the date wanted, the rung after it | when Ladder was last saved |
 | Scent of the day (Sillage) | the bottle logged today | its house | today, or nothing |
 
+Around them, signed in only (`js/brief.js`, `more()` in each reader):
+
+- **Morning brief**, one line above the widgets: weight and its trend over a week, Arena Balance and the weakest domain, Safety Net Score and the next level at the monthly saving stored there, last night and tonight's lights out as Nocturne works it out. A clause whose data is missing, or older than its widget lets pass as current, is left out: weight after yesterday, Arena after 180 days, Safety Net after the calendar month, sleep unless it is last night. No clause, no line.
+- **Flags**, only when one applies. Each gives its numbers and the window:
+
+  | Flag | From when |
+  |---|---|
+  | Weight off the pace | the trend of each of the last two weeks is off the pace of the cut stored in Forge, on the same side, by more than 40 % of it (0.15 kg at least). `PACE_TOL` in `js/w/forge.js`. Only a cut stores a pace |
+  | Sleep debt | 50 minutes a night or more under the stored target over 14 nights, weighted as in Nocturne. `DEBT_FLAG` in `js/w/nocturne.js` |
+  | Savings | the monthly average put on the ladder is under the monthly amount stored in Ladder, from two months on. `js/w/ladder.js` |
+
+- **In a row**: days weighed (Forge), nights at their goal (Nocturne), daily quizzes (Méridien; Firmament from this device, as it does not sync), months with money put in (Ladder), or, when its log is empty, months in which savings grew (Safety Net). Today, last night or this month may still come: the row stands until they are over. No data, no number; a row that is over says 0 and the last day that counted.
+
+**Dates ahead** (`js/countdowns.js`, written by hand) hold no figure and show signed out too. Days are Berlin's.
+
 Forge, Nocturne and the Funds Ladder are worked out by the calculations of those apps themselves (`forge/js`, `nocturne/js`, `ladder/js`, only read), so Hub and the app say the same. Safety Net's engine sits inside its page, so Hub shows what the app last saved.
 
 A rung of the ladder can take its figures from Safety Net Score, Gains & Greeks (capital invested) or Écurie (the car's down payment). Hub takes them from the same account. Ladder takes them from the device, so the two can differ on a device where one of those apps was never opened.
@@ -27,7 +42,7 @@ A rung of the ladder can take its figures from Safety Net Score, Gains & Greeks 
 ## Signed in, signed out, offline
 
 - **The apps**: a panel behind the button at the top left, closed until it is opened, the same signed in and signed out. Names and icons are public; each app has its own sign-in. It closes on a choice, a tap beside it, Escape, or when the keyboard leaves it.
-- **Signed out**: the sign-in and the two discoveries, with the Earth below them. The table is not asked, and the page holds no figure.
+- **Signed out**: the sign-in, the two discoveries and the dates ahead, with the Earth below them. The table is not asked, and the page holds no figure.
 - **Another account**: its own rows, or "Nothing saved in this account".
 - **Session over** (ended elsewhere, refused, sign-out in another app): figures off the page first, then the sign-in with the reason.
 - **Offline**: figures are kept in memory only. If the connection drops while Hub is open they stay, framed in dashes, with the time of the last reading. Opened or reloaded without a connection, Hub shows the sign-in and the two discoveries, no figure, and says why. The figures come back by themselves with the connection. The reason is in [`SECURITY.md`](SECURITY.md), section 4.

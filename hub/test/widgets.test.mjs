@@ -108,8 +108,8 @@ test('rows: of the two apps that only feed a rung, one value is kept; alone they
   const mine = (app, data) => ({ owner: ADA, app, data, client_ts: NOW.toISOString() }), feeds = [mine('gains-greeks', { p: { cap: 5, tax: 'private' }, trades: [1] }), mine('ecurie', { ladder: { target: 9 }, cars: ['private'] })];
   const out = sortOut([...feeds, mine('ladder', states().ladder)], ADA); assert.deepEqual(out['gains-greeks'].data, { cap: 5 }); assert.deepEqual(out.ecurie.data, { ladder: { target: 9 } }); assert.doesNotMatch(JSON.stringify(out), /private/); assert.deepEqual(sortOut(feeds, ADA), {});
 });
-test('rows: only the signed-in owner’s, only the five apps', () => {
-  const mixed = [...table(BEN), ...table(ADA), { owner: ADA, app: 'other', data: {} }, null, { app: 'forge', data: {} }], out = sortOut(mixed, ADA); assert.deepEqual(Object.keys(out).sort(), [...APPS].sort());
+test('rows: only the signed-in owner’s, only the apps Hub shows', () => {
+  const mixed = [...table(BEN), ...table(ADA), { owner: ADA, app: 'other', data: {} }, null, { app: 'forge', data: {} }], out = sortOut(mixed, ADA); assert.deepEqual(Object.keys(out).sort(), [...APPS, 'meridien'].sort());
   assert.deepEqual(sortOut(table(BEN), ADA), {}); assert.deepEqual(sortOut(table(ADA), null), {}); assert.deepEqual(sortOut('x', ADA), {}); assert.equal(sortOut([{ owner: ADA, app: 'forge', data: '{bad' }], ADA).forge.data, null);
   assert.equal(sortOut([{ owner: ADA, app: 'forge', data: '{"a":1}', client_ts: 'never' }], ADA).forge.at, null);
 });

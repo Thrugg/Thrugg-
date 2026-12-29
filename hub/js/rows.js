@@ -2,8 +2,8 @@
    Two locks: the question asks for the signed-in owner's rows, and every row that comes back must carry that owner. The lock that
    counts is a third one, row-level security in the database (SECURITY.md). */
 export const APPS = ['forge', 'safety-net', 'nocturne', 'sillage', 'ladder'];
-/* two more apps can feed a rung of the Funds Ladder. The one value it can take is kept, the rest is dropped on arrival. */
-const FEEDS = { 'gains-greeks': d => ({ cap: d.p?.cap }), ecurie: d => ({ ladder: d.ladder }) }, ALL = [...APPS, ...Object.keys(FEEDS)];
+/* of three more apps one value each is kept, the rest is dropped on arrival: two can feed a rung of the Funds Ladder, Méridien has its streak */
+const FEEDS = { 'gains-greeks': d => ({ cap: d.p?.cap }), ecurie: d => ({ ladder: d.ladder }), meridien: d => ({ streak: d.streak }) }, ALL = [...APPS, ...Object.keys(FEEDS)];
 export async function readRows(client, uid) {
   const { data, error } = await client.from('app_state').select('owner,app,data,client_ts').eq('owner', uid).in('app', ALL);
   if (error) throw error; return sortOut(data, uid);
@@ -18,7 +18,7 @@ export function sortOut(rows, uid) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) d = null; else if (FEEDS[r.app]) d = FEEDS[r.app](d);
     const t = Date.parse(r.client_ts); out[r.app] = { data: d, at: Number.isFinite(t) ? t : null };
   }
-  return APPS.some(a => out[a]) ? out : {};                 // only feeds: nothing to show
+  return APPS.some(a => out[a]) || out.meridien?.data?.streak ? out : {};                 // only what feeds a rung: nothing to show
 }
 /* why a request failed: 'expired' the session is over · 'net' no connection · 'other' the database refused or broke */
 export function why(e, online = true) {

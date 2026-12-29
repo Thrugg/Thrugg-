@@ -11,11 +11,13 @@ import * as safety from '../js/w/safety.js';
 import * as nocturne from '../js/w/nocturne.js';
 import * as sillage from '../js/w/sillage.js';
 import * as ladder from '../js/w/ladder.js';
+import * as quiz from '../js/w/quiz.js';
 import { ADA, BEN, NOW, table } from './lib/invented.mjs';
 
 S.lang = 'en';
 const views = rows => rows && [...nocturne.read(rows.nocturne, NOW), ...forge.read(rows.forge, NOW), ...safety.read(rows['safety-net'], NOW), ...ladder.read(rows.ladder, NOW, rows), ...sillage.read(rows.sillage, NOW)];
-const draw = s => panel(s, views(s.rows), dayOf(NOW)) + chip(s), FIGURE = /Encens|3,500|Dog, first|Maison|14,200|7 h \d\d|class="cell (now|near|old)|class="deck"|class="deck held"/;
+const items = r => r ? [...nocturne.more(r.nocturne, NOW), ...forge.more(r.forge, NOW), ...safety.more(r['safety-net'], NOW), ...ladder.more(r.ladder, NOW), ...quiz.more(r.meridien, NOW, r, { firmament: { streak: { n: 5, last: dayOf(NOW) } } })] : [];
+const draw = s => panel(s, views(s.rows), dayOf(NOW), items(s.rows)) + chip(s), FIGURE = /class="(?:brief|flags|streaks)"|Safety Net 64|slept|days of|Encens|3,500|Dog, first|Maison|14,200|7 h \d\d|class="cell (now|near|old)|class="deck"|class="deck held"/;
 const session = id => ({ access_token: 't-' + id, user: { id, email: (id === ADA ? 'ada' : 'ben') + '@example.test' } }), tick = () => new Promise(r => setTimeout(r, 0));
 const E = (name, message, x = {}) => Object.assign(new Error(message), { name, ...x }), NET = () => E('AuthRetryableFetchError', 'Failed to fetch', { status: 0 }), GONE = () => E('AuthApiError', 'Session not found', { status: 403, code: 'session_not_found' });
 /* a small stand-in for the library, the table and the device */
@@ -32,7 +34,7 @@ function world({ who = null, rows = table(ADA), online = true } = {}) {
 const clean = (w, msg) => { const s = w.gate.state(); assert.equal(s.rows, null, msg); assert.doesNotMatch(draw(s), FIGURE, msg); assert.equal(s.phase === 'in' ? '' : draw(s).replace(/<div class="note">.*<\/div>/s, ''), '', msg); };
 async function signedIn(o = {}) { const w = world({ who: ADA, ...o }); await w.gate.check(); return w; }
 
-test('the check itself works: signed in, the figures are there', async () => { const w = await signedIn(); assert.equal(w.gate.state().phase, 'in'); assert.match(w.html, FIGURE); assert.match(w.html, /Encens Inventé/); });
+test('the check itself works: signed in, the figures are there', async () => { const w = await signedIn(); assert.equal(w.gate.state().phase, 'in'); assert.match(w.html, FIGURE); assert.match(w.html, /Encens Inventé/); for (const x of ['class="brief"', 'Safety Net 64', 'slept ', 'class="flags"', 'class="streaks"', '<b>12</b>', 'Firmament’s quiz']) assert.ok(w.html.includes(x), x); });
 test('before the first answer: nothing', () => { const w = world({ who: ADA }); assert.equal(draw(w.gate.state()), ''); });
 test('signed out: sign-in, no figure, and the table is never asked', async () => { const w = world(); await w.gate.check(); assert.equal(w.gate.state().phase, 'out'); assert.equal(w.gate.state().note, null); clean(w); assert.deepEqual(w.calls, []); });
 test('between sign-in and the first reading: the empty frame only', async () => { const w = world({ who: ADA }); let go; w.holdRead = new Promise(r => { go = r; }); const p = w.gate.check(); await tick(); assert.equal(w.gate.state().phase, 'in'); clean(w); go(); await p; assert.match(w.html, FIGURE); });

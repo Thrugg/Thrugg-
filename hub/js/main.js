@@ -4,7 +4,7 @@ import { t, li } from './i18n.js';
 import { createGate } from './gate.js';
 import { readRows, why } from './rows.js';
 import { none } from './w/kit.js';
-import { panel, chip, cold, grid, lorePick, countryPick, longDate } from './ui.js';
+import { panel, chip, cold, grid, countdowns, lorePick, countryPick, longDate } from './ui.js';
 import { appsIn } from './apps.js';
 import { berlinDay, untilMidnight, loreOf, countryOf, loreCard, countryCard } from './daily.js';
 import { dayOf } from './when.js';
@@ -20,15 +20,19 @@ function words() { document.documentElement.lang = S.lang; for (const e of docum
 /* ---------- the personal part ---------- */
 /* each reader is loaded on its own, and only once somebody is signed in: if an app changes its calculations in a way that no longer fits, that
    one widget says so and the others go on */
-const READERS = { nocturne: ['./w/nocturne.js', ['night']], forge: ['./w/forge.js', ['weight', 'fat', 'arena']], 'safety-net': ['./w/safety.js', ['safety']], ladder: ['./w/ladder.js', ['ladder']], sillage: ['./w/sillage.js', ['scent']] }, mods = {};
+const READERS = { nocturne: ['./w/nocturne.js', ['night']], forge: ['./w/forge.js', ['weight', 'fat', 'arena']], 'safety-net': ['./w/safety.js', ['safety']], ladder: ['./w/ladder.js', ['ladder']], sillage: ['./w/sillage.js', ['scent']], meridien: ['./w/quiz.js', []] }, mods = {};
 let state = { phase: 'checking' }, gate = null, lit = false;
 const readers = () => Promise.all(Object.entries(READERS).map(async ([app, [url]]) => { if (!mods[app]) try { mods[app] = await import(url); } catch (e) { mods[app] = null; } }));
 function views(now) {
   if (Object.keys(READERS).some(a => !(a in mods))) return null;
   return Object.entries(READERS).flatMap(([app, [, ids]]) => { const no = () => ids.map(id => none(id, app, `../${app}/`, 'engine')); if (!mods[app]) return no(); try { return mods[app].read(state.rows[app], now, state.rows); } catch (e) { return no(); } });
 }
+/* Firmament does not sync: its days in a row are read from this device, only while somebody is signed in, and nothing else of it is kept */
+const device = () => { try { return { firmament: { streak: JSON.parse(localStorage.getItem('firmament.v1')).streak } }; } catch (e) { return {}; } };
+/* the brief, the flags and the streaks: each app adds its own, and one that fails adds nothing */
+function items(now) { const d = device(); return Object.keys(READERS).flatMap(app => { try { return mods[app]?.more?.(state.rows[app], now, state.rows, d) || []; } catch (e) { return []; } }); }
 function paint() {
-  const now = new Date(), me = $('#me'), body = document.body, bare = cold(state); body.dataset.phase = bare ? 'out' : state.phase; body.toggleAttribute('data-cold', bare); put(me, panel(state, state.rows ? views(now) : null, dayOf(now)));
+  const now = new Date(), me = $('#me'), body = document.body, bare = cold(state); body.dataset.phase = bare ? 'out' : state.phase; body.toggleAttribute('data-cold', bare); const v = state.rows ? views(now) : null; put(me, panel(state, v, dayOf(now), v ? items(now) : [])); const cd = $('#dates'); put(cd, countdowns(now)); cd.hidden = !cd.innerHTML;
   const full = !!me.querySelector('.deck:not(.wait)'); if (full && !lit) { me.classList.add('power'); setTimeout(() => me.classList.remove('power'), 1600); } lit = full;
   const c = $('#chip'); c.hidden = state.phase !== 'in' || bare; c.querySelector('span').textContent = chip(state); c.dataset.s = state.busy ? 'busy' : state.offline || state.trouble ? 'held' : 'ok'; $('#out').hidden = !(state.phase === 'in' || state.phase === 'unsure');
   const ask = bare || state.phase === 'out', word = bare ? t('cold') : state.note ? t(state.note) : ''; $('#gate').hidden = !ask; $('#hold').hidden = state.phase !== 'checking'; const n = $('#why'); if (n.textContent !== word) n.textContent = word; n.hidden = !word; if (!ask) $('#pw').value = '';

@@ -9,6 +9,8 @@ First version built 28 December 2026.
 | `js/gate.js` | Decides whether figures may be on screen. A small state machine without page or network. |
 | `js/rows.js` | The only request for personal data, the check of each row's owner, and why a request failed. |
 | `js/w/<app>.js` | One reader per app: saved state in, views out. `kit.js` describes a view. |
+| `js/brief.js` | The order of the brief, the flags and the streaks. The calculations are in `more()` of each reader; `js/w/quiz.js` has only that. |
+| `js/countdowns.js` | The dates counted down to. Change them there. |
 | `js/when.js` | How old a figure is: `now`, `near`, `old`. |
 | `js/ui.js` | Everything drawn, as text from a state. Pure, so the tests can look for figures where there must be none. |
 | `js/daily.js` | The discoveries of the day. Pure. |

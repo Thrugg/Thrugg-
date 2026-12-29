@@ -234,8 +234,9 @@ Vendored already, no outside script: Forge and Nocturne (fflate), Tandem (ts-fsr
 
 ## 4. What Hub itself does
 
-- It reads `app_state` with one `select`, for the five apps it shows and two that can feed a rung of the Funds Ladder (Gains & Greeks, Écurie), and writes nothing: no insert, no update, no `Cloud.mirror`. A test fails if one appears.
-- Of those two, one value each is kept in memory (capital invested; the car put on the ladder) and the rest is dropped on arrival.
+- It reads `app_state` with one `select`, for the five apps it shows, two that can feed a rung of the Funds Ladder (Gains & Greeks, Écurie) and Méridien, and writes nothing: no insert, no update, no `Cloud.mirror`. A test fails if one appears.
+- Of those three, one value each is kept in memory (capital invested; the car put on the ladder; the days in a row of the quiz) and the rest is dropped on arrival.
+- Firmament does not sync, so its days in a row are read from this device (`firmament.v1`), only while somebody is signed in. Hub never writes there. They belong to the device, not to the account.
 - It asks for the owner of each row and only accepts rows whose owner is the signed-in account. If the database ever sent somebody else's row, Hub would drop it. That is a second lock, not a replacement for the first: it runs in the browser.
 - `localStorage` holds `hub.v1`, the chosen language, and nothing else of Hub's. The sign-in itself (`thrugg-auth`) is the one the other apps use, kept by the Supabase library.
 - It loads `cloud.js` for the sign-in only, marked `data-read-only`: signing in on Hub does not put another account's data away. The next app that is opened does that, before it reads anything.
