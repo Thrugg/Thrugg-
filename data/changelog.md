@@ -2,6 +2,16 @@
 
 The newest update is at the top. Hikes added in an update show a **New** badge in the app for 30 days, and the list can be sorted by *Recently added*.
 
+## 29 Dec 2026 · Two accounts on one device
+
+All synced apps. Signing in with a second account in a browser that held a first account's data could copy that data into the second account, or mix the two.
+
+- Each account now has its own data on a device. The first one's is put away when another signs in and comes back when it returns, with changes that were not uploaded yet. Photos too.
+- With one account nothing changes.
+- Cordée: a second account can now save its own names and settings; until now the database refused them.
+- After this update, reload pages that were still open, and open the apps first with the account you use most: photos already on the device go to the account that is signed in then.
+- `tools/check-accounts.sql` shows whether data was already copied. It only reads.
+
 ## 28 Dec 2026 · Salaries: 18 more cities
 
 Safety Net Score, World › Salaries: 44 cities instead of 26.

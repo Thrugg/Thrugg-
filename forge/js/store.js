@@ -60,9 +60,9 @@ export function logDay(date, fields, src = 'manual') {
 export function reset() { S = DEF(); save(true); }
 export function replaceAll(x) { S = merge(DEF(), x); save(true); }
 
-/* ---------- photos (never synced) ---------- */
+/* ---------- photos (never synced; one store per account, see Cloud.db) ---------- */
 let dbp = null;
-const db = () => dbp ||= new Promise((res, rej) => { const r = indexedDB.open('forge-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const db = () => dbp ||= new Promise((res, rej) => { const r = indexedDB.open(window.Cloud?.db?.('forge-photos') || 'forge-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('p', mode); const r = fn(t.objectStore('p')); t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); }); };
 export const putPhoto = (k, blob) => tx('readwrite', s => s.put(blob, k));
 export const getPhoto = k => tx('readonly', s => s.get(k));

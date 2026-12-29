@@ -55,7 +55,7 @@ const Album = {
   open() {
     if (this.db) return this.db;
     this.db = new Promise((res, rej) => {
-      const r = indexedDB.open('cordee-album', 1);
+      const r = indexedDB.open((window.Cloud && Cloud.db && Cloud.db('cordee-album')) || 'cordee-album', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('img');
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error || new Error('photo storage is blocked in this browser'));
@@ -120,7 +120,7 @@ const Album = {
   /* Account storage (Supabase) */
   async session() {
     if (!Sync.configured()) return null;
-    try { const sb = await Sync.client(); const { data: { session } } = await sb.auth.getSession(); return session ? { sb, uid: session.user.id } : null; } catch (e) { return null; }
+    try { const sb = await Sync.client(); const { data: { session } } = await sb.auth.getSession(); return session && (!Sync.shared() || !Cloud.here || Cloud.here(session.user.id)) ? { sb, uid: session.user.id } : null; } catch (e) { return null; }
   },
   path(c, id, kind) { return `${c.uid}/${id}${kind === 'thumb' ? '_t' : ''}.jpg`; },
   used() { const s = new Set(); for (const l of itemsOf('log')) (l.photos || []).forEach(p => s.add(p.id)); return s; },
