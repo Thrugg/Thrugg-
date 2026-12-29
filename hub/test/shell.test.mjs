@@ -27,6 +27,7 @@ test('Hub only reads: no write to the database, no syncing of another app’s st
 test('no script from elsewhere; the vendored library is the one with the fingerprint', () => {
   const tags = [...html.matchAll(/<(?:script|link)\b[^>]*>/g)].map(m => m[0]); for (const x of tags) assert.doesNotMatch(x, /(?:src|href)="(?:https?:)?\/\//, x); const sri = html.match(/vendor\/supabase\.js" integrity="sha384-([^"]+)"/)[1]; assert.equal(createHash('sha384').update(readFileSync(new URL('vendor/supabase.js', root))).digest('base64'), sri);
   const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1], url = readFileSync(new URL('../cloud.js', root), 'utf8').match(/url: '([^']+)'/)[1]; assert.match(csp, /default-src 'none'/); assert.match(csp, /script-src 'self';/); assert.ok(csp.includes(`connect-src 'self' ${url};`)); assert.doesNotMatch(csp, /unsafe|\*/);
+  assert.match(html, /<script defer src="\.\.\/cloud\.js" data-read-only><\/script>/, 'cloud.js may put another account\'s data away; on this page it must only look');
   assert.doesNotMatch(html, /\sstyle="|\son\w+="|<script>|<style/); for (const [f, s] of code) assert.doesNotMatch(s, / style="| on(?:click|load|error)="/, f);
 });
 test('no figure, address or account in the files', () => { for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'app.css', 'SECURITY.md', 'README.md', 'MAINTAINING.md', ...js]) assert.doesNotMatch(read(f), /[\w.+-]+@(?!example\.test)[\w-]+\.(?:com|de|fr|net|org)\b|(?!0{8}-)[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i, f); });

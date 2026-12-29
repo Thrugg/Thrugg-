@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGate } from '../js/gate.js';
 import { readRows, why } from '../js/rows.js';
-import { panel, chip } from '../js/ui.js';
+import { panel, chip, cold } from '../js/ui.js';
 import { S } from '../js/store.js';
 import { dayOf } from '../js/when.js';
 import * as forge from '../js/w/forge.js';
@@ -63,9 +63,22 @@ test('the table answers "JWT expired": renewed in silence when that works, sign-
 });
 test('an expired session on load, refused by the server', async () => { const w = world({ who: ADA }); w.sessionError = GONE(); await w.gate.check(); assert.equal(w.gate.state().phase, 'out'); clean(w); assert.equal(w.calls.length, 0); });
 
-test('offline with a session that cannot be confirmed: a message, no figure, the token stays', async () => { const w = world({ who: ADA, online: false }); w.sessionError = NET(); await w.gate.check(); assert.equal(w.gate.state().phase, 'unsure'); clean(w); assert.match(w.html, /never kept on this device/); assert.ok(w.token); w.online = true; w.sessionError = null; await w.gate.connection(true); assert.equal(w.gate.state().phase, 'in'); assert.match(w.html, FIGURE); });
-test('offline at the start with a session still valid: no figure, since none is kept', async () => { const w = world({ who: ADA, online: false }); await w.gate.check(); assert.equal(w.gate.state().phase, 'in'); clean(w); assert.match(w.html, /never kept on this device/); });
+test('opened offline, session that cannot be confirmed: the sign-in, no figure, the token stays', async () => { const w = world({ who: ADA, online: false }); w.sessionError = NET(); await w.gate.check(); assert.equal(w.gate.state().phase, 'unsure'); clean(w); assert.ok(cold(w.gate.state())); assert.equal(w.html, ''); assert.ok(w.token); w.online = true; w.sessionError = null; await w.gate.connection(true); assert.equal(w.gate.state().phase, 'in'); assert.match(w.html, FIGURE); });
+test('opened offline with a session still valid: the sign-in, no figure, since none is kept; the figures come by themselves with the connection', async () => {
+  const w = world({ who: ADA, online: false }); await w.gate.check(); assert.equal(w.gate.state().phase, 'in'); clean(w); assert.ok(cold(w.gate.state())); assert.equal(w.html, '');
+  w.online = true; await w.gate.connection(true); assert.ok(!cold(w.gate.state())); assert.match(w.html, FIGURE); });
+test('opened offline, then signed in by hand once there is a connection the browser did not announce', async () => {
+  const w = world({ who: ADA, online: false }); await w.gate.check(); w.online = true; w.token = session(ADA); await w.gate.check(); assert.match(w.html, FIGURE);
+  const x = world({ who: ADA, online: false }); await x.gate.check(); x.online = true; x.token = session(BEN); await x.gate.check(); assert.equal(x.gate.state().uid, BEN); assert.doesNotMatch(x.html, FIGURE); assert.match(x.html, /Nothing saved in this account/); });
+test('the connection drops while figures are shown: they stay, marked, and are gone after a sign-out or a new start', async () => {
+  const w = await signedIn(); w.online = false; w.gate.connection(false); assert.ok(!cold(w.gate.state())); assert.match(w.html, /class="deck held"/);
+  await w.gate.leave(); clean(w); assert.equal(w.html, ''); const again = world({ who: ADA, online: false }); await again.gate.check(); clean(again); });
 test('the connection drops while the page is open: the figures stay, marked with the time of the last reading', async () => { const w = await signedIn(); w.online = false; w.gate.connection(false); assert.match(w.html, /class="deck held"/); assert.match(w.html, /Offline\. These are the figures of the last reading, 09:30/); await w.gate.refresh(); assert.match(w.html, /class="deck held"/); w.online = true; await w.gate.connection(true); assert.doesNotMatch(w.html, /held/); });
 test('the database breaks: said so, last reading kept and marked; at the first reading, no figure', async () => { const w = await signedIn(); w.readFails = { code: 'XX000', message: 'internal' }; await w.gate.refresh(); assert.match(w.html, /did not answer as expected/); assert.match(w.html, /class="deck held"/); const v = world({ who: ADA }); v.readFails = { code: '42501', message: 'permission denied' }; await v.gate.check(); clean(v); assert.match(v.html, /Could not read your figures/); });
+test('the connection comes back while a reading is still failing: read again at once, not half a minute later', async () => {
+  const w = world({ who: ADA }); let fail; const slow = new Promise(r => { fail = r; }); w.user = () => slow.then(() => ({ data: {}, error: NET() }));
+  const first = w.gate.check(); await tick(); assert.equal(w.gate.state().busy, true); w.gate.connection(true); w.user = null; fail(); await first; await tick(); assert.match(w.html, FIGURE); });
+test('no session to be had: the page knows at once, although the reading is still trying', async () => {
+  const w = world({ who: ADA, online: false }); w.holdRead = new Promise(() => { }); const t = Date.now(); await w.gate.check(); assert.ok(Date.now() - t < 200); assert.equal(w.gate.state().busy, false); assert.ok(cold(w.gate.state())); });
 test('a server that never answers does not hang the page', async () => { const w = await signedIn(); w.holdRead = new Promise(() => { }); await w.gate.refresh(); assert.equal(w.gate.state().busy, false); assert.equal(w.gate.state().offline, true); });
 test('reasons', () => { assert.equal(why({ code: 'PGRST301' }), 'expired'); assert.equal(why(E('AuthSessionMissingError', 'Auth session missing!', { status: 400 })), 'expired'); assert.equal(why(E('AuthApiError', 'rate', { status: 429 })), 'other'); assert.equal(why(new TypeError('Load failed')), 'net'); assert.equal(why({ code: '42501', message: 'permission denied' }), 'other'); });

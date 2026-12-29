@@ -27,7 +27,7 @@ Forge, Nocturne and Tandem are worked out by the calculations of those apps them
 - **Signed out**: the sign-in and the two discoveries. The table is not asked, and the page holds no figure.
 - **Another account**: its own rows, or "Nothing saved in this account".
 - **Session over** (ended elsewhere, refused, sign-out in another app): figures off the page first, then the sign-in with the reason.
-- **Offline**: figures are kept in memory only. If the connection drops while Hub is open they stay, framed in dashes, with the time of the last reading. Opened without a connection, Hub shows no figure and says why; the apps and the discoveries work.
+- **Offline**: figures are kept in memory only. If the connection drops while Hub is open they stay, framed in dashes, with the time of the last reading. Opened or reloaded without a connection, Hub shows the sign-in and the two discoveries, no figure and no app grid, and says why. The figures come back by themselves with the connection. The reason is in [`SECURITY.md`](SECURITY.md), section 4.
 
 ## The discoveries of the day
 

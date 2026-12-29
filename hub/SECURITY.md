@@ -1,6 +1,6 @@
 # Security: who can read what, and what still has to be checked
 
-Audit of 28 December 2026, made from this repository only, before any screen of Hub was written.
+Audit of 28 December 2026, made from this repository only, before any screen of Hub was written. Updated on 29 December: weak points C and H, check V5, and the decision about offline figures in section 4.
 
 **What this file cannot tell you.** The live database was not looked at. The files here say which rules *should* be in place; whether they are is not visible from the repository. Nothing below says that row-level security is correct in your project. Section 2 has the SQL that shows it, and until you have run it, treat it as **unverified**.
 
@@ -22,13 +22,12 @@ The SQL in the repository was run in a local PostgreSQL 16 that imitates Supabas
 
 - **A. Tandem: a third person can get in.** The rule "two people at most" is checked when a row is added, not when it is changed. An account that knows a tandem code can open a tandem of its own, then change that row's code to yours. It worked in the copy: the third account then read both learners' rows. It needs the 16-character code, which cannot be guessed, so this is about a code that was passed on or seen. What is exposed is what Tandem shares: names, flagged cards, totals. Fix **F2**.
 - **B. The two Tandem helper functions can be called without an account.** The file takes the right away from `public`, but Supabase gives it to `anon` by name, and that grant stays. Called that way they answer "no" and "0", so nothing leaks today. Fix **F2** closes it.
-- **C. Cordée: one shared list of ids.** The key of `cordee_items` is `id` alone, and some ids are fixed (`cfg:settings`, `cfg:badges`). A second account can therefore not save its own: the database refuses, and the whole batch of up to 200 items fails with it. Nobody reads anyone's data this way, but an account can learn that an id exists. The right key is `(owner, id)`, which also needs a change in `src/js/extras.js` (`onConflict: 'id'`), so it is reported here and not in the fixes.
+- **C. Cordée: one shared list of ids.** The key of `cordee_items` is `id` alone, and some ids are fixed (`cfg:settings`, `cfg:badges`). The database refuses a second account that uses one of them, so that account could not save its settings, and up to 200 items were refused with it. Since 29 December 2026 Cordée then stores its copy as `<account>/cfg:settings`. What remains: an account can learn that an id exists, though not whose it is or what is in it. The clean key would be `(owner, id)`.
 - **D. The photo bucket is only made private when it is created.** The SQL says `on conflict do nothing`: a bucket that already existed as public would have stayed public, and a public bucket ignores the policies for downloads. Check **V1**, fix **F3**.
 - **E. `quote` can be called by any account of the project**, from any website (`Access-Control-Allow-Origin: *`), and loads the newest 2.x of the Supabase library each time it is deployed (`npm:@supabase/supabase-js@2`). The first matters only if sign-ups are open; for the second, write the full version.
 - **F. All apps share one address.** The sign-in is kept in `localStorage` under `thrugg-auth`, which every page on `thrugg.github.io` can read, including pages of any other repository of that account. A script that any of these apps loads from elsewhere can take the sign-in with it and read what Hub reads. Hub's own strictness does not protect against that: section 3 lists those scripts.
 - **G. The rules do not name a role.** `app_state` and `cordee_items` say "for all" without `to authenticated`. Without an account `auth.uid()` is empty and nothing matches, so it holds, but it is one mistake away from not holding. Fix **F1**.
-
-- **H. A second account on the same device receives the first one's data.** `cloud.js` remembers on the device that an app "has synced", but not with which account. Sign in with another account on a device that already holds an app's data, open that app, and its data is uploaded into the other account (seen in a browser with invented data: 126 days of Forge weights). Row-level security cannot stop it, since each account only writes its own rows, and Hub would then rightly show those figures to the other account. Until it is repaired, do not sign in with a second account in a browser that holds your data; use another browser profile. The repair belongs in `cloud.js` (keep the account's id beside the sync mark, and start afresh when it differs) and concerns every app, so it is reported here and not made.
+- **H. A second account on the same device received the first one's data. Repaired on 29 December 2026.** `cloud.js` remembered on the device that an app "has synced", but not with which account. A second account that signed in there uploaded the first one's data as its own, or had the two merged (seen in a browser with invented data: 126 days of Forge weights). Row-level security could not stop it, since each account only wrote its own rows. Now the device knows whose data it holds, and puts it away when another account signs in: "Two accounts on one device" in `README.md`. **The repair does not undo what may have happened before it.** If two accounts were ever used in one browser, run **V5**.
 
 ### What could not be verified from the repository
 
@@ -140,6 +139,10 @@ select count(*) as accounts_in_the_project, count(*) filter (where email_confirm
 
 (The editor shows the result of the last line only: run the two lines one at a time.)
 
+### V5. Was data copied from one account into another?
+
+For weak point H. The query is in `tools/check-accounts.sql`; it only reads. No line: no app holds data of more than one account, so nothing was mixed this way. A line with a high `percent` means that most of what one account has in that app is also in the other one, word for word. It shows your accounts' e-mail addresses, so don't share the result. It cannot say who typed an entry first.
+
 ### F1. Put `app_state` and `cordee_items` right
 
 Safe to run again. No data is touched. The apps never ask for these tables without a session, so taking the right away from `anon` changes nothing for them.
@@ -199,7 +202,7 @@ None of the other apps uses a fingerprint. They were **not changed**; this is th
 
 | File | Loaded by | Fingerprint, or what is needed |
 |---|---|---|
-| `cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js` | `cloud.js:11` (every synced app), `src/js/extras.js:1031` → `index.html` | `sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R`, or point both at `hub/vendor/supabase.js` (same file) |
+| `cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js` | `cloud.js:12` (every synced app), `src/js/extras.js:1031` → `index.html` | `sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R`, or point both at `hub/vendor/supabase.js` (same file) |
 | `unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js` | `src/index.template.html:18` → `index.html`, `grand-tour/js/atlas.js:70`, `passeport/js/map.js:4` | `sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp` |
 | `unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css` | the same, lines 17, 69, 4 | `sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK` |
 | `unpkg.com/maplibre-contour@0.1.0/dist/index.min.js` | `src/index.template.html:19` → `index.html` | `sha384-rKd9nNV3F43xwxeA6WNNsPH+cMYQl6SEM+/HDoU/sgeuK+faXwhqXYA0Pwp0COXT` |
@@ -210,7 +213,7 @@ None of the other apps uses a fingerprint. They were **not changed**; this is th
 | `…/blaze_face_short_range.tflite` | `revelateur/js/vision.js:11` | `sha384-DK7LKyczaWlQp0NJO4TTv5wARoWlAWz57/exd62cy3KJJNpayeiX3cT7q3iANQSy` |
 | `…/blaze_face_full_range.tflite` | `revelateur/js/vision.js:12` | `sha384-T3/zen6MRN52p1Lwd7XsKZZJogGZvQyAi375B6SjL44ctVzZkJUhkRHxaPj4cVyC` |
 | `…/efficientnet_lite0.tflite` | `revelateur/js/vision.js:13` | `sha384-fgT6s3VLYVoPQpccqt0/35qQJG3cjqzYo/XCv0eEO/d2sPPz01HjTVUIE8QqYuxI` |
-| `cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js` | `src/js/extras.js:436` → `index.html` | `sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F` |
+| `cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js` | `src/js/extras.js:438` → `index.html` | `sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F` |
 | `tesseract.js@5.1.1/dist/worker.min.js`, `tesseract.js-core@5.1.1`, `@tesseract.js-data/eng@1.0.0` | the same | **vendor**: `ecurie/vendor/tesseract/` already does this for German |
 
 How to use them:
@@ -233,6 +236,25 @@ Vendored already, no outside script: Forge and Nocturne (fflate), Tandem (ts-fsr
 
 - It reads `app_state` with one `select`, for the five apps it shows, and writes nothing: no insert, no update, no `Cloud.mirror`. A test fails if one appears.
 - It asks for the owner of each row and only accepts rows whose owner is the signed-in account. If the database ever sent somebody else's row, Hub would drop it. That is a second lock, not a replacement for the first: it runs in the browser.
-- Figures live in memory only: not in the repository, not in `localStorage`, not in the service worker's cache. When the session ends they are removed from the page and from memory.
-- `localStorage` holds `hub.v1`, the chosen language. The sign-in itself (`thrugg-auth`) is the one the other apps use, kept by the Supabase library.
+- `localStorage` holds `hub.v1`, the chosen language, and nothing else of Hub's. The sign-in itself (`thrugg-auth`) is the one the other apps use, kept by the Supabase library.
+- It loads `cloud.js` for the sign-in only, marked `data-read-only`: signing in on Hub does not put another account's data away. The next app that is opened does that, before it reads anything.
 - Not being linked anywhere hides nothing: this repository is public, so Hub's address is too. What protects the figures is the sign-in and row-level security.
+
+### Decision: no figure is kept on the device
+
+Decided on 28 December 2026. Personal figures live in the memory of the open page and nowhere else: no `localStorage`, no IndexedDB, no copy in the service worker's cache, encrypted or not.
+
+**Why.** All apps share one address, `thrugg.github.io`, and a browser separates storage by address, not by folder. Whatever Hub stored could be read by every other page there: each app, each script an app loads from elsewhere (section 3), and the pages of any other repository of this account. Hub brings the most sensitive figures of five apps together in one place, so one stored copy would be the most rewarding thing to find. Encrypting it would not help: the key would have to lie beside it.
+
+**What follows.**
+
+| Situation | What Hub shows |
+|---|---|
+| The connection drops while Hub is open | the figures already read, marked as offline, with the time of the last reading |
+| Hub is opened or reloaded without a connection | the sign-in and the two discoveries of the day, no figure |
+| The connection comes back | the figures again, usually without signing in |
+| Sign-out, end of the session, another account | the figures leave the page and the memory at once |
+
+This differs from the first plan, which asked for the last synced figures with their time whenever Hub is offline. They are shown only as long as the page stays open.
+
+**What it does not do.** The apps themselves keep their data in `localStorage`, so that they work offline. Hub adds no second copy, but it does not protect that one.

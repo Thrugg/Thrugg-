@@ -53,16 +53,19 @@ export function cell(v, today) {
 /* ---------- the personal part of the page: empty in every phase but 'in' ---------- */
 export const ORDER = ['night', 'weight', 'fat', 'arena', 'safety', 'cards', 'scent'];
 const note = (h, p, btn = '') => `<div class="note"><h2>${h}</h2><p>${p}</p>${btn}</div>`, again = () => `<button class="btn" data-act="refresh">${t('refresh')}</button>`;
+/* opened without a connection: nothing was read in this session and no figure is kept on the device, so the page is the signed-out one,
+   sign-in and discoveries, with a word about why */
+export const cold = s => s.phase === 'unsure' || (s.phase === 'in' && !s.rows && s.offline);
 export function panel(s, views, today) {
-  if (s.phase === 'unsure') return note(t('unsureHead'), t('unsureLead'), again()); if (s.phase !== 'in' || !s.uid) return '';
-  if (!s.rows) { if (s.offline) return note(t('unsureHead'), t('unsureLead'), again()); if (s.trouble) return note(t('trouble'), t('troubleLead'), again()); return skeleton(); }
+  if (s.phase !== 'in' || !s.uid || cold(s)) return '';
+  if (!s.rows) { if (s.trouble) return note(t('trouble'), t('troubleLead'), again()); return skeleton(); }
   if (!Object.keys(s.rows).length) return note(t('emptyHead'), t('emptyLead', { e: `<b>${esc(s.email || '?')}</b>` })); if (!views) return skeleton();
   const list = ORDER.map(id => views.find(v => v.id === id)).filter(Boolean), band = s.offline ? t('offBand', { t: clock(s.at) }) : s.trouble ? t('troubleBand', { t: clock(s.at) }) : '';
   return `${band ? `<p class="alert" role="status">${icon('old')}<span>${esc(band)}</span></p>` : ''}<div class="deck${band ? ' held' : ''}">${list.map(v => cell(v, today)).join('')}</div>`;
 }
 const skeleton = () => `<div class="deck wait" aria-busy="true"><p class="sr">${t('reading')}</p>${ORDER.map(id => `<div class="cell ghost w-${id}"><span class="nm">${t('w.' + id)}</span><span class="fig"><b></b></span><span class="ln"></span></div>`).join('')}</div>`;
 /* the small button that says when the figures were read, and reads them again */
-export const chip = s => s.phase !== 'in' ? '' : s.busy && !s.at ? t('reading') : s.offline ? (s.at ? t('offlineAt', { t: clock(s.at) }) : t('offline')) : s.trouble ? (s.at ? t('troubleAt', { t: clock(s.at) }) : t('trouble')) : s.at ? t('readAt', { t: clock(s.at) }) : t('reading');
+export const chip = s => s.phase !== 'in' || cold(s) ? '' : s.busy && !s.at ? t('reading') : s.offline ? t('offlineAt', { t: clock(s.at) }) : s.trouble ? (s.at ? t('troubleAt', { t: clock(s.at) }) : t('trouble')) : s.at ? t('readAt', { t: clock(s.at) }) : t('reading');
 
 /* ---------- the public part ---------- */
 export const grid = apps => apps.length ? `<ul>${apps.map((a, i) => `<li><a href="${esc(a.href)}"${a.away ? ' target="_blank" rel="noopener"' : ''}><span class="ic"${a.paint ? ` data-paint="${esc(a.paint)}"` : ''}>${a.icon ? `<img src="${esc(a.icon)}" alt="" width="60" height="60" loading="lazy" decoding="async">` : esc(a.letter)}</span><span class="an">${esc(a.name)}</span>${a.away ? `<span class="sr">(${t('newTab')})</span>` : ''}</a></li>`).join('')}</ul>` : `<p class="miss">${t('noApps')}</p>`;

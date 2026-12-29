@@ -4,7 +4,7 @@ import { t, li } from './i18n.js';
 import { createGate } from './gate.js';
 import { readRows, why } from './rows.js';
 import { none } from './w/kit.js';
-import { panel, chip, grid, lorePick, countryPick, longDate } from './ui.js';
+import { panel, chip, cold, grid, lorePick, countryPick, longDate } from './ui.js';
 import { appsIn } from './apps.js';
 import { berlinDay, untilMidnight, loreOf, countryOf, loreCard, countryCard } from './daily.js';
 import { dayOf } from './when.js';
@@ -28,13 +28,13 @@ function views(now) {
   return Object.entries(READERS).flatMap(([app, [, ids]]) => { const no = () => ids.map(id => none(id, app, `../${app}/`, 'engine')); if (!mods[app]) return no(); try { return mods[app].read(state.rows[app], now); } catch (e) { return no(); } });
 }
 function paint() {
-  const now = new Date(), me = $('#me'), body = document.body; body.dataset.phase = state.phase; put(me, panel(state, state.rows ? views(now) : null, dayOf(now)));
+  const now = new Date(), me = $('#me'), body = document.body, bare = cold(state); body.dataset.phase = bare ? 'out' : state.phase; body.toggleAttribute('data-cold', bare); put(me, panel(state, state.rows ? views(now) : null, dayOf(now)));
   const full = !!me.querySelector('.deck:not(.wait)'); if (full && !lit) { me.classList.add('power'); setTimeout(() => me.classList.remove('power'), 1600); } lit = full;
-  const c = $('#chip'); c.hidden = state.phase !== 'in'; c.querySelector('span').textContent = chip(state); c.dataset.s = state.busy ? 'busy' : state.offline || state.trouble ? 'held' : 'ok'; $('#out').hidden = !(state.phase === 'in' || state.phase === 'unsure');
-  $('#gate').hidden = state.phase !== 'out'; $('#hold').hidden = state.phase !== 'checking'; const n = $('#why'); n.textContent = state.note ? t(state.note) : ''; n.hidden = !state.note; if (state.phase !== 'out') $('#pw').value = '';
+  const c = $('#chip'); c.hidden = state.phase !== 'in' || bare; c.querySelector('span').textContent = chip(state); c.dataset.s = state.busy ? 'busy' : state.offline || state.trouble ? 'held' : 'ok'; $('#out').hidden = !(state.phase === 'in' || state.phase === 'unsure');
+  const ask = bare || state.phase === 'out', word = bare ? t('cold') : state.note ? t(state.note) : ''; $('#gate').hidden = !ask; $('#hold').hidden = state.phase !== 'checking'; const n = $('#why'); if (n.textContent !== word) n.textContent = word; n.hidden = !word; if (!ask) $('#pw').value = '';
   $('#date').textContent = longDate(now, innerWidth < 360 ? 'short' : 'long'); tick(now); globe?.wake();
 }
-function onState(s) { const was = state; state = s; paint(); if ((s.phase === 'in') !== (was.phase === 'in') && was.phase !== 'checking') scrollTo(0, 0); if (s.phase === 'in' && was.phase !== 'in') readers().then(() => { if (state.phase === 'in') paint(); }); }
+function onState(s) { const was = state; state = s; paint(); const inside = x => x.phase === 'in' && !cold(x); if (inside(s) !== inside(was) && was.phase !== 'checking') scrollTo(0, 0); if (s.phase === 'in' && was.phase !== 'in') readers().then(() => { if (state.phase === 'in') paint(); }); }
 
 /* ---------- the scale under the title: the 24 hours of today, and where we are ---------- */
 function tick(now) { $('#now').style.left = ((now.getHours() * 60 + now.getMinutes()) / 14.4).toFixed(2) + '%'; }
@@ -59,7 +59,7 @@ const listApps = () => fetch('../apps/index.html').then(r => { if (!r.ok) throw 
 /* ---------- taps ---------- */
 $('#lang').onclick = () => { setLang(li() ? 'en' : 'fr'); words(); paint(); showApps(); showDay(); };
 $('#out').onclick = async () => { await gate?.leave(); $('#gate h1').focus(); };
-$('#chip').onclick = () => gate?.refresh(); $('#me').onclick = e => { if (e.target.closest('[data-act=refresh]')) state.phase === 'unsure' ? gate?.check() : gate?.refresh(); };
+$('#chip').onclick = () => gate?.refresh(); $('#me').onclick = e => { if (e.target.closest('[data-act=refresh]')) gate?.refresh(); };
 $('#form').onsubmit = async e => {
   e.preventDefault(); const f = e.target, err = $('#err'), b = $('#enter'); if (!window.supabase) return; err.textContent = ''; b.disabled = true; b.textContent = t('signingIn');
   try { await window.Cloud.signIn(f.email.value, f.password.value); await gate.check(); } catch (x) { err.textContent = x.message === 'Wrong email or password' ? t('badLogin') : why(x, navigator.onLine) === 'net' ? t('noNet') : t('loginFail', { m: x.message || '?' }); } finally { b.disabled = false; b.textContent = t('signIn'); }
@@ -83,7 +83,7 @@ addEventListener('storage', e => { if (e.key !== TOKEN && e.key !== null) return
 /* left for another app and come back: the figures are taken off the page on the way out, and put back only if the session is still there */
 addEventListener('pagehide', () => { put($('#me'), ''); gate?.away(); }); addEventListener('pageshow', e => { if (!e.persisted) return; gate?.glance(); paint(); gate?.refresh(); });
 let last = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden) return; gate?.glance(); paint(); discover(); if (Date.now() - last > 6e4) { last = Date.now(); state.phase === 'unsure' ? gate?.check() : gate?.refresh(); } });
-setInterval(() => { if (document.hidden) return; paint(); if (state.phase === 'in' && (state.offline || state.trouble)) gate?.refresh(); }, 3e4);
+setInterval(() => { if (document.hidden) return; paint(); if (state.phase === 'unsure') gate?.check(); else if (state.phase === 'in' && (state.offline || state.trouble)) gate?.refresh(); }, 3e4);
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => { });

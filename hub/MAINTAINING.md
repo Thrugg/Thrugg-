@@ -20,9 +20,9 @@ First version built 28 December 2026.
 
 ## Rules
 
-1. **Hub never writes.** No insert, update, delete, function call, and no `Cloud.mirror`. The tests look for them.
+1. **Hub never writes.** No insert, update, delete, function call, and no `Cloud.mirror`. The tests look for them. `cloud.js` is loaded with `data-read-only`: without it, a sign-in here would move the other apps' data.
 2. **No figure outside phase `in`.** A new state goes through `wipe()` in `gate.js`, and gets a test in `test/gate.test.mjs`.
-3. **No figure on the device**: no `localStorage`, no cache. The service worker answers only for this site; the database is another address.
+3. **No figure on the device**: no `localStorage`, no IndexedDB, no cache (the decision and why: `SECURITY.md`, section 4). The service worker answers only for this site; the database is another address.
 4. **Never a guess.** A reader that is not sure returns `none(…, why)`, with the reason in `i18n.js`.
 5. **Every figure has a date**, through `fresh()`.
 6. No inline script, no `style="…"`: the page's content policy refuses both, silently for the person looking.

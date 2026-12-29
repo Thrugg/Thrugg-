@@ -2,7 +2,7 @@
    work on a plane on any date. Network first, the last good copy without signal.
    Personal figures never come through here: only requests to this site are answered or kept, and the figures come from the Supabase
    project, which is another address. The calculations of the other apps (js/w/) are kept as they are used. */
-const V = 'hub-2026.12.28a';
+const V = 'hub-2026.12.29a';
 const CORE = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icon-192.png', 'vendor/supabase.js', '../cloud.js',
   'js/main.js', 'js/store.js', 'js/i18n.js', 'js/gate.js', 'js/rows.js', 'js/ui.js', 'js/apps.js', 'js/daily.js', 'js/when.js', 'js/globe.js', 'js/dots.js', 'js/land.js', 'js/w/kit.js',
   '../apps/index.html', '../meridien/js/sun.js', '../meridien/js/math.js', '../meridien/data/countries.json', '../meridien/img/flags.webp', '../firmament/js/model.js', '../firmament/js/when.js', '../firmament/js/math.js', '../firmament/data/index.json', '../firmament/data/creatures.json',
