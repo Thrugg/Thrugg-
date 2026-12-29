@@ -20,12 +20,12 @@ function words() { document.documentElement.lang = S.lang; for (const e of docum
 /* ---------- the personal part ---------- */
 /* each reader is loaded on its own, and only once somebody is signed in: if an app changes its calculations in a way that no longer fits, that
    one widget says so and the others go on */
-const READERS = { nocturne: ['./w/nocturne.js', ['night']], forge: ['./w/forge.js', ['weight', 'fat', 'arena']], 'safety-net': ['./w/safety.js', ['safety']], tandem: ['./w/tandem.js', ['cards']], sillage: ['./w/sillage.js', ['scent']] }, mods = {};
+const READERS = { nocturne: ['./w/nocturne.js', ['night']], forge: ['./w/forge.js', ['weight', 'fat', 'arena']], 'safety-net': ['./w/safety.js', ['safety']], ladder: ['./w/ladder.js', ['ladder']], sillage: ['./w/sillage.js', ['scent']] }, mods = {};
 let state = { phase: 'checking' }, gate = null, lit = false;
 const readers = () => Promise.all(Object.entries(READERS).map(async ([app, [url]]) => { if (!mods[app]) try { mods[app] = await import(url); } catch (e) { mods[app] = null; } }));
 function views(now) {
   if (Object.keys(READERS).some(a => !(a in mods))) return null;
-  return Object.entries(READERS).flatMap(([app, [, ids]]) => { const no = () => ids.map(id => none(id, app, `../${app}/`, 'engine')); if (!mods[app]) return no(); try { return mods[app].read(state.rows[app], now); } catch (e) { return no(); } });
+  return Object.entries(READERS).flatMap(([app, [, ids]]) => { const no = () => ids.map(id => none(id, app, `../${app}/`, 'engine')); if (!mods[app]) return no(); try { return mods[app].read(state.rows[app], now, state.rows); } catch (e) { return no(); } });
 }
 function paint() {
   const now = new Date(), me = $('#me'), body = document.body, bare = cold(state); body.dataset.phase = bare ? 'out' : state.phase; body.toggleAttribute('data-cold', bare); put(me, panel(state, state.rows ? views(now) : null, dayOf(now)));
@@ -53,8 +53,17 @@ function showDay() {
   if (!day.iso) return; put($('#picks'), lorePick(day.lore) + countryPick(day.land)); const f = $('#picks [data-flag]'), c = day.land; if (f && c?.flag != null) f.style.backgroundPosition = `${(c.flag % 16) / 15 * 100}% ${Math.floor(c.flag / 16) / (c.rows - 1) * 100}%`;
   const pins = [day.lore && { at: day.lore.at, name: day.lore.name[li()], color: '#35c9b5', shape: 'star' }, c && { at: c.at, name: c.name[li()], color: '#ff5fa8', shape: 'ring' }].filter(Boolean); if (pins.length) globe?.setPins(pins);
 }
-function showApps() { if (!apps) return; put($('#apps'), `<h2>${t('apps')}</h2>${grid(apps)}`); for (const e of document.querySelectorAll('[data-paint]')) e.style.background = e.dataset.paint; }
+function showApps() { if (!apps) return; put($('#apps'), grid(apps)); for (const e of document.querySelectorAll('[data-paint]')) e.style.background = e.dataset.paint; }
 const listApps = () => fetch('../apps/index.html').then(r => { if (!r.ok) throw 0; return r.text(); }).then(appsIn).catch(() => []).then(a => { apps = a; showApps(); });
+
+/* ---------- the list of apps: a panel over the page, closed until somebody opens it ---------- */
+const menu = $('#menu'), list = $('#apps'), veil = $('#veil');
+function showList(open, back = false) { if (open === !list.hidden) return; list.hidden = veil.hidden = !open; menu.setAttribute('aria-expanded', open); if (open) list.scrollTop = 0; if (back) menu.focus(); }
+menu.onclick = () => showList(list.hidden);
+list.onclick = e => { if (e.target.closest('a')) showList(false); };
+document.addEventListener('click', e => { if (!e.target.closest('#menu, #apps')) showList(false); });       // the veil takes the tap, so nothing behind it opens
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); showList(false, true); } });
+$('header').addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('#menu, #apps')) showList(false); });
 
 /* ---------- taps ---------- */
 $('#lang').onclick = () => { setLang(li() ? 'en' : 'fr'); words(); paint(); showApps(); showDay(); };
@@ -81,7 +90,7 @@ open();
 addEventListener('online', () => gate?.connection(true)); addEventListener('offline', () => gate?.connection(false));
 addEventListener('storage', e => { if (e.key !== TOKEN && e.key !== null) return; if (e.newValue && state.phase === 'out') gate?.check(); else gate?.glance(); });
 /* left for another app and come back: the figures are taken off the page on the way out, and put back only if the session is still there */
-addEventListener('pagehide', () => { put($('#me'), ''); gate?.away(); }); addEventListener('pageshow', e => { if (!e.persisted) return; gate?.glance(); paint(); gate?.refresh(); });
+addEventListener('pagehide', () => { put($('#me'), ''); gate?.away(); }); addEventListener('pageshow', e => { if (!e.persisted) return; showList(false); gate?.glance(); paint(); gate?.refresh(); });
 let last = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden) return; gate?.glance(); paint(); discover(); if (Date.now() - last > 6e4) { last = Date.now(); state.phase === 'unsure' ? gate?.check() : gate?.refresh(); } });
 setInterval(() => { if (document.hidden) return; paint(); if (state.phase === 'unsure') gate?.check(); else if (state.phase === 'in' && (state.offline || state.trouble)) gate?.refresh(); }, 3e4);
 

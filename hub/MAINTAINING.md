@@ -31,7 +31,8 @@ First version built 28 December 2026.
 ## When another app changes
 
 - **It saves its state in another shape**: change its reader in `js/w/`, keep reading the old shape, add the case to `test/widgets.test.mjs`. Until then the widget says "Saved in a form Hub cannot read".
-- **It renames a function Hub uses** (`forge/js/calc.js`, `renpho.js`, `data.js`; `nocturne/js/coach.js`, `sleep.js`; `tandem/js/engine.js`; `firmament/js/model.js`; `meridien/js/sun.js`): that widget says "This app's calculations did not load", the others go on, and Hub's tests fail on GitHub.
+- **It renames a function Hub uses** (`forge/js/calc.js`, `renpho.js`, `data.js`; `nocturne/js/coach.js`, `sleep.js`; `ladder/js/engine.js`; `firmament/js/model.js`; `meridien/js/sun.js`): that widget says "This app's calculations did not load", the others go on, and Hub's tests fail on GitHub.
+- **Ladder changes how a rung takes figures from another app** (`eff()` in `ladder/js/ui.js`): change `linked()` in `js/w/ladder.js`, and `FEEDS` in `js/rows.js` if it needs another value.
 - **An app moves or renames a file listed in `sw.js`**: Hub's offline copy cannot be installed. The test "after one visit the whole shell…" fails.
 
 ## Updating the Supabase library
