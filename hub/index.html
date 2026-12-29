@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Scripts, styles and pictures from this site only; connections to this site and the Supabase project of cloud.js only. See SECURITY.md. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://usgsrhwnnmumsbdgcgib.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Hub</title>
+<meta name="theme-color" content="#04060b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hub">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="../meridien/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../meridien/fonts/marcellus-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script defer src="vendor/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R"></script>
+<script defer src="../cloud.js" data-read-only></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-phase="checking">
+<header>
+  <p class="brand" id="brand">Hub</p>
+  <p id="date"></p>
+  <button id="chip" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.6 3v4.2h4.2"/></svg><span></span></button>
+  <button id="lang" data-t="langTo" data-aria="langAria"></button>
+  <button id="out" data-aria="signOut" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H6v14h8M10.5 12H21M17 8l4 4-4 4"/></svg></button>
+  <div id="neat" aria-hidden="true"><i id="now"></i></div>
+</header>
+<main>
+  <p id="hold" class="note" role="status" data-t="checking"></p>
+  <section id="gate" hidden>
+    <h1 tabindex="-1" data-t="inHead"></h1>
+    <p id="why" role="alert" hidden></p>
+    <p class="lead" data-t="inLead"></p>
+    <form id="form">
+      <label><span data-t="email"></span><input name="email" type="email" autocomplete="username" required autocapitalize="off" spellcheck="false"></label>
+      <label><span data-t="password"></span><input id="pw" name="password" type="password" autocomplete="current-password" required></label>
+      <button id="enter" class="btn main" data-t="signIn"></button>
+      <p id="err" role="alert"></p>
+    </form>
+  </section>
+  <section id="me" data-aria="deck"></section>
+  <section id="apps" data-aria="apps"></section>
+  <section id="day"><h2 data-t="today"></h2><p class="lead" data-t="until"></p><div id="picks"></div></section>
+  <div id="earth" aria-hidden="true"><canvas id="globe"></canvas></div>
+</main>
+<div id="update" role="status" hidden><span data-t="update"></span><button class="btn" data-t="reload"></button></div>
+</body>
+</html>

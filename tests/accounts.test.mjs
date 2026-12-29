@@ -68,12 +68,12 @@ test('switching back restores the first account whole: also what was never uploa
   const { srv, b, tab } = await adaAtHome(SCORE, { v: 1, tab: 'compare', profiles: { DE: { savings: 14200 } } });
   srv.online = false; tab.edit(s => { s.profiles.FR = { savings: 9000 }; return s; }); await tab.sync(); srv.online = true;
   const left = b.raw('safetyNetScore.v1');
-  await tab.signOut(); await tab.signIn('ben'); tab.edit(s => ({ ...s, profiles: { NO: { savings: 77 } } })); await tab.sync();
+  await tab.signOut(); await tab.signIn('ben'); tab.edit(s => ({ ...s, profiles: { NO: { savings: 77700 } } })); await tab.sync();
   await tab.signOut(); await tab.signIn('ada');
-  assert.deepEqual(tab.state, left); assert.deepEqual(b.raw('safetyNetScore.v1'), left); nothingOf(b.visible(), '77');
+  assert.deepEqual(tab.state, left); assert.deepEqual(b.raw('safetyNetScore.v1'), left); nothingOf(b.visible(), '77700');
   assert.deepEqual(srv.row('ada', 'safety-net'), { v: 1, profiles: { DE: { savings: 14200 }, FR: { savings: 9000 } } }, 'the unsynced change is uploaded now');
-  assert.deepEqual(srv.row('ben', 'safety-net').profiles, { NO: { savings: 77 } });
-  await tab.signOut(); await tab.signIn('ben'); assert.deepEqual(tab.state.profiles, { NO: { savings: 77 } }, 'and the second one too');
+  assert.deepEqual(srv.row('ben', 'safety-net').profiles, { NO: { savings: 77700 } });
+  await tab.signOut(); await tab.signIn('ben'); assert.deepEqual(tab.state.profiles, { NO: { savings: 77700 } }, 'and the second one too');
 });
 test('switching back without a connection still gives the first account its data', async () => {
   const { srv, tab } = await adaAtHome(); await tab.signOut(); await tab.signIn('ben'); await tab.signOut();
@@ -237,7 +237,7 @@ test('Cordée, old device: the same account goes on as before; another one gets 
 
 /* ---- nothing forgotten ---- */
 test('every key the apps keep in the browser is known as personal or as the device\'s own', () => {
-  const DEVICE = ['thrugg-auth', 'cordee-auth', 'tandem.dev', 'seuil.hpi', 'safetyNet.fx', 'firmament.v1'];        // sign-in, a device number, public figures; Firmament has no account
+  const DEVICE = ['thrugg-auth', 'cordee-auth', 'tandem.dev', 'seuil.hpi', 'safetyNet.fx', 'firmament.v1', 'hub.v1'];        // sign-in, a device number, public figures; Firmament has no account; Hub keeps only the language
   const root = fileURLToPath(new URL('..', import.meta.url)), files = [], personal = browser(database()).open(null).Cloud.personal;
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (/^(\.|node_modules|vendor|test|tests|tools|supabase|data)/.test(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|html)$/.test(e.name) && !p.endsWith('/cloud.js')) files.push(p); } })(root);
   let n = 0;
