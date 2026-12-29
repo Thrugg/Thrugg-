@@ -237,7 +237,7 @@ test('Cordée, old device: the same account goes on as before; another one gets 
 
 /* ---- nothing forgotten ---- */
 test('every key the apps keep in the browser is known as personal or as the device\'s own', () => {
-  const DEVICE = ['thrugg-auth', 'cordee-auth', 'tandem.dev', 'seuil.hpi', 'safetyNet.fx', 'firmament.v1'];        // sign-in, a device number, public figures; Firmament has no account
+  const DEVICE = ['thrugg-auth', 'cordee-auth', 'tandem.dev', 'seuil.hpi', 'safetyNet.fx', 'firmament.v1', 'hub.v1'];        // sign-in, a device number, public figures; Firmament has no account; Hub keeps only the language
   const root = fileURLToPath(new URL('..', import.meta.url)), files = [], personal = browser(database()).open(null).Cloud.personal;
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (/^(\.|node_modules|vendor|test|tests|tools|supabase|data)/.test(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|html)$/.test(e.name) && !p.endsWith('/cloud.js')) files.push(p); } })(root);
   let n = 0;
