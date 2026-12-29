@@ -10,20 +10,22 @@ const SRC = fs.readFileSync(new URL('../cloud.js', import.meta.url), 'utf8');
 const jsonb = o => Array.isArray(o) ? o.map(jsonb) : o && typeof o === 'object'
   ? Object.fromEntries(Object.keys(o).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)).map(k => [k, jsonb(o[k])])) : o;
 
+/* one account, signed in on 1 October 2026; two accounts are the business of accounts.test.mjs */
+const ME = 'me', TOKEN = 'x.' + Buffer.from(JSON.stringify({ sub: ME, amr: [{ method: 'password', timestamp: Date.UTC(2026, 9, 1) / 1000 }] })).toString('base64url') + '.x';
 function server() { return { row: null, writes: 0, online: true }; }
 function device(srv, opts = {}) {
   const store = new Map(), sess = new Map();
-  class Storage { getItem(k) { return this._m.has(k) ? this._m.get(k) : null; } setItem(k, v) { this._m.set(k, String(v)); } removeItem(k) { this._m.delete(k); } }
+  class Storage { getItem(k) { return this._m.has(k) ? this._m.get(k) : null; } setItem(k, v) { this._m.set(k, String(v)); } removeItem(k) { this._m.delete(k); } key(i) { return [...this._m.keys()][i] ?? null; } get length() { return this._m.size; } }
   const localStorage = new Storage(); localStorage._m = store;
   const sessionStorage = new Storage(); sessionStorage._m = sess;
   const dev = { store, reloads: 0, remotes: 0 };
   const table = {
-    select() { return { eq() { return { async maybeSingle() { if (!srv.online) return { error: new Error('offline') }; return { data: srv.row ? { data: jsonb(JSON.parse(JSON.stringify(srv.row.data))), client_ts: srv.row.client_ts } : null }; } }; } }; },
+    select() { const q = { eq: () => q, async maybeSingle() { if (!srv.online) return { error: new Error('offline') }; return { data: srv.row ? { owner: ME, data: jsonb(JSON.parse(JSON.stringify(srv.row.data))), client_ts: srv.row.client_ts } : null }; } }; return q; },
     async upsert(r) { if (!srv.online) return { error: new Error('offline') }; srv.row = { data: JSON.parse(JSON.stringify(r.data)), client_ts: r.client_ts }; srv.writes++; return {}; }
   };
-  const sb = { auth: { async getSession() { return { data: { session: { user: { email: 'a@b.c' } } } }; }, onAuthStateChange() { } }, from: () => table };
+  const sb = { auth: { async getSession() { return { data: { session: { access_token: TOKEN, user: { id: ME, email: 'a@b.c' } } } }; }, onAuthStateChange() { } }, from: () => table };
   const doc = { readyState: 'complete', visibilityState: 'visible', addEventListener() { }, getElementById: () => ({}), createElement: () => ({ dataset: {}, setAttribute() { }, querySelector: () => ({}) }), head: { appendChild() { } }, body: { appendChild() { } } };
-  const ctx = { Storage, localStorage, sessionStorage, document: doc, location: { reload() { dev.reloads++; } }, console, setTimeout, clearTimeout, Date, JSON, Promise, Set, Object, String, Array, Error };
+  const ctx = { Storage, localStorage, sessionStorage, document: doc, location: { reload() { dev.reloads++; } }, console, setTimeout, clearTimeout, Date, JSON, Promise, Set, Object, String, Array, Error, atob, Math };
   ctx.window = ctx; ctx.supabase = { createClient: () => sb };
   vm.createContext(ctx); vm.runInContext(SRC, ctx);
   dev.Cloud = ctx.Cloud; dev.ls = localStorage;

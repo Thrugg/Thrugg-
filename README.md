@@ -40,6 +40,14 @@ Your logbook, names, settings and inputs live in your browser and your own Supab
 
 Two devices are merged field by field: a change made on one device never undoes a different change made on the other, and when both changed the same field the later one wins. Which tab or filter is open stays on each device.
 
+### Two accounts on one device
+
+A browser holds the data of one account at a time, for all apps together, and `cloud.device` in its storage says whose. When a different account signs in, everything of the first is put away under `cloud.kept.<account>.`, nothing of it is shown, merged or uploaded, and it comes back whole, unsynced changes included, when that account returns. Photos that never leave the device are kept in one store per account. Signing out alone puts nothing away: the data stays on the device, as it always did. What is put away can still be read by someone who opens the browser's own tools, so for real privacy between two people use two browser profiles.
+
+For whoever changes an app: a new `localStorage` key goes into the lists at the top of `cloud.js`, or into the list of the device's own keys in `tests/accounts.test.mjs`, which fails until it is in one of them. A page that reads the apps' data loads `cloud.js` before anything else. An IndexedDB store is opened by the name `Cloud.db('name')` gives.
+
+Before 29 December 2026 the apps did not tell accounts apart, and a second account could receive the first one's data. `tools/check-accounts.sql` shows whether that happened; it only reads.
+
 ## Live prices in the options lab (one-time setup, about 5 minutes)
 
 Gains & Greeks can fill in the last price of a symbol on any device, the phone included, through a small function in your own Supabase project. It answers only when you are signed in to sync.
@@ -74,7 +82,7 @@ The route line of every hike is traced on GitHub's machines every Tuesday night 
 
 ## Checks and the yearly rule update
 
-`node --test tests/*.mjs` runs the checks: sync between two simulated devices, and both finance engines against published reference figures. Run it before every change to `cloud.js`, Safety Net Score or Gains & Greeks.
+`node --test tests/*.mjs` runs the checks: sync between two simulated devices, two accounts on one device, and both finance engines against published reference figures. Run it before every change to `cloud.js`, Safety Net Score or Gains & Greeks.
 
 Nocturne has its own checks on invented data (Health import, the glide path, verdicts, debt, readiness, tonight’s schedule, regularity index): `node --test nocturne/test/*.mjs`. Its notes are in [`nocturne/MAINTAINING.md`](nocturne/MAINTAINING.md).
 

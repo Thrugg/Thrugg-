@@ -59,6 +59,7 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 </ul>
 <p class="note">Forkcast uses Claude itself (photo analysis), so it opens in Claude and needs you to be signed in there.</p>
 </main>
+<script src="../cloud.js"></script>
 <script>
 /* One live line per app, read from what the apps saved on this device. Nothing is sent anywhere. */
 (function () {
@@ -131,8 +132,9 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
   }
   /* Révélateur: photos live in its own IndexedDB; only opened when it already exists, so this page never creates it */
   if (indexedDB && indexedDB.databases) indexedDB.databases().then(list => {
-    if (!list.some(d => d.name === 'revelateur')) return;
-    const r = indexedDB.open('revelateur');
+    const store = window.Cloud && Cloud.db ? Cloud.db('revelateur') : 'revelateur';
+    if (!list.some(d => d.name === store)) return;
+    const r = indexedDB.open(store);
     r.onsuccess = () => {
       const db = r.result; if (!db.objectStoreNames.contains('photos')) return db.close();
       let n = 0, ed = 0, ex = 0; const week = Date.now() - 7 * 864e5;

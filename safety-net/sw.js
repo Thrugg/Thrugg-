@@ -1,5 +1,5 @@
 /* Offline support: the network is tried first, and the last good copy is used when there is no signal. */
-const V = 'safetynet-2026.12.28a';
+const V = 'safetynet-2026.12.29a';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', '../cloud.js', 'fonts/fonts.css', 'css/app.css', 'js/storm.js', 'js/salary-data.js', 'js/salary.js', 'js/app.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('safetynet-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

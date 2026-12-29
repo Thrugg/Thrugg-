@@ -21,7 +21,7 @@ async function ctx() {
   const C = window.Cloud;
   if (!C || !C.configured()) throw fail('nosync');
   const s = await C.session().catch(() => null);
-  if (!s) throw fail('signin');
+  if (!s || (C.here && !C.here(s.user.id))) throw fail('signin');   // here: another account has this device now, never send one person's data as the other's
   const c = await C.client();
   return { c, uid: s.user.id };
 }

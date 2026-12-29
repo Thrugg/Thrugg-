@@ -43,6 +43,7 @@ select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--l
   <div class="cards" id="cards"></div>
   <p class="note"><a href="../apps/">All apps</a></p>
 </main>
+<script src="../cloud.js"></script>
 <script>
 (function () {
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -154,8 +155,9 @@ select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--l
     return new Promise(res => {
       if (!indexedDB || !indexedDB.databases) return res('');
       indexedDB.databases().then(list => {
-        if (!list.some(d => d.name === 'revelateur')) return res('');
-        const r = indexedDB.open('revelateur');
+        const store = window.Cloud && Cloud.db ? Cloud.db('revelateur') : 'revelateur';
+        if (!list.some(d => d.name === store)) return res('');
+        const r = indexedDB.open(store);
         r.onerror = () => res('');
         r.onsuccess = () => {
           const db = r.result; if (!db.objectStoreNames.contains('photos')) { db.close(); return res(''); }

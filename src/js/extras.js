@@ -1063,23 +1063,52 @@ const Sync = {
   async signIn(email, password) {
     const sb = await this.client(); if (!sb) throw new Error('Enter the project URL and key first');
     const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error;
+    if (this.shared() && !(await Cloud.session())) throw new Error(Cloud.msg); // this browser had no room to put another account's data away
     await this.run(true);
   },
   async signOut() { try { const sb = await this.client(); if (sb) await sb.auth.signOut(); } catch (e) { } this.setStatus('off', 'Signed out'); },
+  /* Items synced before accounts were told apart (December 2026, see cloud.js): are the ones on this device this account's?
+     A synced item is in the table under its owner, so it is enough to look. If they are not, all of Cordée's data on this
+     device is put away, unmerged; if they are among what was put away earlier, it comes back. Either way the page starts again. */
+  async whose(sb, me) {
+    const mine = k => k.startsWith('cordee.'), was = LS.get('lastPull'), items = was == null ? Cloud.strays('cordee.items') : ITEMS;
+    const all = Object.entries(items || {}), synced = all.filter(([, v]) => v && v.dirty === false);
+    if (all.length) {
+      const have = new Set();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('cordee_items').select('id').eq('owner', me).order('id', { ascending: true }).range(from, from + 999);
+        if (error) throw error;
+        data.forEach(r => have.add(this.local(r.id, me)));
+        if (data.length < 1000) break;
+      }
+      const known = synced.length ? synced.every(([id]) => have.has(id)) : all.some(([id]) => have.has(id)) || (was != null && !have.size && was < '1971');
+      if (!Cloud.here(me)) return false;
+      if (was != null && !known) { Cloud.disown(mine); return false; }
+      if (was == null && known) { Cloud.reclaim(mine); return false; }
+    }
+    LS.set('owner', me); return true;
+  },
+  /* The table has one list of ids for all accounts, and some ids are fixed (cfg:settings, hike:…). Where another account
+     has one already, this account's copy is stored as "<account>/<id>". */
+  local: (id, me) => id.startsWith(me + '/') ? id.slice(me.length + 1) : id,
   async run(full = false) {
     if (this.busy || !this.configured()) return; this.busy = true;
     try {
       const sb = await this.client(); const { data: { session } } = await sb.auth.getSession();
       if (!session) { this.setStatus('off', 'Not signed in'); return; }
+      const me = session.user.id, tells = this.shared() && !!Cloud.here, here = () => !tells || Cloud.here(me); // false: another account has the device now, and the page starts again
+      if (!here()) return;
       this.setStatus('busy', 'Syncing…');
+      if (tells && LS.get('owner') !== me && !(await this.whose(sb, me))) return;
       const since = full ? '1970-01-01T00:00:00Z' : LS.get('lastPull', '1970-01-01T00:00:00Z');
       let from = 0, maxU = since, changed = false;
       for (; ;) {
-        const { data, error } = await sb.from('cordee_items').select('id,kind,data,deleted,client_ts,updated_at').gt('updated_at', since).order('updated_at', { ascending: true }).range(from, from + 999);
+        const { data, error } = await sb.from('cordee_items').select('id,kind,data,deleted,client_ts,updated_at').eq('owner', me).gt('updated_at', since).order('updated_at', { ascending: true }).range(from, from + 999);
+        if (!here()) return;
         if (error) throw error;
         for (const row of data) {
-          const loc = ITEMS[row.id], rt = new Date(row.client_ts).getTime();
-          if (!loc || rt > new Date(loc.u).getTime()) { ITEMS[row.id] = { k: row.kind, d: row.data, x: row.deleted, u: new Date(rt).toISOString(), dirty: false }; changed = true; }
+          const id = this.local(row.id, me), loc = ITEMS[id], rt = new Date(row.client_ts).getTime();
+          if (!loc || rt > new Date(loc.u).getTime()) { ITEMS[id] = { k: row.kind, d: row.data, x: row.deleted, u: new Date(rt).toISOString(), dirty: false }; changed = true; }
           if (row.updated_at > maxU) maxU = row.updated_at;
         }
         if (data.length < 1000) break; from += 1000;
@@ -1087,7 +1116,9 @@ const Sync = {
       const dirty = Object.entries(ITEMS).filter(([, v]) => v.dirty);
       for (let i = 0; i < dirty.length; i += 200) {
         const part = dirty.slice(i, i + 200);
-        const { error } = await sb.from('cordee_items').upsert(part.map(([id, v]) => ({ id, kind: v.k, data: v.d, deleted: !!v.x, client_ts: v.u })), { onConflict: 'id' });
+        const put = pre => sb.from('cordee_items').upsert(part.map(([id, v]) => ({ id: pre + id, owner: me, kind: v.k, data: v.d, deleted: !!v.x, client_ts: v.u })), { onConflict: 'id' });
+        let { error } = await put(''); if (!here()) return;
+        if (error && (error.code === '42501' || /row-level/i.test(error.message))) { ({ error } = await put(me + '/')); if (!here()) return; }
         if (error) throw error;
         part.forEach(([id, v]) => { if (ITEMS[id] && ITEMS[id].u === v.u) ITEMS[id].dirty = false; });
       }
