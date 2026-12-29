@@ -10,7 +10,7 @@ const DB = 'passeport', STORE = 'photos';
 let dbp = null;
 const db = () => dbp || (dbp = new Promise((res, rej) => {
   if (!('indexedDB' in self)) return rej(new Error('no IndexedDB'));
-  const r = indexedDB.open(DB, 1);
+  const r = indexedDB.open(self.Cloud?.db?.(DB) || DB, 1);
   r.onupgradeneeded = () => r.result.createObjectStore(STORE);
   r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
 }));
