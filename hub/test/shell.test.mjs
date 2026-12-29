@@ -34,6 +34,11 @@ test('no figure, address or account in the files', () => { for (const f of ['ind
 test('Hub is linked from nowhere', () => { for (const f of ['../apps/index.html', '../README.md', '../index.html']) assert.doesNotMatch(read(f), /href="[^"]*\bhub\/|\]\([^)]*\bhub\/|\bhub\/\)/i, f); });
 
 test('apps: every app of the list, with its picture and name', () => { const list = read('../apps/index.html'), a = appsIn(list); assert.equal(a.length, (list.match(/<a\b[^>]*class="[^"]*app/g) || []).length || a.length); assert.ok(a.length >= 18); for (const x of a) { assert.ok(x.name && x.href); assert.ok(x.icon ? existsSync(new URL(x.icon, root)) : x.letter, x.name); } assert.equal((grid(a).match(/<li>/g) || []).length, a.length); assert.match(grid([]), /could not be read/); assert.deepEqual(appsIn('<html>changed'), []); });
+test('the list of apps: a closed panel in the header, before the page, opened by a button that says so', () => {
+  assert.match(html, /<button id="menu" data-aria="openApps" aria-expanded="false" aria-controls="apps">/); assert.match(html, /<nav id="apps" data-aria="apps" hidden><\/nav>/); assert.ok(html.indexOf('id="apps"') < html.indexOf('</header>')); assert.match(html, /<div id="veil" hidden><\/div>/);
+  const css = read('app.css'); assert.match(css, /#apps \{ position: absolute/); assert.doesNotMatch(css, /data-phase=\w+\] #apps/, 'the same signed in and signed out');
+});
+test('signed out: the sign-in and the discoveries come first, the Earth after them', () => { const at = ['id="gate"', 'id="day"', 'id="earth"'].map(x => html.indexOf(x)); assert.deepEqual([...at].sort((a, b) => a - b), at); assert.doesNotMatch(read('app.css'), /order: -1/); });
 test('signed out, the page itself holds no widget', () => { assert.match(html, /<section id="me" data-aria="deck"><\/section>/); assert.equal(panel({ phase: 'out' }, null, '2026-06-17'), ''); });
 
 /* the service worker, run for real against a pretend cache and a pretend network */

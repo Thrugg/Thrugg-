@@ -10,12 +10,12 @@ import * as forge from '../js/w/forge.js';
 import * as safety from '../js/w/safety.js';
 import * as nocturne from '../js/w/nocturne.js';
 import * as sillage from '../js/w/sillage.js';
-import * as tandem from '../js/w/tandem.js';
+import * as ladder from '../js/w/ladder.js';
 import { ADA, BEN, NOW, table } from './lib/invented.mjs';
 
 S.lang = 'en';
-const views = rows => rows && [...nocturne.read(rows.nocturne, NOW), ...forge.read(rows.forge, NOW), ...safety.read(rows['safety-net'], NOW), ...tandem.read(rows.tandem, NOW), ...sillage.read(rows.sillage, NOW)];
-const draw = s => panel(s, views(s.rows), dayOf(NOW)) + chip(s), FIGURE = /Encens|Maison|14,200|7 h \d\d|class="cell (now|near|old)|class="deck"|class="deck held"/;
+const views = rows => rows && [...nocturne.read(rows.nocturne, NOW), ...forge.read(rows.forge, NOW), ...safety.read(rows['safety-net'], NOW), ...ladder.read(rows.ladder, NOW, rows), ...sillage.read(rows.sillage, NOW)];
+const draw = s => panel(s, views(s.rows), dayOf(NOW)) + chip(s), FIGURE = /Encens|3,500|Dog, first|Maison|14,200|7 h \d\d|class="cell (now|near|old)|class="deck"|class="deck held"/;
 const session = id => ({ access_token: 't-' + id, user: { id, email: (id === ADA ? 'ada' : 'ben') + '@example.test' } }), tick = () => new Promise(r => setTimeout(r, 0));
 const E = (name, message, x = {}) => Object.assign(new Error(message), { name, ...x }), NET = () => E('AuthRetryableFetchError', 'Failed to fetch', { status: 0 }), GONE = () => E('AuthApiError', 'Session not found', { status: 403, code: 'session_not_found' });
 /* a small stand-in for the library, the table and the device */

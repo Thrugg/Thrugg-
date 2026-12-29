@@ -41,17 +41,22 @@ function lineOf(v, today) {
   return t(k, x);
 }
 /* the money line under the levels: what is there, and the next one */
+const rungText = r => r.own ?? ('car' in r ? t('kind.carEc', { n: r.car }) : t('kind.' + r.kind));
+/* a line of the Funds Ladder: months, amounts and rung names put into words */
+const climb = ([k, x], cur) => t(k === 'dueLate' && x.n === 1 ? 'dueLate1' : k, { ...x, ...('month' in x ? { month: monthText(x.month, 'short') } : {}), ...('a' in x ? { a: money(x.a, cur) } : {}), ...(x.rung ? { rung: rungText(x.rung) } : {}) });
 const purse = v => { const z = v.viz; if (!z) return t('norungs'); return `${t('saved', { a: money(z.saved, z.cur) })} · ${z.next < 0 ? t('topRung', { a: money(z.rungs[3], z.cur) }) : t('nextRung', { r: t('rung.' + ['basic', 'good', 'vgood', 'excellent'][z.next]), a: money(z.rungs[z.next], z.cur) })}`; };
-const NAMES = { forge: 'Forge', 'safety-net': 'Safety Net Score', nocturne: 'Nocturne', sillage: 'Sillage', tandem: 'Tandem' };
+const NAMES = { forge: 'Forge', 'safety-net': 'Safety Net Score', nocturne: 'Nocturne', sillage: 'Sillage', ladder: 'Funds Ladder' };
 export function cell(v, today) {
-  const head = `<span class="nm">${t('w.' + v.id)}</span><span class="sr">${v.id === 'safety' ? '' : `(${NAMES[v.app]}) `}</span>`;
+  const head = `<span class="nm">${t('w.' + v.id)}</span><span class="sr">${v.id === 'safety' || v.id === 'ladder' ? '' : `(${NAMES[v.app]}) `}</span>`;
   if (v.state !== 'ok') return `<a class="cell none w-${v.id}" href="${esc(v.href)}">${head}<span class="fig"><b aria-hidden="true">–</b></span><span class="why">${t('none.' + v.why)}</span></a>`;
+  const date = `<span class="fr">${v.fresh.level === 'old' ? icon('old') : '<em></em>'}${esc(freshText(v.fresh, today))}</span></a>`;
+  if (v.id === 'ladder') return `<a class="cell ${v.fresh.level} w-ladder" href="${esc(v.href)}">${head}<span class="fig"><b>${esc(money(v.value, v.cur))}</b><i>${t('toGo')}</i></span><span class="ln rung">${esc(t('rungOf', { rung: rungText(v.rung), a: money(v.target, v.cur) }))}</span>${VIZ.bar(v.viz)}<span class="ln land">${esc(climb(v.land, v.cur))}</span><span class="ln then">${esc(climb(v.line, v.cur))}</span>${date}`;
   const isName = typeof v.value === 'string', val = isName ? esc(v.value) : v.unit === 'min' ? dur(v.value) : nf(v.value, v.digits), unit = v.unit && v.unit !== 'min' ? `<i>${esc(v.unit)}</i>` : '';
-  return `<a class="cell ${v.fresh.level} w-${v.id}" href="${esc(v.href)}">${head}<span class="fig${isName ? ' name' : ''}"><b>${val}</b>${unit}</span>${v.viz ? VIZ[v.viz.type](v.viz) : ''}<span class="ln">${esc(lineOf(v, today))}</span>${v.id === 'safety' ? `<span class="ln purse">${esc(purse(v))}</span>` : ''}<span class="fr">${v.fresh.level === 'old' ? icon('old') : '<em></em>'}${esc(freshText(v.fresh, today))}</span></a>`;
+  return `<a class="cell ${v.fresh.level} w-${v.id}" href="${esc(v.href)}">${head}<span class="fig${isName ? ' name' : ''}"><b>${val}</b>${unit}</span>${v.viz ? VIZ[v.viz.type](v.viz) : ''}<span class="ln">${esc(lineOf(v, today))}</span>${v.id === 'safety' ? `<span class="ln purse">${esc(purse(v))}</span>` : ''}${date}`;
 }
 
 /* ---------- the personal part of the page: empty in every phase but 'in' ---------- */
-export const ORDER = ['night', 'weight', 'fat', 'arena', 'safety', 'cards', 'scent'];
+export const ORDER = ['night', 'weight', 'fat', 'arena', 'safety', 'ladder', 'scent'];
 const note = (h, p, btn = '') => `<div class="note"><h2>${h}</h2><p>${p}</p>${btn}</div>`, again = () => `<button class="btn" data-act="refresh">${t('refresh')}</button>`;
 /* opened without a connection: nothing was read in this session and no figure is kept on the device, so the page is the signed-out one,
    sign-in and discoveries, with a word about why */

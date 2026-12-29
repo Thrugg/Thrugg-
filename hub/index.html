@@ -25,6 +25,8 @@
 </head>
 <body data-phase="checking">
 <header>
+  <button id="menu" data-aria="openApps" aria-expanded="false" aria-controls="apps"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span data-t="apps"></span></button>
+  <nav id="apps" data-aria="apps" hidden></nav>
   <p class="brand" id="brand">Hub</p>
   <p id="date"></p>
   <button id="chip" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.6 3v4.2h4.2"/></svg><span></span></button>
@@ -32,6 +34,7 @@
   <button id="out" data-aria="signOut" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H6v14h8M10.5 12H21M17 8l4 4-4 4"/></svg></button>
   <div id="neat" aria-hidden="true"><i id="now"></i></div>
 </header>
+<div id="veil" hidden></div>
 <main>
   <p id="hold" class="note" role="status" data-t="checking"></p>
   <section id="gate" hidden>
@@ -40,13 +43,12 @@
     <p class="lead" data-t="inLead"></p>
     <form id="form">
       <label><span data-t="email"></span><input name="email" type="email" autocomplete="username" required autocapitalize="off" spellcheck="false"></label>
-      <label><span data-t="password"></span><input id="pw" name="password" type="password" autocomplete="current-password" required></label>
+      <label id="secret"><span data-t="password"></span><input id="pw" name="password" type="password" autocomplete="current-password" required></label>
       <button id="enter" class="btn main" data-t="signIn"></button>
       <p id="err" role="alert"></p>
     </form>
   </section>
   <section id="me" data-aria="deck"></section>
-  <section id="apps" data-aria="apps"></section>
   <section id="day"><h2 data-t="today"></h2><p class="lead" data-t="until"></p><div id="picks"></div></section>
   <div id="earth" aria-hidden="true"><canvas id="globe"></canvas></div>
 </main>
