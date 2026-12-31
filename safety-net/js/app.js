@@ -53,6 +53,21 @@
   const pct = x => (x == null || !isFinite(x)) ? '–' : Math.round(x * 100) + ' %';
   function compact(x, code) { return fmtC(x, code); }
 
+  // ---------- how old the data is ----------
+  /* Every date on the screens comes from the data itself. A screen names what it shows in data-stamp (index.html). */
+  const DATED = { rules: { name: 'benefit rules', date: D.ASOF }, fx: { name: 'exchange rates', date: D.FX.date }, market: { name: 'rates, inflation and deposit guarantees', date: ST.MARKET.asof },
+    salaries: { name: 'pay, tax and rents', date: window.SALARY.DATA.ASOF }, read: { name: 'source pages read', date: window.SALARY.DATA.READ } };
+  const IS = window.STATUS, dateOf = k => IS.label(DATED[k].date);
+  function renderStamps() {
+    document.querySelectorAll('[data-stamp]').forEach(e => {
+      const s = IS.stamp(e.dataset.stamp.split(' ').map(k => DATED[k]).concat(e.closest('#p-salaries') ? slDated() : []));
+      e.textContent = (e.dataset.version != null ? 'App version ' + IS.VERSION + '. ' : '') + s.text;
+      e.classList.toggle('stale', s.stale); if (s.stale) e.append(el('b', { text: s.warning }));
+    });
+    document.querySelectorAll('[data-date]').forEach(e => { e.textContent = dateOf(e.dataset.date); });
+    $('verText').textContent = 'Version ' + IS.VERSION + ' · rules ' + dateOf('rules') + ' · markets ' + dateOf('market') + ' · salaries ' + dateOf('salaries');
+  }
+
   // ---------- inputs ----------
   const MONEY = ['grossAnnual', 'netMonthly', 'essential', 'otherIncome', 'savings', 'monthlySaving', 'severance'];
   const NUMS = ['age', 'years', 'dkMemberYears', 'seMemberMonths'];
@@ -327,7 +342,7 @@
 
   function renderCountryNote(r) {
     const code = S.active, c = C[code], box = $('countryNote'); box.textContent = '';
-    box.appendChild(el('div', { class: 'cardhead' }, [el('div', {}, [el('h2', { text: c.name + ': what drives your result' }), el('p', { text: c.scheme + ' · rules as of 26 Sep 2026' })])]));
+    box.appendChild(el('div', { class: 'cardhead' }, [el('div', {}, [el('h2', { text: c.name + ': what drives your result' }), el('p', { text: c.scheme + ' · rules as of ' + dateOf('rules') })])]));
     const dl = el('dl', { class: 'facts' });
     [['Formula', c.facts.formula], ['Cap', c.facts.cap], ['Waiting', c.facts.waiting], ['If you resign', c.facts.resign], ['Tax', c.facts.tax], ['Watch', c.facts.watch]].forEach(([k, v]) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', { text: v })); });
     box.appendChild(dl);
@@ -577,7 +592,7 @@
       ? (savedN === 0
         ? `No other country profiles saved yet, so every other country uses your ${C[S.active].name} profile converted at ECB rates. Open a country on the Score page and enter local pay and spending to refine it. Months of spending hold up better across countries than the amounts.`
         : `Uses your saved profile for ${savedN} ${savedN === 1 ? 'country' : 'countries'} (marked •) and converts your ${C[S.active].name} profile at ECB rates for the rest. Months of spending hold up better across countries than the amounts.`)
-      : `Converts your ${C[S.active].name} profile at ECB rates (25 Sep 2026) for every country. Months of spending hold up better across countries than the amounts.`;
+      : `Converts your ${C[S.active].name} profile at ECB rates (${dateOf('fx')}) for every country. Months of spending hold up better across countries than the amounts.`;
     document.querySelectorAll('[data-basis]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.basis === S.basis)));
     rows.sort((a, b) => a.r.months[3] - b.r.months[3] || a.r.months[1] - b.r.months[1]);
     // dot plot
@@ -668,7 +683,7 @@
     const fx = el('article', { class: 'panel rcard' });
     fx.appendChild(el('header', {}, [el('h3', { text: 'Exchange rates and score bands' })]));
     const dl = el('dl', { class: 'facts' });
-    [['FX', `1 EUR = ${D.FX.CHF} CHF · ${D.FX.DKK} DKK · ${D.FX.SEK} SEK · ${D.FX.NOK} NOK · ${D.FX.PLN} PLN · ${D.FX.GBP} GBP (ECB reference rates, 25 Sep 2026)`], ['Score bands', 'Apple Sleep Score since watchOS 26.2: Very Low 0–40, Low 41–60, OK 61–80, High 81–95, Very High 96–100. Here they are named Exposed, Basic, Good, Very good and Excellent.']].forEach(([k, v]) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', { text: v })); });
+    [['FX', `1 EUR = ${D.FX.CHF} CHF · ${D.FX.DKK} DKK · ${D.FX.SEK} SEK · ${D.FX.NOK} NOK · ${D.FX.PLN} PLN · ${D.FX.GBP} GBP (ECB reference rates, ${dateOf('fx')})`], ['Score bands', 'Apple Sleep Score since watchOS 26.2: Very Low 0–40, Low 41–60, OK 61–80, High 81–95, Very High 96–100. Here they are named Exposed, Basic, Good, Very good and Excellent.']].forEach(([k, v]) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', { text: v })); });
     fx.appendChild(dl);
     const s2 = el('div', { class: 'srcs' });
     [['ECB reference rates', D.FX.source], ['Apple — Sleep Score', D.APPLE.source]].forEach(([t, u]) => s2.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: t })));
@@ -894,6 +909,13 @@
   const slMonths = m => m == null ? '' : m === Infinity ? 'nothing left to save' : m + (m === 1 ? ' month' : ' months') + ' to your target';
   const slDiff = r => r.diff == null ? '' : (r.diff >= 0 ? '+' : '−') + slF(Math.abs(r.diff), r.pcur) + ' vs now';
 
+  /** what has a date of its own on this screen: the industry effect when one is picked, and the sources of the cities on show */
+  function slDated() {
+    const u = slU(), open = SL.CITY[u.open], out = slInd(u.ind) ? [{ name: 'industry effect', date: SD.IND_SRC.date }] : [];
+    (open ? [open] : SD.CITIES).forEach(c => { if (c.pay) out.push({ name: 'pay range of ' + c.name, date: c.pay.date, quiet: !open }); if (c.rent) out.push({ name: 'rent in ' + c.name, date: c.rent.date, quiet: !open }); });
+    return out;
+  }
+
   function slFill() {
     const p = SL.clean(slP()), u = slU();
     const opts = (id, list, val) => { $(id).innerHTML = list.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join(''); };
@@ -901,6 +923,7 @@
     opts('slRole', pairs(SD.ROLES), p.role); opts('slCur', SL_CURS.map(c => [c, c]), p.cur); opts('slHouse', pairs(SD.HOUSEHOLDS), p.household); opts('slSector', [['', 'Not entered']].concat(pairs(SD.INDUSTRIES)), p.sector); opts('slCitizen', pairs(SD.CITIZENS), p.citizen);
     opts('slDegree', [['', 'As my citizenship: ' + slOf(SD.DEGREES, SD.CITIZENS.find(c => c.k === p.citizen).degree)]].concat(pairs(SD.DEGREES)), p.degree);
     [['slYears', 'years'], ['slNet', 'net'], ['slTarget', 'target']].forEach(([id, k]) => { $(id).value = p[k] || (k === 'years' ? 0 : ''); });
+    $('slNet2').value = p.net2 == null ? '' : p.net2;
     const chips = (id, list, on, key) => { $(id).innerHTML = list.map(x => '<label class="sl-chip"><input type="checkbox" data-sllist="' + key + '" value="' + x[0] + '"' + (on.includes(x[0]) ? ' checked' : '') + '><span>' + esc(x[1]) + '</span></label>').join(''); };
     chips('slLangs', pairs(SD.LANGS), p.langs, 'langs'); chips('slPermits', Object.keys(SD.COUNTRIES).map(k => [k, SD.COUNTRIES[k].name]), p.permits, 'permits');
     opts('slInd', [['all', 'All industries']].concat(pairs(SD.INDUSTRIES)), slInd(u.ind) ? u.ind : 'all');
@@ -912,13 +935,20 @@
     $('slExample').hidden = !raw.example; $('slProfile').hidden = !u.edit;
     $('slEdit').textContent = u.edit ? 'Done' : 'Edit profile'; $('slEdit').setAttribute('aria-expanded', String(!!u.edit));
     $('slBand').textContent = b.name + ' step, ' + b.label;
+    const two = p.household !== 'single', kids = p.household === 'family';
+    $('slNet2Wrap').hidden = !two;
+    $('slHouseHint').textContent = !two ? 'Single: the board works for one person.' : 'Type the second net pay you expect after a move; enter 0 if there is none. It is added to what is left in every city, as you typed it. Tax stays that of one single person for the pay on this board' + (kids ? ', and child allowances and the health premiums of children are not counted.' : '.');
+    $('slHouseNote').hidden = !two;
+    $('slHouseNote').textContent = !two ? '' : p.net2 == null ? slOf(SD.HOUSEHOLDS, p.household) + ': the second net pay is not entered, so the figures below are for one person. Add it under Edit profile.'
+      : slOf(SD.HOUSEHOLDS, p.household) + ': each city also shows what is left with the second net pay of ' + slF(p.net2, p.cur) + '. Net pay, tax and the order of the list stay those of one single person.';
     document.querySelectorAll('[data-slcur]').forEach(e => { e.textContent = p.cur; });
     $('slMe').innerHTML = [p.years + (p.years === 1 ? ' year' : ' years') + ' of experience', p.sector ? 'now in ' + slOf(SD.INDUSTRIES, p.sector) : 'current industry not entered', p.net ? slF(p.net, p.cur) + ' net now' : 'net pay not entered', slOf(SD.CITIZENS, p.citizen) + ' passport',
-      p.langs.length ? p.langs.map(l => slOf(SD.LANGS, l)).join(', ') : 'no language ticked', slOf(SD.HOUSEHOLDS, p.household), p.target ? 'target ' + slF(p.target, p.cur) : 'no target'].map(t => '<span>' + esc(t) + '</span>').join('');
+      p.langs.length ? p.langs.map(l => slOf(SD.LANGS, l)).join(', ') : 'no language ticked', slOf(SD.HOUSEHOLDS, p.household) + (two && p.net2 != null ? ', second net pay ' + slF(p.net2, p.cur) : ''), p.target ? 'target ' + slF(p.target, p.cur) : 'no target'].map(t => '<span>' + esc(t) + '</span>').join('');
     document.querySelectorAll('[data-slsort]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.slsort === u.sort)));
     $('slOrder').textContent = { net: 'Order: net pay a month, highest first.', left: 'Order: what is left after the health premium (where you pay one yourself) and rent, highest first.', access: 'Order: access points, highest first. Equal points: higher net pay first.', conf: 'Order: grade of the net pay, best first. Within one grade: higher net pay first.' }[u.sort] || '';
     $('slHubWrap').hidden = !i || !SD.HUB.keys.includes(u.ind);
     $('slIndNote').textContent = i ? i.name + ': every gross figure is the city range × ' + (i.med / SD.IND_SRC.all).toFixed(2) + ', a ratio from US statistics. Modelled, and weak outside the United States (grade D).' : 'All industries: the gross figures are the published ranges. No source splits this job by city and industry, so picking an industry applies one modelled ratio.';
+    renderStamps();
   }
 
   function slRow(r, max) {
@@ -928,7 +958,8 @@
     const bar = r.netHome == null ? '' : '<span class="sl-bar" aria-hidden="true">' + (r.healthHome ? '<i class="health" style="width:' + w(Math.min(r.healthHome, r.netHome)) + '%"></i>' : '') + (r.rentHome == null ? '<i class="left" style="width:' + w(r.afterHome) + '%"></i>' : '<i class="rent" style="width:' + w(Math.min(r.rentHome, r.afterHome)) + '%"></i>' + (over ? '' : '<i class="left" style="width:' + w(r.leftHome) + '%"></i>')) + '</span>';
     const money = r.netHome == null
       ? '<span class="sl-rent">' + (r.rentHome != null ? slV(slF(r.rentHome, r.pcur), 'sourced') + ' rent. ' : '') + 'No published pay range for this job.</span>'
-      : '<span class="sl-rent">' + (r.healthHome ? slV(slF(r.healthHome, r.pcur), 'sourced') + ' health · ' : '') + slV(slF(r.rentHome, r.pcur), 'sourced') + ' rent · ' + slV(slF(r.leftHome, r.pcur), 'modelled') + ' left' + (r.months != null ? ' · ' + slMonths(r.months) : '') + (r.comparable ? '' : ' · health cover not counted') + (c.short ? ' · ' + esc(c.short) : '') + '</span>';
+      : '<span class="sl-rent">' + (r.healthHome ? slV(slF(r.healthHome, r.pcur), 'sourced') + ' health · ' : '') + slV(slF(r.rentHome, r.pcur), 'sourced') + ' rent · ' + slV(slF(r.leftHome, r.pcur), 'modelled') + ' left' + (r.months != null ? ' · ' + slMonths(r.months) : '') + (r.comparable ? '' : ' · health cover not counted') + (c.short ? ' · ' + esc(c.short) : '') + '</span>' +
+        (r.household && r.household.left != null ? '<span class="sl-rent sl-two">With the second pay: ' + slV(slF(r.household.left, r.pcur), 'modelled') + ' left' + (r.household.months != null ? ' · ' + slMonths(r.household.months) : '') + '</span>' : '');
     return '<li><button type="button" class="sl-row' + (r.netHome == null ? ' none' : '') + '" data-slopen="' + r.k + '">' +
       '<span class="sl-name"><b>' + esc(flagCC(c.flag)) + ' ' + esc(r.city.name) + '</b><small>' + esc(place) + '</small></span>' +
       '<span class="sl-net">' + (r.netHome == null ? slTag('missing') : '<b>' + slV(slF(r.netHome, r.pcur), 'modelled') + '</b><small>net a month</small>' + (r.diff == null ? '' : '<small>' + slDiff(r) + '</small>')) + '</span>' +
@@ -949,7 +980,7 @@
       '<b>Pay by industry.</b> The other ' + (n - g.cells.length) + ' pairs are modelled. We found no source that splits this job by city and industry.',
       '<b>A grade A salary.</b> No city has an official statistic for exactly this job in the city itself. Sweden has one for the country, which is why Stockholm is a C.',
       '<b>Rent in ' + g.rent.map(c => esc(c.name)).join(', ') + '.</b> ' + g.rent.map(c => esc(c.rentWhy)).join(' '),
-      '<b>One way of measuring rent.</b> Most of Europe: a price per m², mostly of flats on offer, × 80. London and Toronto: an average of two-bedroom homes. Switzerland, Australia and Singapore: a median flat of that kind. Oslo and Hong Kong: official figures for this size. Stockholm: a sublet, because first-hand leases need years in a queue. Dubai: two bedrooms in the middle one of eleven communities. United States: the 40th percentile of the whole metro area, utilities included, which is lower than what a city flat asks. So the US cities look better after rent than they are.',
+      '<b>One way of measuring rent.</b> Most of Europe: a price per m², mostly of flats on offer, × 80. London and Toronto: an average of two-bedroom homes. Switzerland, Australia and Singapore: a median flat of that kind. Oslo and Hong Kong: official figures for this size. Stockholm: a sublet, because first-hand leases need years in a queue. Dubai: two bedrooms in the middle one of eleven communities. Luxembourg: flats of 70 to 89 m² in the whole country, so likely low for the city. United States: the 40th percentile of the whole metro area, utilities included, which is lower than what a city flat asks. So the US cities look better after rent than they are.',
       '<b>Health cover</b> in ' + g.health.map(x => esc(x.name)).join(' and ') + '. ' + g.health.map(x => esc(x.name + ': ' + SL.health(x, SL.clean({ citizen: 'other', permits: [] })).why)).join(' ') + ' What is left there is not fully comparable.',
       '<b>Pages we could not open:</b> the rent in ' + g.unopened.map(x => esc(x.name)).join(', ') + ' and the US industry statistics. They carry a lower grade.',
       '<b>How many people apply for this job.</b> Nobody publishes it by city, so competition uses a stand-in: head offices per million people.',
@@ -965,6 +996,17 @@
     const o = SD.OECD.v[ct.cc]; if (!o) return '';
     const mine = o.gross.map(g => { const n = SL.net(ct, g, SL.clean({ citizen: 'other', permits: [] })); return n ? (n.off / g * 100).toFixed(1) + ' %' : '–'; }), cur = SD.COUNTRIES[ct.cc].cur;
     return '<h3 style="margin-top:18px">Against the OECD</h3><div class="tablewrap"><table class="sl-t"><thead><tr><th>Tax and contributions, share of gross</th><th>OECD 2025</th><th>Board 2026</th></tr></thead><tbody>' + o.gross.map((g, j) => '<tr><th scope="row">At ' + slF(g, cur) + '</th><td>' + o.rate[j].toFixed(1) + ' %</td><td>' + slV(mine[j], mine[j] === '–' ? 'missing' : 'modelled') + '</td></tr>').join('') + '</tbody></table></div><p class="hint" style="margin-top:8px">' + (o.note ? esc(o.note) + ' ' : '') + slLink('OECD Taxing Wages', SD.OECD.url) + '</p>';
+  }
+
+  /** the household lines of the city view: the second pay as typed, in the currency of the person */
+  function slTwo(r, p) {
+    const q = r.household; if (!q) return '';
+    const home = x => slF(x, r.pcur), tr = (l, v, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + l + '</th><td>' + v + '</td></tr>';
+    if (q.net2 == null) return tr('Left over with a second pay<small>' + esc(q.why) + ' Add it under Edit profile on the board.</small>', slV(null), 'sum');
+    return tr('Second net pay, as you typed it<small>Not taxed or changed for this city.</small>', '+' + home(q.net2)) +
+      (q.health2 ? tr('Health premium of the second adult' + slG(r.health.h.conf, 'Health premium') + '<small>The same premium again. Premiums of children are not counted.</small>', '−' + slV(home(q.health2), 'sourced')) : '') +
+      tr('Left over a month, household' + (q.left == null ? '<small>' + esc(q.why) + '</small>' : '<small>Same 80 m² flat. Tax on the pay above stays that of one single person.</small>'), q.left == null ? slV(null) : slV(home(q.left), 'modelled'), 'sum') +
+      (p.target && q.left != null ? tr('Months to save ' + home(p.target) + ', household', q.months === Infinity ? 'not reachable' : slV(String(q.months), 'modelled'), 'sum') : '');
   }
 
   function slDetail(k) {
@@ -997,7 +1039,7 @@
         r.net.lines.map(l => tr(esc(l[0]), '−' + loc(l[1]))).join('') +
         tr('Net a year ' + slTag('modelled') + slG(r.net.conf, 'Tax rules'), slV(loc(r.net.year), 'modelled'), 'sum') + tr('Net a month, ÷ 12', slV(loc(r.net.month), 'modelled'), 'sum') + conv0 +
         (r.withBonus ? tr('Net a month including typical bonus ' + slTag('modelled') + slG(SL.worst([r.conf.net, r.withBonus.conf]), 'Net with bonus') + '<small>' + r.withBonus.share + ' % of base, the middle of ' + c.bonus.lo + ' to ' + c.bonus.hi + ' %, spread over 12 months. Not used anywhere else on this board.</small>', slV(loc(r.withBonus.month), 'modelled')) : '')) +
-        '<h3 style="margin-top:18px">Assumptions</h3><ul class="sl-ul">' + ['Tax year ' + c.year + (c.cur === 'GBP' ? '/27' : '') + ', one single person, no children, no church tax.'].concat(c.assume || SD.CH_ASSUME, place && place.note ? [place.name + ': ' + place.note] : [], p.household === 'single' ? [] : ['You entered "' + slOf(SD.HOUSEHOLDS, p.household) + '". The figures stay those of a single person, so cities compare; allowances for a partner or children would raise net pay in most countries.']).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
+        '<h3 style="margin-top:18px">Assumptions</h3><ul class="sl-ul">' + ['Tax year ' + c.year + (c.cur === 'GBP' ? '/27' : '') + ', one single person, no children, no church tax.'].concat(c.assume || SD.CH_ASSUME, place && place.note ? [place.name + ': ' + place.note] : [], p.household === 'single' ? [] : ['You entered "' + slOf(SD.HOUSEHOLDS, p.household) + '". Tax and net pay stay those of a single person, so cities compare; allowances for a partner or children would raise net pay in most countries. The second net pay is only added under "After rent".']).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
         ((place && place.check) || c.check ? '<p class="note" style="margin-top:12px">Checked: ' + esc((place && place.check) || c.check) + '</p>' : '') + slOecd(ct), 'Your step comes from ' + p.years + (p.years === 1 ? ' year' : ' years') + ' of experience. ' + esc(ct.pay.role) + '.'));
       const steps = r.steps.map(s => '<tr' + (s.band === r.band ? ' class="on"' : '') + '><th scope="row">' + s.band.name + '<small>' + s.band.label + (s.band === r.band ? ' · you' : '') + '</small></th><td>' + slV(loc(s.gross.v), s.gross.state) + '</td><td>' + (s.net ? slV(home(SL.conv(s.net.month, r.cur, r.pcur)), 'modelled') : slV(null)) + '</td></tr>').join('');
       out.push(panel('The whole range', '<div class="tablewrap"><table class="sl-t"><thead><tr><th></th><th>Gross a year</th><th>Net a month</th></tr></thead><tbody>' + steps + '</tbody></table></div>' +
@@ -1012,7 +1054,7 @@
         : r.health.state === 'blank' && has ? tr('Health premium ' + slTag('missing'), slV(null)) : '') +
       tr((ct.rent && ct.rent.per === 'flat' ? 'Rent, closest match to 80 m² ' : 'Rent for 80 m² ') + (ct.rent ? slTag('sourced') + slG(ct.rent.conf, 'Rent') : slTag('missing')), ct.rent ? (has ? '−' : '') + slV(loc(ct.rent.v), 'sourced') : slV(null)) +
       tr('Left over a month', r.left == null ? slV(null) : slV(loc(r.left), 'modelled') + (r.cur !== r.pcur ? '<small>' + home(r.leftHome) + '</small>' : ''), 'sum') +
-      (p.target ? tr('Months to save ' + home(p.target), r.months == null ? slV(null) : r.months === Infinity ? 'not reachable' : slV(String(r.months), 'modelled'), 'sum') : '')) +
+      (p.target ? tr('Months to save ' + home(p.target), r.months == null ? slV(null) : r.months === Infinity ? 'not reachable' : slV(String(r.months), 'modelled'), 'sum') : '') + slTwo(r, p)) +
       '<ul class="sl-ul">' + (r.health.state === 'line' ? '<li>Health: ' + esc(r.health.h.note) + '</li>' : r.health.state === 'inside' ? '<li>Health: ' + esc(r.health.why) + ' So nothing more comes off here.</li>' : has ? '<li>Health: no reliable data. ' + esc(r.health.why) + ' Nothing is taken off, so what is left here is not fully comparable with the other cities.</li>' : '') + '<li>Rent: ' + (ct.rent ? esc(ct.rent.note) : esc(ct.rentWhy)) + '</li>' + (r.left == null ? '' : '<li>The months assume you save everything that is left. Food, power, other insurance and travel still have to come out of it.</li>') +
       '<li>' + (hp == null ? (SD.PPP.v[ct.cc] ? 'Buying power needs a pay figure first.' : 'Price level: no figure for this place.') : 'Prices: the net pay buys about what ' + slV(slF(hp, active.cur), 'modelled') + ' a month buys in ' + esc(active.name) + ' (national price levels ' + SD.PPP.year + ', grade ' + SD.PPP.conf + '). ' + esc(SD.PPP.note)) + '</li></ul>'));
 
@@ -1053,6 +1095,7 @@
       ...a.factors.filter(f => f.src && f.src !== 'Your profile').map(f => s('Access: ' + f.name.toLowerCase(), f.src, f.url, f.k === 'hub' ? SD.HUB.date : f.k === 'rivals' ? SD.RIVALS.date : '', f.conf))].filter(Boolean);
     out.push(panel('Sources and dates', '<ul class="sl-src">' + list.join('') + '</ul>' + (c.bonus && c.bonus.note ? '<p class="hint" style="margin-top:12px">Bonus: ' + esc(c.bonus.note) + '</p>' : '') + (i && has ? '<p class="hint" style="margin-top:12px">Industry effect: ' + esc(SD.IND_NOTE) + (i.note ? ' ' + esc(i.note) : '') + '</p>' : '') + '<p class="hint" style="margin-top:12px">Head offices: ' + esc(SD.HUB.note) + ' ' + esc(SD.READ_NOTE) + ' Grades: A ' + SL_G.A + ', B ' + SL_G.B + ', C ' + SL_G.C + ', D ' + SL_G.D + '.</p>'));
     $('slDetail').innerHTML = out.join('');
+    renderStamps();
   }
 
   function renderSalaries() {
@@ -1068,13 +1111,13 @@
     const soon = () => { clearTimeout(t); t = setTimeout(() => { slHead(); slRenderList(); }, 90); };
     root.addEventListener('input', e => {
       const x = e.target, k = x.dataset.sl; if (!k || x.tagName === 'SELECT') return;
-      slP()[k] = x.value === '' ? 0 : Math.max(0, Number(x.value) || 0); touch(); soon();
+      slP()[k] = k === 'net2' && !(x.value !== '' && Number(x.value) >= 0) ? null : x.value === '' ? 0 : Math.max(0, Number(x.value) || 0); touch(); soon();
     });
     root.addEventListener('change', e => {
       const x = e.target, d = x.dataset;
       if (d.sl && x.tagName === 'SELECT') {
         const P = slP();
-        if (d.sl === 'cur') ['net', 'target'].forEach(k => { const v = SL.conv(P[k], P.cur, x.value); if (v != null) P[k] = Math.round(v); }); // the same money, shown in the new currency
+        if (d.sl === 'cur') ['net', 'net2', 'target'].forEach(k => { const v = SL.conv(P[k], P.cur, x.value); if (v != null) P[k] = Math.round(v); }); // the same money, shown in the new currency
         P[d.sl] = x.value; touch(); slFill(); soon();
       } else if (d.sllist) { slP()[d.sllist] = [...root.querySelectorAll('[data-sllist="' + d.sllist + '"]:checked')].map(i => i.value); touch(); soon(); }
       else if (d.slui) { slU()[d.slui] = x.type === 'checkbox' ? x.checked : x.value; if (d.slui === 'ind' && !SD.HUB.keys.includes(x.value)) { slU().hub = false; $('slHub').checked = false; } save(); slHead(); slRenderList(); }
@@ -1507,9 +1550,11 @@
     const mk = ST.market(S.active);
     t.innerHTML = `<thead><tr><th>Storm</th><th>Search, base</th><th>In ${escH(C[S.active].name)}</th><th>World shares</th><th>Single stocks</th><th>Bonds</th><th>Gold</th><th>Essentials</th></tr></thead><tbody>` +
       ST.STORMS.map(s => `<tr><td><b>${escH(s.name)}</b></td><td>${s.search == null ? S.asm.typicalMonths + ' mo (yours)' : s.search + ' mo'}</td><td>${ST.stormLength(s, S.active, 'mid', S.asm.typicalMonths)} mo</td><td>${pctS(s.path.equity[1])}</td><td>${pctS(s.path.stocks[1])}</td><td>${pctS(s.path.bonds[1])}</td><td>${pctS(s.path.gold[1])}</td><td>${s.costs ? '+' + Math.round(s.costs * 100) + ' %' : '–'}</td></tr>`).join('') + '</tbody>';
+    $('ratesNow').textContent = ['DE', 'CH', 'UK', 'SE', 'NO', 'DK', 'PL'].map(k => { const m = ST.MARKET.C[k]; return m.cbName + ' ' + m.cb.toFixed(2) + ' % (' + m.cbDate + ')'; }).join(', ');
     const n = $('stormRates'); if (n) n.textContent = `${C[S.active].name}: ${mk.cbName} ${mk.cb.toFixed(2)} % (${mk.cbDate}), inflation ${mk.inflation.toFixed(1)} % (${mk.inflM}), deposit guarantee ${fmtC(mk.dgs, S.active)} per person per bank (${mk.dgsName}). About ${Math.round(mk.meanSearch)} months is a typical search there; ${mk.ltu} % of jobseekers are still searching after a year, so storms run × ${mk.factor.toFixed(2)} against Germany.`;
   }
   function renderTab() {
+    renderStamps();
     if (S.tab === 'score') renderScore();
     else if (S.tab === 'storm') renderStorm();
     else if (S.tab === 'fortress') renderFortress(!!$('layers').contains(document.activeElement));

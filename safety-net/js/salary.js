@@ -46,6 +46,9 @@
     // a profile saved before this field existed must not inherit the invented industry of the example
     o.sector = by(D.INDUSTRIES, p && typeof p === 'object' && !p.example ? p.sector : o.sector) ? o.sector : '';
     o.household = by(D.HOUSEHOLDS, o.household) ? o.household : 'single';
+    // the second earner's net pay a month. Blank (null) is not zero: blank means nobody said, 0 means no second pay
+    const n2 = p && typeof p === 'object' ? p.net2 : null;
+    o.net2 = (num(n2) || (typeof n2 === 'string' && n2.trim() !== '')) && Number(n2) >= 0 ? n(n2, null, 1e9) : null;
     return o;
   }
   /** the experience step: first band whose upper end is not passed */
@@ -260,6 +263,22 @@
     return left > 0 ? Math.ceil(target / left - 1e-9) : Infinity;
   }
 
+  /* ---------- household ----------
+     The board works out one pay, taxed as one single person. A couple or a family adds the second net pay as typed: it is not
+     taxed here, not changed from city to city, and nothing else on the board moves with it. A second adult needs health cover
+     too: a couple is two adults, "With children" is two as soon as a second pay is entered. Premiums for children are not in
+     the data and are not counted. Amounts are in the currency of the person.
+     null for a single person. */
+  function household(p, leftHome, healthHome) {
+    if (p.household === 'single') return null;
+    const o = { k: p.household, net2: p.net2, health2: null, left: null, months: null, why: '' };
+    if (p.net2 == null) return Object.assign(o, { why: 'The second net pay is not entered.' });
+    if (healthHome && (p.household === 'couple' || p.net2 > 0)) o.health2 = healthHome;
+    if (!num(leftHome)) return Object.assign(o, { why: 'It needs both a pay and a rent figure for the city.' });
+    o.left = leftHome + p.net2 - (o.health2 || 0); o.months = monthsTo(p.target, o.left);
+    return o;
+  }
+
   /* ---------- access score ----------
      Points 0 to 5 per factor, fixed weights. Factors without data are left out of both sums and shown as such. */
   function authOf(prof, cc) {
@@ -333,7 +352,7 @@
       k: city.k, city, c, band: b, steps, gross: me.gross, net: n, cur: c.cur, pcur: p.cur,
       netHome: home, rentHome: to(rent), leftHome: leftH, left, months: monthsTo(p.target, leftH),
       health: h, after, afterHome: to(after), healthHome: h.state === 'line' ? to(h.v) : null, comparable: h.state !== 'blank', withBonus: withBonus(city, me.gross.v, p),
-      diff: home != null && p.net > 0 ? home - p.net : null,
+      diff: home != null && p.net > 0 ? home - p.net : null, household: household(p, leftH, h.state === 'line' ? to(h.v) : null),
       bonus: c.bonus, access: access(city, ind, p),
       state: n ? 'modelled' : 'missing',
       why: n ? '' : me.gross.v == null ? me.gross.why : 'This pay lies outside the tax table we have for ' + city.name + '.',
@@ -372,7 +391,7 @@
       visa: Object.keys(D.COUNTRIES).filter(k => D.COUNTRIES[k].visa.min == null), hub: D.INDUSTRIES.filter(i => !D.HUB.keys.includes(i.k)), a: cs.filter(c => c.pay && c.pay.conf === 'A') };
   }
 
-  const API = { DATA: D, CITY, GRADES, bands, conv, clean, bandOf, degreeOf, industry, gross, net, deTariff, irpef, line, residual, health, afterHealth, withBonus, sectorPts, rivals, monthsTo, authOf, stepPts, access, score, row, board, atHomePrices, gaps, worst };
+  const API = { DATA: D, CITY, GRADES, bands, conv, clean, bandOf, degreeOf, industry, gross, net, deTariff, irpef, line, residual, household, health, afterHealth, withBonus, sectorPts, rivals, monthsTo, authOf, stepPts, access, score, row, board, atHomePrices, gaps, worst };
   root.SALARY = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

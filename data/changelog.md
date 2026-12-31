@@ -2,6 +2,16 @@
 
 The newest update is at the top. Hikes added in an update show a **New** badge in the app for 30 days, and the list can be sorted by *Recently added*.
 
+## 31 Dec 2026 · Safety Net: four corrections
+
+Safety Net Score.
+
+- **Updates.** When a newer version is out while the app is open, a bar says "A newer version is available — tap to update". One tap, one reload. The version is at the bottom of every page and in the Guide.
+- **Dates.** Score, Storm, Fortress, World and the Guide say from when their data is. The date comes from the data itself. After 13 months a warning appears. It already does for the pay range of Milan (November 2025) and for the industry effect (May 2023).
+- **Rent in Luxembourg** 3,128 → 2,152 € for 80 m². The old figure used the median of all adverts in the city (39.1 € per m²), and those flats are 55 m² on average. The new one is the mean for flats of 70 to 89 m² (26.9 € per m²) from figure 5 of the same report, opened on 31 December. It covers the whole country, so it is likely low for the city. Grade C, as before. Left after rent in the middle step: 1,100 → 2,076 €.
+- **Household on the salary board** now does something: for a couple or a family, enter the second net pay and every city also shows what is left with it. Tax stays that of one single person.
+- No other figure changed.
+
 ## 29 Dec 2026 · Two accounts on one device
 
 All synced apps. Signing in with a second account in a browser that held a first account's data could copy that data into the second account, or mix the two.

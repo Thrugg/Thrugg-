@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Safety Net">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>body{margin:0;background:#edf0f3;color:#0b1620}@media (prefers-color-scheme:dark){body{background:#090e13;color:#edf2f6}}[hidden]{display:none!important}</style>
-<script src="../cloud.js"></script><script>window.snSync=Cloud.mirror("safety-net", "safetyNetScore.v1", {ignore:["tab","basis","span","storm","mix","sub","board"]});if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<script src="../cloud.js"></script><script>window.snSync=Cloud.mirror("safety-net", "safetyNetScore.v1", {ignore:["tab","basis","span","storm","mix","sub","board"]});</script>
 <link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="css/app.css">
 </head><body>
 <div class="wrap">
@@ -31,13 +31,15 @@
     </nav>
     <span class="sp"></span>
     <label class="cpill" title="Country you work in"><span class="flag" id="cFlag" aria-hidden="true"></span><span class="cname" id="cName"></span><select id="country" aria-label="Country you work in"></select></label>
-    <div class="asof"><span class="chip"><span class="dot"></span>Rules 26 Sep 2026</span><span class="chip">Markets 7 Dec 2026</span></div>
+    <div class="asof"><span class="chip"><span class="dot"></span>Rules <span data-date="rules"></span></span><span class="chip">Markets <span data-date="market"></span></span></div>
     <button class="syncbtn" id="syncBtn" type="button" aria-label="Sync your devices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 1-8.9 5.5 5.5 0 0 1 10.7 1.9A3.5 3.5 0 0 1 17.5 18H7Z"/></svg><i></i></button>
   </header>
+  <div id="updateBar" role="status" aria-live="polite"></div>
   <p class="note warn" id="staleChip" hidden style="margin-bottom:14px"></p>
 
   <!-- ================= SCORE ================= -->
   <section id="p-score" role="tabpanel" aria-labelledby="tab-score">
+    <p class="stamp" data-stamp="rules market"></p>
     <div class="sgrid" id="scoreGrid">
       <div class="panel pad hero-card rise">
         <div class="hero">
@@ -186,6 +188,7 @@
 
   <!-- ================= STORM ================= -->
   <section id="p-storm" role="tabpanel" aria-labelledby="tab-storm" hidden>
+    <p class="stamp" data-stamp="market rules"></p>
     <div class="stack">
       <div class="phead"><div class="eyebrow">Stress test on everything you own</div><h1>Storm test</h1><p class="ink2" style="margin-top:6px;max-width:72ch">What if the job goes when markets fall, prices jump or AI reshapes your work? Each storm is sized to your country’s labour market and your work, and runs your cash, funds and shares month by month.</p></div>
       <div class="picker" id="picker" role="group" aria-label="Choose a storm"></div>
@@ -222,6 +225,7 @@
 
   <!-- ================= FORTRESS ================= -->
   <section id="p-fortress" role="tabpanel" aria-labelledby="tab-fortress" hidden>
+    <p class="stamp" data-stamp="market rules"></p>
     <div class="stack">
       <div class="panel pad rise">
         <div class="fhero">
@@ -255,6 +259,7 @@
   <section id="p-world" role="tabpanel" aria-labelledby="tab-world" hidden>
     <div class="sub-seg"><div class="seg" role="group" aria-label="World"><button type="button" data-sub="compare" aria-pressed="true">Compare countries</button><button type="button" data-sub="move" aria-pressed="false">Move planner</button><button type="button" data-sub="sprints" aria-pressed="false">Relocation sprints</button><button type="button" data-sub="salaries" aria-pressed="false">Salaries</button></div></div>
     <div id="p-compare" class="stack">
+      <p class="stamp" data-stamp="rules fx"></p>
       <div class="panel pad">
         <div class="cardhead">
           <div><div class="eyebrow">16 countries</div><h2>Levels in months of essential spending</h2><p id="cmpBasis"></p></div>
@@ -269,6 +274,7 @@
       </div>
     </div>
     <div id="p-move" class="stack" hidden>
+      <p class="stamp" data-stamp="rules fx"></p>
       <div class="panel pad">
         <div class="cardhead"><div><div class="eyebrow">Between two jobs</div><h2>Moving to another country</h2><p id="mvSub"></p></div></div>
         <div class="fields" style="margin-top:0">
@@ -306,6 +312,7 @@
       <div class="panel pad"><div class="cardhead"><div><h2>Side by side</h2><p>Home first, then each place you have named.</p></div></div><div id="spCompare"></div></div>
     </div>
     <div id="p-salaries" class="stack" hidden>
+      <p class="stamp" data-stamp="salaries read"></p>
       <div id="slBoard" class="stack">
         <div class="panel pad">
           <div class="cardhead">
@@ -325,8 +332,10 @@
             </div>
             <div class="row2">
               <div class="field"><label for="slTarget">Savings target</label><div class="inp"><input id="slTarget" data-sl="target" type="number" inputmode="decimal" min="0" step="500"><span class="unit" data-slcur></span></div></div>
-              <div class="field"><label for="slHouse">Household</label><select id="slHouse" data-sl="household"></select></div>
+              <div class="field"><label for="slHouse">Household</label><select id="slHouse" data-sl="household" aria-describedby="slHouseHint"></select></div>
             </div>
+            <div class="field" id="slNet2Wrap" hidden><label for="slNet2">Second net pay a month</label><div class="inp"><input id="slNet2" data-sl="net2" type="number" inputmode="decimal" min="0" step="50" aria-describedby="slHouseHint"><span class="unit" data-slcur></span></div></div>
+            <p class="hint" id="slHouseHint" style="margin-top:-4px"></p>
             <div class="field"><label for="slSector">Current industry</label><select id="slSector" data-sl="sector"></select><span class="hint">Used only for the access score: a move to a distant industry counts as harder.</span></div>
             <div class="row2">
               <div class="field"><label for="slCitizen">Citizenship</label><select id="slCitizen" data-sl="citizen"></select></div>
@@ -348,6 +357,7 @@
             <span><b class="sl-s">1,234</b> sourced</span><span><b class="sl-m">1,234</b> modelled</span><span><b class="sl-x">–</b> no reliable data</span><span><i class="sl-sw health"></i>health premium you pay yourself</span><span><i class="sl-sw rent"></i>rent</span><span><i class="sl-sw left"></i>left over</span>
           </div>
           <p class="hint" id="slIndNote" aria-live="polite"></p>
+          <p class="hint" id="slHouseNote" aria-live="polite" hidden></p>
           <p class="hint" id="slOrder" aria-live="polite"></p>
           <ol class="sl-list" id="slList"></ol>
         </div>
@@ -360,6 +370,7 @@
 
   <!-- ================= GUIDE ================= -->
   <section id="p-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+    <p class="stamp" data-stamp="rules market salaries fx" data-version></p>
     <div class="sub-seg"><div class="seg" role="group" aria-label="Guide"><button type="button" data-sub="rules" aria-pressed="true">Rules &amp; sources</button><button type="button" data-sub="method" aria-pressed="false">Method</button></div></div>
     <div id="p-rules">
       <div class="jump" id="jump"></div>
@@ -402,7 +413,7 @@ This leaves margin for friction the rules do not capture.</div>
         <h2>Moving countries</h2>
         <p>Within the EU/EEA and Switzerland, insurance periods from your previous country generally count towards eligibility once you have started working in the new one (Regulation (EC) 883/2004, form PD U1). The benefit is then based on your new local pay. In Denmark it depends on a-kasse membership, so join on day one. The Compare view (World) converts your current profile at ECB rates. Open a country in Score and enter local pay and spending for a sharper answer. Results in months of spending hold up better than the amounts.</p>
         <h2>Sources and limits</h2>
-        <p>Each country's parameters and links are listed under Guide, Rules &amp; sources, as of 26 September 2026. The engine is tested against the published maximums (for example CH CHF 8,645, FR 300.21 €/day, IT 1,584.70 €, NL ≈ 5,055 €). For Germany it is tested against the Federal Employment Agency's own worked example, which it matches to within a few cents a day. An Excel twin with the same rules gives identical results. This is a planning tool, not legal or financial advice. Your benefit office's decision is the one that counts.</p>
+        <p>Each country's parameters and links are listed under Guide, Rules &amp; sources, as of <span data-date="rules"></span>. The engine is tested against the published maximums (for example CH CHF 8,645, FR 300.21 €/day, IT 1,584.70 €, NL ≈ 5,055 €). For Germany it is tested against the Federal Employment Agency's own worked example, which it matches to within a few cents a day. An Excel twin with the same rules gives identical results. This is a planning tool, not legal or financial advice. Your benefit office's decision is the one that counts.</p>
           <h2 id="storm-method">The Storm test</h2>
           <p>The levels above size cash for a job loss in a normal economy. The Storm test asks a harder question: what if the job goes at the same time as markets fall, prices jump, or AI changes the work itself? It runs everything you own, not only your savings, month by month.</p>
           <ol>
@@ -420,7 +431,7 @@ This leaves margin for friction the rules do not capture.</div>
           <h3>The fortress</h3>
           <p>The fortress places each euro by when a storm would need it. The Pocket keeps one month of essentials in the current account. The first two years of the storm’s gap sit in instant-access savings, kept under the deposit guarantee at one bank; anything above goes to term deposits you already hold, then a money-market fund. A third year, if the storm lasts that long, goes into short government bonds. What remains grows: a world equity fund, about 5 % gold as ballast, single stocks capped at 10 % and crypto at 3 % of what you own. The moves list how to get there; protective moves come first, and moving surplus cash into shares is listed separately and stays your choice. Selling funds can trigger tax on gains: move new savings first where you can.</p>
           <h3>Rates, inflation and guarantees</h3>
-          <p>As of 7 December 2026: ECB deposit rate 2.50 % (since 16 Sep 2026), SNB 0 %, Bank of England 4.00 % (5 Nov 2026), Riksbank 2.00 % (11 Nov 2026), Norges Bank 4.50 %, Danmarks Nationalbank 2.10 %, NBP reference rate 3.75 %. Inflation: euro area 3.7 % (Nov 2026 flash), with country figures in the Fortress page. Deposit guarantees: 100,000 € in the euro area (and the equivalent in Denmark and Poland), CHF 100,000, SEK 1,150,000 (since 1 Jan 2026), NOK 2 million, £120,000 (since 1 Dec 2025). Typical instant-access rates are estimated at the policy rate minus 0.3 points and money-market funds at minus 0.15; France uses the Livret A rate of 1.7 %. Shop around: large banks often pay far less.</p>
+          <p>As of <span data-date="market"></span>, with the day each rate was set: <span id="ratesNow"></span>. Inflation: euro area 3.7 % (Nov 2026 flash), with country figures in the Fortress page. Deposit guarantees: 100,000 € in the euro area (and the equivalent in Denmark and Poland), CHF 100,000, SEK 1,150,000 (since 1 Jan 2026), NOK 2 million, £120,000 (since 1 Dec 2025). Typical instant-access rates are estimated at the policy rate minus 0.3 points and money-market funds at minus 0.15; France uses the Livret A rate of 1.7 %. Shop around: large banks often pay far less.</p>
           <h3>What the Storm test does not know</h3>
           <ul>
             <li>Tax on gains when you sell. In a falling market there is often little or none; in a rising one, moving money from funds to cash can cost tax, which the fortress does not deduct.</li>
@@ -433,6 +444,7 @@ This leaves margin for friction the rules do not capture.</div>
   </section>
 
   <p class="foot">Built for planning. Official calculators and your benefit office take precedence; this is not financial advice. Your inputs are saved on this device and, when you are signed in to sync, privately in your own account.</p>
+  <p class="foot ver" id="verLine"><span id="verText"></span><span id="verState"></span></p>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1336,6 +1348,7 @@ This leaves margin for friction the rules do not capture.</div>
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
+<script src="js/status.js"></script>
 <script src="js/storm.js"></script>
 <script src="js/salary-data.js"></script>
 <script src="js/salary.js"></script>

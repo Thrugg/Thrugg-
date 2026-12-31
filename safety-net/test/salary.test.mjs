@@ -405,3 +405,41 @@ test('The board is cached for offline use and its screen choices stay on the dev
   for (const f of ['js/salary-data.js', 'js/salary.js']) { assert.ok(sw.includes(`'${f}'`), `${f} in CORE`); assert.ok(html.includes(`src="${f}"`), `${f} loaded`); }
   assert.match(html, /ignore:\[[^\]]*"board"[^\]]*\]/);
 });
+
+/* ---------- Luxembourg: rent for the size the board uses ---------- */
+test('Rent, Luxembourg: the mean for 70 to 89 m² (26.9 €, figure 5 of the report), said to be for the country and graded as a proxy', () => {
+  const r = city('lux').rent; assert.equal(r.unit, 26.9); assert.equal(r.v, Math.round(26.9 * 80)); assert.equal(r.v, 2152);
+  assert.equal(r.conf, 'C'); assert.equal(r.opened, true); assert.equal(r.date, '2026-09-30'); assert.match(r.src, /70 to 89 m² in the whole country/);
+  ['mean', 'median', '25.1', 'low side', '45.4', '39.7'].forEach(x => assert.ok(r.note.includes(x), x));
+  assert.ok(!/39\.1/.test(JSON.stringify(D.CITIES)), 'the old basis is gone');
+  const x = S.row('lux', 'all', { net: 3000, cur: 'EUR', years: 5, target: 15000, household: 'single' }); near(x.left, 2076.3, 0.1); assert.equal(x.months, 8); assert.equal(x.conf.left, 'C');
+});
+
+/* ---------- household: one labelled effect ---------- */
+const HH = { net: 3000, cur: 'EUR', years: 5, target: 15000, langs: ['en', 'de'], citizen: 'eu', permits: [], sector: 'auto' };
+test('Household: it adds the second net pay to what is left, and moves nothing else on the board', () => {
+  for (const c of D.CITIES) {
+    const one = S.row(c.k, 'pharma', { ...HH, household: 'single' }), two = S.row(c.k, 'pharma', { ...HH, household: 'couple', net2: 2000 });
+    assert.equal(one.household, null); const q = two.household, same = x => { const y = { ...x }; delete y.household; return JSON.stringify(y); };
+    assert.equal(same(one), same(two), c.k + ': tax, net, rent, what is left, months, grades and points stay');
+    if (one.leftHome == null) { assert.equal(q.left, null); assert.ok(q.why); continue; }
+    near(q.left, one.leftHome + 2000 - (one.healthHome || 0), 1e-9, c.k); assert.equal(q.months, S.monthsTo(15000, q.left));
+  }
+});
+test('Household: a blank second pay is not zero, and says what is missing', () => {
+  for (const net2 of [undefined, null, '', ' ', 'abc', NaN, -5]) { const q = S.row('muc', 'all', { ...HH, household: 'couple', net2 }).household; assert.deepEqual([q.net2, q.left, q.months], [null, null, null], String(net2)); assert.match(q.why, /not entered/); }
+  const z = S.row('muc', 'all', { ...HH, household: 'couple', net2: 0 }); near(z.household.left, z.leftHome, 1e-9); assert.equal(S.clean({ household: 'couple', net2: '1800' }).net2, 1800);
+});
+test('Household: two adults pay two premiums where people pay their own; children are not counted', () => {
+  const a = S.row('zrh', 'all', { ...HH, household: 'couple', net2: 0 }); near(a.household.health2, a.healthHome, 1e-9); near(a.household.left, a.leftHome - a.healthHome, 1e-9);
+  assert.equal(S.row('zrh', 'all', { ...HH, household: 'family', net2: 0 }).household.health2, null, 'with children and no second pay: one adult');
+  assert.ok(S.row('zrh', 'all', { ...HH, household: 'family', net2: 1500 }).household.health2 > 0);
+  assert.equal(S.row('muc', 'all', { ...HH, household: 'couple', net2: 900 }).household.health2, null, 'already in the contributions');
+});
+test('Household: an older profile and the example never take over a second pay', () => {
+  assert.equal(S.clean().net2, null); assert.equal(S.clean({ example: true }).net2, null); assert.equal(S.clean({ household: 'couple' }).net2, null);
+});
+test('Household: the screen names the effect, keeps the tax note, and shows the field only when it does something', () => {
+  assert.match(html, /<label for="slNet2">Second net pay a month<\/label>/); assert.match(html, /id="slHouse" data-sl="household" aria-describedby="slHouseHint"/);
+  assert.match(appjs, /\$\('slNet2Wrap'\)\.hidden = !two/); assert.match(appjs, /Tax stays that of one single person/); assert.match(appjs, /\['net', 'net2', 'target'\]/, 'a new currency converts it too');
+});
