@@ -5,7 +5,7 @@
   'use strict';
   /* The same text as V in sw.js without "safetynet-". Bump both together (a test compares them), and only ever upwards:
      year.month.day and a letter, so that the later version is also the later text. */
-  const VERSION = '2026.12.31a';
+  const VERSION = '2026.12.31b';
   const LIMIT = 13; // months after which dated figures count as out of date
 
   /* ---------- how old the data is ---------- */

@@ -1,5 +1,5 @@
 /* Safety Net · interface. Reads the rules (NETSCORE_DATA) and engine (NETSCORE) from index.html the Storm engine from js/storm.js
-   and the salary engine from js/salary.js. */
+   the salary engine from js/salary.js and the plan engine (one city, goals, monthly timing) from js/plan.js. */
 (function () {
   'use strict';
   const N = window.NETSCORE, D = N.DATA, C = D.C, ORDER = D.ORDER, DPM = N.DPM, ST = window.STORM;
@@ -19,7 +19,7 @@
   const sv = (tag, attrs) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
   // ---------- state ----------
-  const UIDEF = () => ({ storm: 'aiburst', mix: 'now', sub: { world: 'compare', guide: 'rules' } });
+  const UIDEF = () => ({ storm: 'aiburst', mix: 'now', sub: { plan: 'goals', world: 'compare', guide: 'rules' } });
   function fresh() { return Object.assign({ v: 1, active: 'DE', tab: 'score', basis: 'saved', span: 12, asm: Object.assign({}, DEF_ASM), profiles: { DE: JSON.parse(JSON.stringify(EXAMPLE)) } }, UIDEF()); }
   function load() {
     try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1 && o.profiles && C[o.active]) { o.asm = Object.assign({}, DEF_ASM, o.asm || {}); const u = UIDEF(); o.storm = o.storm || u.storm; o.mix = o.mix || u.mix; o.sub = Object.assign(u.sub, o.sub || {}); return o; } } } catch (e) { /* storage unavailable */ }
@@ -912,6 +912,7 @@
   /** what has a date of its own on this screen: the industry effect when one is picked, and the sources of the cities on show */
   function slDated() {
     const u = slU(), open = SL.CITY[u.open], out = slInd(u.ind) ? [{ name: 'industry effect', date: SD.IND_SRC.date }] : [];
+    if (open && u.view === 'decide' && SD.COUNTRIES[open.cc].app) out.push(DATED.rules);
     (open ? [open] : SD.CITIES).forEach(c => { if (c.pay) out.push({ name: 'pay range of ' + c.name, date: c.pay.date, quiet: !open }); if (c.rent) out.push({ name: 'rent in ' + c.name, date: c.rent.date, quiet: !open }); });
     return out;
   }
@@ -965,7 +966,7 @@
       '<span class="sl-net">' + (r.netHome == null ? slTag('missing') : '<b>' + slV(slF(r.netHome, r.pcur), 'modelled') + '</b><small>net a month</small>' + (r.diff == null ? '' : '<small>' + slDiff(r) + '</small>')) + '</span>' +
       '<span class="sl-mid">' + bar + money + '</span>' +
       '<span class="sl-meta"><span>' + (r.gross.v == null ? '' : slV(slF(r.gross.v, r.cur), r.gross.state) + ' gross a year') + '</span><span class="sl-acc"><b>' + a.score + '</b> access points</span>' + (r.conf.net ? '<span class="sl-gr">' + slG(r.conf.net, 'Net pay') + '<span class="sr">confidence</span></span>' : '') + '</span>' +
-      '</button></li>';
+      '</button><button type="button" class="btn sm sl-dec" data-sldecide="' + r.k + '" aria-label="Decide: move to ' + esc(r.city.name) + '?">Decide</button></li>';
   }
   const flagCC = cc => cc.toUpperCase().replace(/[A-Z]/g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
 
@@ -1018,7 +1019,7 @@
 
     /* headline */
     const tile = (kk, v, s) => '<div class="tile"><div class="k">' + kk + '</div><div class="v">' + v + '</div><div class="s">' + s + '</div></div>';
-    out.push('<div class="panel pad"><button type="button" class="btn sm" data-slback>← All cities</button><div class="cardhead" style="margin:16px 0 0"><div><div class="eyebrow">' + esc(c.name) + (i ? ' · ' + esc(i.name) : '') + '</div><h2 id="slDName" tabindex="-1" class="sl-dn">' + esc(flagCC(c.flag) + ' ' + ct.name) + '</h2></div></div>' +
+    out.push('<div class="panel pad"><div class="btnrow"><button type="button" class="btn sm" data-slback>← All cities</button><button type="button" class="btn sm" data-sldecide="' + k + '">Decide: move here?</button></div><div class="cardhead" style="margin:16px 0 0"><div><div class="eyebrow">' + esc(c.name) + (i ? ' · ' + esc(i.name) : '') + '</div><h2 id="slDName" tabindex="-1" class="sl-dn">' + esc(flagCC(c.flag) + ' ' + ct.name) + '</h2></div></div>' +
       (has ? '' : '<p class="note warn" style="margin-top:14px"><b>No reliable data for the pay.</b> ' + esc(r.why) + '</p>') + '</div>');
     out.push('<div class="tiles">' +
       tile('Net a month', slV(has ? home(r.netHome) : null, r.state), has ? (r.cur !== r.pcur ? loc(r.net.month) + ' · ' : '') + (r.diff == null ? 'single, no church tax' : slDiff(r)) + (c.short ? ' · ' + esc(c.short) : '') : 'no reliable data') +
@@ -1098,10 +1099,100 @@
     renderStamps();
   }
 
+  // ---------- one city, one decision ----------
+  /* The engine is js/plan.js. What is typed here is a draft in S.board.move: on this device, not synced, not in any profile.
+     Only "Use as my plan" writes S.plan, which is synced. */
+  const PL = window.PLAN, SD_KEYS = ['cost', 'net', 'rent', 'ess'];
+  const sdDraft = () => { const d = slU().move; return d && typeof d === 'object' ? d : {}; };
+  const sdRun = (city, ind, inputs) => PL.decide(SL, N, { city, ind, salary: slP(), inputs, score: { code: S.active, profile: prof(), profiles: S.profiles, asm: S.asm } });
+  const myPlan = () => { const q = S.plan; return q && typeof q === 'object' && SL.CITY[q.city] ? q : null; };
+  const indName = k => (slInd(k) || { name: 'All industries' }).name;
+  const tblRow = (l, v, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + l + '</th><td>' + v + '</td></tr>';
+  const tbl = (rows, head) => '<div class="tablewrap"><table class="sl-t">' + (head ? '<thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead>' : '') + '<tbody>' + rows + '</tbody></table></div>';
+  const nMonths = n => n + (n === 1 ? ' month' : ' months');
+  /** marks a field whose text cannot be used, such as a negative amount */
+  const flagInput = (x, ok) => { if (ok) x.removeAttribute('aria-invalid'); else x.setAttribute('aria-invalid', 'true'); };
+  const typed = x => { const bad = x.validity && x.validity.badInput, v = x.value === '' ? null : PL.amt(x.value); flagInput(x, !bad && (x.value === '' || v != null)); return bad ? null : v; };
+
+  function sdFill() {
+    const i = PL.moveInputs(SL, sdDraft(), slP());
+    [['sdCost', 'cost'], ['sdNet', 'net'], ['sdRent', 'rent'], ['sdEss', 'ess']].forEach(([id, k]) => { $(id).value = i[k] == null ? '' : i[k]; flagInput($(id), true); });
+    document.querySelectorAll('[data-slcur]').forEach(e => { e.textContent = i.cur; });
+  }
+  /** one line on what a move costs or brings, for the view and for the plan card */
+  function sdPayText(d) {
+    const m = d.move, f0 = x => slF(x, d.pcur), months = m.months == null ? '' : nMonths(m.months) + (m.months > 24 ? ' (about ' + (m.months / 12).toFixed(1) + ' years)' : '');
+    return m.state === 'months' ? ['ok', 'Paid back after ' + months, 'You would have ' + f0(m.gain) + ' more a month after rent than now.']
+      : m.state === 'now' ? ['ok', 'Nothing to pay back', 'The moving cost is 0, and you would have ' + f0(m.gain) + ' more a month after rent than now.']
+      : m.state === 'never' ? ['short', 'It never pays back', Math.abs(m.gain) < 0.5 ? 'After rent you would have the same as now, so the moving cost is never earned back.' : 'After rent you would have ' + f0(-m.gain) + ' less a month than now. The moving cost comes on top.']
+      : ['blank', 'Not known yet', m.why];
+  }
+  function sdRender() {
+    const u = slU(), k = u.open, d = sdRun(k, u.ind, sdDraft()), r = d.row, c = r.c, F = d.fund, m = d.move, p = SL.clean(slP()), loc = x => slF(x, d.cur), home = x => slF(x, d.pcur), two = d.cur !== d.pcur, has = r.netHome != null, lineH = r.health.state === 'line';
+    const both = (x, h) => slV(loc(x), 'modelled') + (two ? '<small>' + home(h) + '</small>' : '');
+    /* what the board knows */
+    const tile = (kk, v, s, g) => '<div class="tile"><div class="k">' + kk + '</div><div class="v">' + v + (g || '') + '</div><div class="s">' + s + '</div></div>';
+    $('sdTop').innerHTML = '<div class="panel pad"><div class="btnrow"><button type="button" class="btn sm" data-slback>← All cities</button><button type="button" class="btn sm" data-slopen="' + k + '">All about ' + esc(r.city.name) + '</button></div><div class="cardhead" style="margin:16px 0 0"><div><div class="eyebrow">Decision · ' + esc(c.name) + ' · ' + esc(indName(u.ind)) + '</div><h2 id="sdName" tabindex="-1" class="sl-dn">Move to ' + esc(r.city.name) + '?</h2></div></div>' +
+      (has ? '' : '<p class="note warn" style="margin-top:14px"><b>No reliable data for the pay.</b> ' + esc(r.why) + '</p>') + '</div><div class="tiles">' +
+      tile('Net a month', slV(has ? home(r.netHome) : null, r.state), has ? (two ? loc(r.net.month) + ' · ' : '') + 'single person, no church tax' : 'no reliable data', slG(r.conf.net, 'Net pay')) +
+      (lineH ? tile('Health premium', slV(home(r.healthHome), 'sourced'), 'a month, paid by you', slG(r.health.h.conf, 'Health premium')) : '') +
+      tile('Rent', slV(r.rentHome == null ? null : home(r.rentHome), r.rentHome == null ? 'missing' : 'sourced'), r.rentHome == null ? 'no reliable data' : 'a month, about 80 m²', slG(r.conf.rent, 'Rent')) +
+      tile(lineH ? 'Left after health and rent' : 'Left after rent', slV(r.leftHome == null ? null : home(r.leftHome), r.leftHome == null ? 'missing' : 'modelled'), r.leftHome == null ? 'needs both pay and rent' : 'a month' + (r.comparable ? '' : ' · health cover not counted'), slG(r.conf.left, 'What is left')) +
+      tile('Access', r.access.score + '<small> / 100</small>', 'points, ' + r.access.rated + ' of ' + r.access.of + ' factors rated. Not a chance of being hired') + '</div>';
+
+    /* does it pay for itself */
+    $('sdExample').hidden = !d.inputs.example;
+    const pay = sdPayText(d);
+    $('sdPay').innerHTML = '<p class="pl-say ' + pay[0] + '"><b>' + esc(pay[1]) + '.</b> ' + esc(pay[2]) + '</p>' + (m.gain == null ? '' : tbl(
+      tblRow('Left after rent there' + (lineH ? ', health premium paid' : '') + slG(m.conf, 'What is left'), slV(home(m.there), 'modelled')) + tblRow('Left after rent now<small>' + home(d.inputs.net) + ' net − ' + home(d.inputs.rent) + ' rent, as typed</small>', (m.now < 0 ? '+' : '−') + home(Math.abs(m.now))) +
+      tblRow('More each month', slV(home(m.gain), 'modelled'), 'sum') + (m.months ? tblRow(home(m.cost) + ' ÷ ' + home(m.gain), slV(nMonths(m.months), 'modelled'), 'sum') : '')));
+
+    /* the safety net there */
+    const app = F.state === 'ok', A = app ? C[F.code] : null;
+    $('sdEssWrap').hidden = !app;
+    $('sdFundSub').textContent = app ? 'Worked out like on the Score page, with the benefit rules of ' + c.name + ' and the pay of this city. Target: the level Good, which covers a typical job loss.' : '';
+    if (app) {
+      $('sdEss').placeholder = String(Math.round(F.essHome));
+      const now = C[S.active].name, rent = d.inputs.rent == null ? '' : home(d.inputs.rent);
+      $('sdEssH').textContent = { typed: 'As you typed it. Empty the field to go back to the estimate.', own: 'From your own ' + c.name + ' profile on the Score page: ' + home(F.essHome) + '.',
+        swapped: 'Estimate ' + home(F.essHome) + ': your essential spending on the Score page (' + now + '), ' + (F.notes.includes('no-rent') ? 'which seems to leave the rent out, plus the rent there' : 'with your rent of ' + rent + ' replaced by the rent there') + (F.notes.includes('health-added') ? ' and the health premium added' : '') + '. Other prices are not adjusted.',
+        converted: 'Estimate ' + home(F.essHome) + ': your essential spending on the Score page (' + now + '), only converted. ' + (r.city.rent ? 'Enter your rent now to swap it for the rent there.' : 'There is no rent figure for this city.') }[F.basis] + (F.example ? ' The Score profile is still the invented example.' : '');
+      const gone = x => x === Infinity ? 'not reachable' : x === 0 ? 'nothing to save' : slV(nMonths(x), 'modelled');
+      $('sdFund').innerHTML = (F.eligible ? '' : '<p class="pl-say short"><b>No benefit.</b> With your Score profile there would be none: ' + esc(F.whyNot) + '.</p>') + tbl(
+        tblRow('<b>Target, level Good</b>' + slG(F.conf, 'Target') + '<small>' + (F.essHome > 0 ? (F.target / F.ess).toFixed(1) + ' months of essential spending' : '') + '</small>', '<b>' + both(F.target, F.targetHome) + '</b>', 'on') +
+        tblRow('Months to save it from what is left after rent<small>From zero, if all of it is saved. ' + (F.monthsWhy ? esc(F.monthsWhy) : 'Food and the rest of your essentials still have to come out of it.') + '</small>', F.months == null ? slV(null) : gone(F.months), 'sum') +
+        tblRow('Months to save it after all essentials<small>' + (F.spare > 0 ? home(F.spareHome) + ' a month stays once the essential spending above is paid.' : 'The essential spending above is ' + home(-F.spareHome) + ' a month more than the net pay.') + '</small>', gone(F.monthsSpare), 'sum') +
+        (F.eligible ? tblRow('Unemployment benefit, first months<small>For ' + Math.round(F.benefitMonths) + ' months at most.</small>', both(F.benefit, SL.conv(F.benefit, d.cur, d.pcur))) : '') +
+        LEVELS.map((l, i) => i === PL.TARGET ? '' : tblRow('Level ' + l.name, both(F.T[i], SL.conv(F.T[i], d.cur, d.pcur)))).join('')) +
+        '<div class="btnrow" style="margin-top:14px"><button type="button" class="btn sm" data-slcountry="' + F.code + '">Open ' + esc(A.name) + ' in Score</button></div>';
+    } else $('sdFund').innerHTML = '<p class="pl-say blank"><b>' + (F.state === 'none' ? 'No benefit rules, so no target.' : 'Not known.') + '</b> ' + esc(F.why) + '</p>' +
+      (F.state === 'none' && c.jobLoss ? '<p class="ink2" style="margin:14px 0 0">What we do know about losing the job there:</p><dl class="sl-dl">' + c.jobLoss.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl><ul class="sl-src" style="margin-top:12px">' + (c.jobSrc || []).map(x => '<li>' + slLink(x[0], x[1]) + '</li>').join('') + '</ul>' : '');
+
+    /* keep it */
+    const q = myPlan(), i = d.inputs, same = q && q.city === k && q.ind === u.ind && ['cost', 'net', 'rent', 'ess', 'cur'].every(x => (q[x] == null ? null : q[x]) === (i[x] == null ? null : i[x]));
+    $('sdPlan').innerHTML = '<div class="cardhead" style="margin:0"><div><h2>' + (same ? 'This is your plan' : 'Keep this?') + '</h2><p>' + (same ? 'It is shown at the top of the salary board, on this device and in your own sync if you switched it on.' : 'So far this is only a draft on this device. It changes nothing in your profile or your score. “Use as my plan” keeps the city, the industry and the four amounts, and shows them at the top of the board.' + (q ? ' It replaces your plan for ' + esc(SL.CITY[q.city].name) + '.' : '')) + '</p></div>' +
+      '<div class="btnrow">' + (same ? '<button type="button" class="btn" data-plandel>Remove my plan</button>' : '<button type="button" class="btn go" data-planset>Use as my plan</button>') + '</div></div>';
+    $('sdNotes').innerHTML = ['Net pay, rent and access points are the ones of the salary board. A dotted line means modelled, a letter is the grade: A ' + SL_G.A + ', B ' + SL_G.B + ', C ' + SL_G.C + ', D ' + SL_G.D + '. A result has the weakest grade of what went into it.',
+      p.household === 'single' ? '' : 'Your second net pay is not counted here, neither now nor there. Tax is that of one single person.',
+      two ? 'Exchange rate ' + d.pcur + ' to ' + d.cur + ' of ' + slDay(SD.FX.date) + '. A later rate moves every figure.' : '',
+      app ? 'Benefit rules as of ' + dateOf('rules') + ', with the age and the years worked of your Score profile. ' + (F.severance ? 'Severance of ' + loc(F.severance) + ' comes from your ' + c.name + ' profile. ' : 'No severance pay is counted. ') + (F.otherIncome ? 'Other income of ' + loc(F.otherIncome) + ' a month from your Score profile keeps coming. ' : '') + (F.notes.includes('health-home') ? 'Where you pay a health premium at home, it is still inside your essential spending. ' : '') : '',
+      'The payback leaves out what a move changes later: pay rises, a partner’s job, tax in the year of the move, trips home.'].filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('');
+    renderStamps();
+  }
+  /** the plan at the top of the board */
+  function slPlanCard() {
+    const q = myPlan(), box = $('slPlan'); box.hidden = !q; if (!q) { box.textContent = ''; return; }
+    const d = sdRun(q.city, slInd(q.ind) ? q.ind : 'all', q), t = sdPayText(d), F = d.fund, h = x => slF(x, d.pcur);
+    box.innerHTML = '<div class="cardhead" style="margin:0"><div><div class="eyebrow">Your plan' + (/^\d{4}-\d{2}-\d{2}$/.test(q.at) ? ' · kept on ' + esc(slDay(q.at)) : '') + '</div><h2>' + esc(flagCC(d.row.c.flag) + ' ' + d.row.city.name + ', ' + indName(q.ind).toLowerCase()) + '</h2><p><b>' + esc(t[1]) + '.</b> ' + esc(t[2]) + (F.state === 'ok' ? ' Safety net there: ' + slV(h(F.targetHome), 'modelled') + '.' : F.state === 'none' ? ' ' + esc(F.why) : '') + '</p></div>' +
+      '<div class="btnrow"><button type="button" class="btn sm" data-planopen>Open</button><button type="button" class="btn sm" data-plandel>Remove</button></div></div>';
+  }
+
   function renderSalaries() {
-    const u = slU(), open = u.open && SL.CITY[u.open] ? u.open : null;
-    $('slBoard').hidden = !!open; $('slDetail').hidden = !open;
+    const u = slU(), open = u.open && SL.CITY[u.open] ? u.open : null, dec = !!open && u.view === 'decide';
+    $('slBoard').hidden = !!open; $('slDetail').hidden = !open || dec; $('slDecide').hidden = !dec;
+    if (dec) { if (!$('slDecide').contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') sdFill(); sdRender(); return; }
     if (open) { slDetail(open); return; }
+    slPlanCard();
     if (!$('slBoard').contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') slFill(); // never take a field away while it is being edited
     slHead(); slRenderList(); slRenderGaps();
   }
@@ -1110,7 +1201,12 @@
     const touch = () => { delete slP().example; save(); };
     const soon = () => { clearTimeout(t); t = setTimeout(() => { slHead(); slRenderList(); }, 90); };
     root.addEventListener('input', e => {
-      const x = e.target, k = x.dataset.sl; if (!k || x.tagName === 'SELECT') return;
+      const x = e.target, k = x.dataset.sl;
+      if (x.dataset.sd) { // a draft: kept on this device, in the currency shown
+        const u = slU(), d = sdDraft(), i = PL.moveInputs(SL, d, slP()), keep = { cur: i.cur }; SD_KEYS.forEach(q => { if (d[q] !== undefined) keep[q] = i[q]; }); keep[x.dataset.sd] = typed(x);
+        u.move = keep; save(); clearTimeout(t); t = setTimeout(sdRender, 90); return;
+      }
+      if (!k || x.tagName === 'SELECT') return;
       slP()[k] = k === 'net2' && !(x.value !== '' && Number(x.value) >= 0) ? null : x.value === '' ? 0 : Math.max(0, Number(x.value) || 0); touch(); soon();
     });
     root.addEventListener('change', e => {
@@ -1127,8 +1223,12 @@
       if (b.id === 'slEdit') { u.edit = !u.edit; save(); slHead(); if (u.edit) $('slYears').focus({ preventScroll: true }); }
       else if (d.slsort) { u.sort = d.slsort; save(); slHead(); slRenderList(); }
       else if (d.slreset != null) { u.auth = 'all'; u.hub = false; save(); slFill(); slHead(); slRenderList(); }
-      else if (d.slopen) { u.open = d.slopen; save(); renderSalaries(); window.scrollTo(0, 0); $('slDName').focus({ preventScroll: true }); }
-      else if (d.slback != null) { u.open = null; save(); slFill(); renderSalaries(); $('slTop').focus({ preventScroll: true }); $('slBoard').scrollIntoView({ block: 'start', behavior: 'instant' }); }
+      else if (d.sldecide) { u.open = d.sldecide; u.view = 'decide'; save(); renderSalaries(); window.scrollTo(0, 0); $('sdName').focus({ preventScroll: true }); }
+      else if (d.planset != null) { const i = PL.moveInputs(SL, sdDraft(), slP()), n = new Date(), was = S.plan; S.plan = { city: u.open, ind: u.ind, cost: i.cost, net: i.net, rent: i.rent, ess: i.ess, cur: i.cur, at: PL.addMonths(PL.today(n), 0) }; save(); sdRender(); $('sdPlan').querySelector('button').focus({ preventScroll: true }); toast('Kept as your plan.', () => { if (was) S.plan = was; else delete S.plan; save(); renderSalaries(); }); }
+      else if (d.planopen != null) { const q = myPlan(); if (!q) return; u.open = q.city; u.ind = slInd(q.ind) ? q.ind : 'all'; u.view = 'decide'; u.move = { cost: q.cost, net: q.net, rent: q.rent, ess: q.ess, cur: q.cur }; save(); renderSalaries(); window.scrollTo(0, 0); $('sdName').focus({ preventScroll: true }); }
+      else if (d.plandel != null) { const was = S.plan; delete S.plan; save(); renderSalaries(); toast('Plan removed.', () => { S.plan = was; save(); renderSalaries(); }); }
+      else if (d.slopen) { u.open = d.slopen; delete u.view; save(); renderSalaries(); window.scrollTo(0, 0); $('slDName').focus({ preventScroll: true }); }
+      else if (d.slback != null) { u.open = null; delete u.view; save(); slFill(); renderSalaries(); $('slTop').focus({ preventScroll: true }); $('slBoard').scrollIntoView({ block: 'start', behavior: 'instant' }); }
       else if (d.slcountry) openCountry(d.slcountry);
     });
   })();
@@ -1511,10 +1611,201 @@
     });
   }
 
+  // ---------- goals with dates ----------
+  const slot = k => '[data-ex="' + k + '"]';
+  /* S.goals and S.cashflow start as invented examples that are only shown. The first edit keeps them, marked `ex`, until the
+     person says they are theirs or empties them. */
+  const pageCur = x => x && typeof x === 'object' && D.FX[x.cur] > 0 ? x.cur : null;
+  const conv2 = (x, from, to) => x / D.FX[from] * D.FX[to];
+  function exNote(k, stored, has) {
+    const n = document.querySelector(slot(k)); n.hidden = !(stored == null || (stored.ex && has)); if (n.hidden) return;
+    n.innerHTML = (stored == null ? '<b>Invented example.</b> Change anything to start from it, or start with your own.' : '<b>Part of this is still the invented example.</b> Go through every line.') + '<div class="btnrow" style="margin-top:8px">' +
+      (stored == null ? '' : '<button type="button" class="btn sm" data-exok="' + k + '">All of it is mine now</button>') + '<button type="button" class="btn sm" data-exnew="' + k + '">Start empty</button></div>';
+  }
+  function curNote(k, stored) {
+    const n = document.querySelector('[data-curnote="' + k + '"]'), have = pageCur(stored), want = C[S.active].cur; n.hidden = !have || have === want; if (n.hidden) return;
+    n.innerHTML = 'These amounts are in ' + have + '. Your Score page is on ' + esc(C[S.active].name) + ' (' + want + ').<div class="btnrow" style="margin-top:8px"><button type="button" class="btn sm" data-curconv="' + k + '">Convert to ' + want + ' at the rate of ' + dateOf('fx') + '</button></div>';
+  }
+  const glView = () => { const g = S.goals == null ? PL.exampleGoals() : PL.cleanGoals(S.goals); if (!(D.FX[g.cur] > 0)) g.cur = C[S.active].cur; return g; };
+  const glOwn = () => { S.goals = glView(); return S.goals; };
+  /** what the rest of the app says about the same money, in the currency of the goals */
+  function glCtx(g) {
+    const p = prof(), r = res(), st = N.strategy(r, p), from = C[S.active].cur, to = x => conv2(x, from, g.cur), here = new Set(Object.values(g.items).map(x => x.src).filter(Boolean)), rest = (p.goals || []).filter(x => x && !here.has(x.id));
+    return { st, r, rest, capacity: p.monthlySaving > 0 ? to(p.monthlySaving) : null, fund: to(st.split.net), debt: to(st.split.debt), cash: to(Math.max(0, p.savings || 0)), wealth: to(ST.liquid(ST.reservesOf(p))),
+      others: { n: rest.length, monthly: to(st.plans.filter(x => rest.some(y => y.id === x.id)).reduce((a, x) => a + x.alloc, 0)), saved: to(rest.reduce((a, x) => a + Math.max(0, Number(x.saved) || 0), 0)) } };
+  }
+  let glKey = '';
+  function glBuild(g) {
+    const key = g.cur + '|' + Object.keys(g.items).join(','), box = $('glList'); if (key === glKey && box.contains(document.activeElement)) return; glKey = key;
+    const fld = (id, k, lab, attrs, cls) => '<div class="field' + (cls || '') + '"><label for="' + k + '-' + id + '">' + lab + '</label><input id="' + k + '-' + id + '" data-gl="' + id + '" data-k="' + k + '" ' + attrs + '></div>', money = 'type="number" inputmode="decimal" min="0" step="10"';
+    box.innerHTML = Object.keys(g.items).map(k => { const id = escH(k); return '<div class="goal"><div class="gf gf5">' + fld(id, 'name', 'Goal', 'type="text" maxlength="60" placeholder="What for?"', ' gname') + fld(id, 'amount', 'Costs (' + g.cur + ')', money) + fld(id, 'date', 'By', 'type="date"') + fld(id, 'saved', 'Put aside already', money) + fld(id, 'monthly', 'You pay a month', money) +
+      '<button class="rm" type="button" data-gldel="' + id + '" title="Remove this goal">×</button></div><div class="gplan" id="glp-' + id + '"></div></div>'; }).join('') || '<p class="ink2">No goals yet. Add the first one.</p>';
+    box.querySelectorAll('[data-gl]').forEach(i => { const v = g.items[i.dataset.gl][i.dataset.k]; i.value = v == null ? '' : v; });
+    box.querySelectorAll('[data-gldel]').forEach(b => b.setAttribute('aria-label', 'Remove ' + (g.items[b.dataset.gldel].name || 'this goal')));
+  }
+  function renderGoals() { const g = glView(); glBuild(g); glOut(g); }
+  function glOut(g) {
+    const x = glCtx(g), L = PL.ladder(g, x), f0 = v => slF(v, g.cur), up = v => slF(Math.ceil(v - 1e-6), g.cur), M = L.month, V = L.saved, who = q => esc(q.name || 'A goal without a name');
+    exNote('goals', S.goals, L.goals.length > 0); curNote('goals', S.goals);
+    document.querySelectorAll('[data-glcur]').forEach(e => { e.textContent = g.cur; });
+    /* each goal */
+    L.goals.forEach(q => {
+      const b = $('glp-' + q.id); if (!b) return; const need = q.need == null ? 0 : Math.ceil(q.need - 1e-6), pay = q.monthly || 0;
+      b.innerHTML = { done: '<span class="gst done">Paid for</span>Nothing more to put aside.' + (pay ? ' The ' + f0(pay) + ' a month is free for something else.' : ''),
+        ok: '<span class="gst ok">On track</span>Needs <b>' + f0(need) + ' a month</b> for ' + nMonths(q.payments) + ', and you pay ' + f0(pay) + '.' + (q.lands && q.lands < q.date ? ' Ready around ' + slDay(q.lands) + '.' : ''),
+        short: '<span class="gst short">Short</span>Needs <b>' + f0(need) + ' a month</b> for ' + nMonths(q.payments || 0) + '; you pay ' + f0(pay) + ', which is ' + f0(need - pay) + ' too little. On the date ' + f0(q.missing) + ' would be missing' + (q.lands ? '; at this pace it is ready around ' + slDay(q.lands) : '') + '.',
+        past: '<span class="gst short">Date passed</span><b>' + f0(q.rest || 0) + '</b> is still missing. Pick a new date.', nodate: '<span class="gst short">No date</span>Pick a date to see what it needs a month.' + (q.lands ? ' At this pace it is ready around ' + slDay(q.lands) + '.' : ''), blank: 'Enter what it costs and by when.' }[q.status] +
+        (q.status === 'ok' && M.unreached.includes(q) ? '<div class="pl-warn">Only if the money is there: ' + (q.covered > 0.5 ? 'just ' + f0(q.covered) : 'nothing') + ' is left for it once your safety net and the earlier goals are paid.</div>' : '');
+    });
+    /* does it fit */
+    const say = (k, h, t) => '<p class="pl-say ' + k + '"><b>' + h + '</b> ' + t + '</p>', out = [];
+    if (M.state === 'over') out.push(say('short', f0(M.over) + ' a month is promised twice.', 'You promised ' + f0(M.total) + ' a month, but you save ' + f0(M.capacity) + '.' + (M.unreached.length ? ' The money runs out before ' + M.unreached.map(q => '<b>' + who(q) + '</b> (' + f0(q.covered) + ' of ' + f0(q.monthly) + ')').join(', ') + '.' : '') + ' Pay less into something, move a date, or save more.'));
+    else if (M.state === 'unknown') out.push(M.total > 0.5 ? say('short', 'Nothing covers these ' + f0(M.total) + ' a month yet.', 'What you save a month is blank or 0 on the <a href="#score" data-go="score">Score page</a>.') : say('blank', 'Nothing to check yet.', 'What you save a month is blank or 0 on the <a href="#score" data-go="score">Score page</a>.'));
+    else out.push(say('ok', 'The monthly payments fit.', f0(M.total) + ' of the ' + f0(M.capacity) + ' you save a month is promised, ' + f0(-M.over) + ' is free.'));
+    if (M.capacity != null && M.needAll > M.capacity + 0.5 && L.goals.some(q => q.status === 'short' || M.unreached.includes(q))) out.push(say('blank', 'To hit every date', 'you would need ' + up(M.needAll) + ' a month, ' + up(M.needAll - M.capacity) + ' more than you save.'));
+    if (V.state === 'over') out.push(say('short', f0(V.total - V.wealth) + ' put aside is counted twice.', 'Your goals hold ' + f0(V.total) + ' already, but everything you own on the Score and Fortress pages comes to ' + f0(V.wealth) + '.'));
+    else if (V.state === 'assets') out.push(say('short', 'Your goals hold more than your savings.', f0(V.total) + ' is put aside for goals, your savings are ' + f0(V.cash) + '. The other ' + f0(V.over) + ' would have to come from funds or shares, or it is counted twice.'));
+    if (V.total > 0.5 && V.state !== 'unknown') {
+      const p = prof(), free = conv2(V.free, g.cur, C[S.active].cur), a = x.r, b = N.compute(S.active, Object.assign({}, p, { savings: free }), S.asm);
+      out.push(say(V.state === 'shared' ? 'blank' : 'short', 'Your safety net counts this money too.', 'The Score looks at all ' + f0(V.cash) + ' of your savings. Without the ' + f0(Math.min(V.total, V.cash)) + ' that belongs to goals, ' + f0(V.free) + ' is left for a job loss: ' + (b.scoreInt === a.scoreInt ? 'your score stays ' + a.scoreInt + '.' : 'a score of ' + b.scoreInt + ' (' + esc(b.band.name) + ') instead of ' + a.scoreInt + ' (' + esc(a.band.name) + ').') + ' If you keep the goal money apart from these savings, ignore this.'));
+    }
+    $('glVerdict').innerHTML = out.join('');
+    if (document.activeElement !== $('glFund')) $('glFund').value = g.fund == null ? '' : g.fund;
+    $('glFund').placeholder = String(Math.round(x.fund)); $('glFundH').textContent = L.fundTyped ? 'As you typed it. Empty the field to follow the Strategy card on the Score page (' + f0(x.fund) + ').' : 'From the Strategy card on the Score page: ' + f0(x.fund) + ' of what you save. Type your own amount to change it here only.';
+    $('glTable').innerHTML = '<table class="sl-t"><thead><tr><th>Promised a month</th><th>Pays</th><th>Needs</th></tr></thead><tbody>' + [['Safety net', L.fund, L.fund]].concat(L.debt > 0.5 ? [['Paying off debt, from the Strategy card', L.debt, L.debt]] : [], L.others.n ? [[L.others.n + (L.others.n === 1 ? ' goal' : ' goals') + ' in the Strategy card on the Score page', L.others.monthly, L.others.monthly]] : [], L.goals.map(q => [who(q) + (q.date ? '<small>' + slDay(q.date) + '</small>' : ''), q.status === 'done' ? 0 : q.monthly || 0, q.status === 'done' ? 0 : q.need]))
+      .map(z => '<tr><th scope="row">' + z[0] + '</th><td>' + f0(z[1]) + '</td><td>' + (z[2] == null ? slV(null) : up(z[2])) + '</td></tr>').join('') + '<tr class="sum"><th scope="row">Together</th><td>' + f0(M.total) + '</td><td>' + up(M.needAll) + '</td></tr><tr><th scope="row">You save a month</th><td>' + (M.capacity == null ? slV(null) : f0(M.capacity)) + '</td><td></td></tr>' + (M.over == null ? '' : '<tr class="sum"><th scope="row">' + (M.over > 0.5 ? 'Promised twice' : 'Free') + '</th><td>' + f0(Math.abs(M.over)) + '</td><td></td></tr>') + '</tbody></table>';
+    const cp = $('glCopy'); cp.hidden = !x.rest.length; cp.textContent = 'Copy ' + (x.rest.length === 1 ? 'the goal' : x.rest.length + ' goals') + ' from the Strategy card';
+  }
+  const newId = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  (function () {
+    const root = $('p-goals');
+    root.addEventListener('input', e => {
+      const x = e.target, d = x.dataset;
+      if (d.gl) { const g = glOwn(), it = g.items[d.gl]; if (!it) return; it[d.k] = d.k === 'name' ? x.value : d.k === 'date' ? (PL.day(x.value) ? x.value : '') : typed(x); save(); glOut(g); }
+      else if (x.id === 'glFund') { const g = glOwn(); g.fund = typed(x); save(); glOut(g); }
+    });
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'glAdd') {
+        const g = S.goals == null ? (S.goals = { cur: C[S.active].cur, fund: null, items: {} }) : glOwn(), id = newId(); // from the example, one's own list starts clean
+        g.items[id] = { name: '', amount: null, date: '', saved: null, monthly: null }; save(); glKey = ''; renderGoals(); const i = $('name-' + id); if (i) i.focus();
+      } else if (b.dataset.gldel) {
+        const before = S.goals == null ? null : JSON.parse(JSON.stringify(S.goals)), g = glOwn(), n = g.items[b.dataset.gldel].name; delete g.items[b.dataset.gldel]; save(); glKey = ''; renderGoals(); $('glAdd').focus({ preventScroll: true });
+        toast((n || 'Goal') + ' removed.', () => { if (before == null) delete S.goals; else S.goals = before; save(); glKey = ''; renderGoals(); });
+      } else if (b.id === 'glCopy') {
+        const g = S.goals == null ? (S.goals = { cur: C[S.active].cur, fund: null, items: {} }) : glOwn(), x = glCtx(g), from = C[S.active].cur, r0 = v => Math.round(conv2(Math.max(0, Number(v) || 0), from, g.cur));
+        x.rest.forEach(o => { const dt = PL.day(o.date), pl = x.st.plans.find(z => z.id === o.id); g.items[newId()] = { name: o.name || '', amount: r0(o.amount), saved: r0(o.saved), monthly: pl ? r0(pl.alloc) : null, date: dt ? dt[0] + '-' + String(dt[1]).padStart(2, '0') + '-' + String(dt[2]).padStart(2, '0') : '', src: o.id }; });
+        save(); glKey = ''; renderGoals(); toast('Copied. The goals in the Strategy card stay, and are not counted twice here.');
+      }
+    });
+  })();
+
+  // ---------- timing inside a month ----------
+  let cfDays = 0, cfKey = '';
+  const cfView = () => { const f1 = S.cashflow == null ? PL.exampleFlow() : PL.cleanFlow(S.cashflow); if (!(D.FX[f1.cur] > 0)) f1.cur = C[S.active].cur; return f1; };
+  const cfOwn = () => { S.cashflow = cfView(); return S.cashflow; };
+  function cfBuild(f1) {
+    const page = $('p-cashflow'), busy = page.contains(document.activeElement) && document.activeElement.tagName === 'INPUT', key = f1.cur + '|' + Object.keys(f1.bills).join(','); if (key === cfKey && busy) return; cfKey = key;
+    page.querySelectorAll('[data-cf]').forEach(i => { const v = f1[i.dataset.cf]; i.value = v == null ? '' : v; flagInput(i, true); });
+    page.querySelectorAll('[data-cfcur]').forEach(e => { e.textContent = f1.cur; });
+    $('cfBills').innerHTML = Object.keys(f1.bills).map(k => { const id = escH(k); return '<div class="cf-line"><div class="field cf-name"><label for="cfn-' + id + '">Bill</label><div class="inp"><input class="nounit" id="cfn-' + id + '" data-cfb="' + id + '" data-k="name" type="text" maxlength="60" placeholder="What for?"></div></div><div class="field"><label for="cfd-' + id + '">Day</label><div class="inp"><input class="nounit" id="cfd-' + id + '" data-cfb="' + id + '" data-k="day" type="number" inputmode="numeric" min="1" max="31" step="1"></div></div><div class="field"><label for="cfa-' + id + '">Amount</label><div class="inp"><input id="cfa-' + id + '" data-cfb="' + id + '" data-k="amount" type="number" inputmode="decimal" min="0" step="5"><span class="unit" data-cfcur>' + f1.cur + '</span></div></div><button class="rm" type="button" data-cfdel="' + id + '" title="Remove this bill">×</button></div>'; }).join('') || '<p class="ink2">No bills yet.</p>';
+    $('cfBills').querySelectorAll('[data-cfb]').forEach(i => { const v = f1.bills[i.dataset.cfb][i.dataset.k]; i.value = v == null ? '' : v; });
+    $('cfBills').querySelectorAll('[data-cfdel]').forEach(b => b.setAttribute('aria-label', 'Remove ' + (f1.bills[b.dataset.cfdel].name || 'this bill')));
+  }
+  function renderCashflow() { const f1 = cfView(); cfBuild(f1); cfOut(f1); }
+  const dayWord = r => r[0] === r[1] ? 'day ' + r[0] : 'days ' + r[0] + ' to ' + r[1];
+  /** the days below zero as spans: [[15, 27]] */
+  const spans = list => list.reduce((a, x) => { const l = a[a.length - 1]; if (l && l[1] === x.day - 1) l[1] = x.day; else a.push([x.day, x.day]); return a; }, []);
+  function cfOut(f1) {
+    const t = new Date(), thisMonth = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); if (!cfDays) cfDays = thisMonth;
+    const m = PL.month(f1, cfDays), f0 = v => slF(v, f1.cur);
+    exNote('cashflow', S.cashflow, true); curNote('cashflow', S.cashflow);
+    document.querySelectorAll('[data-cflen]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.cflen) === cfDays)));
+    $('cfSub').textContent = 'A month of ' + cfDays + ' days' + (cfDays === thisMonth ? ', like this one' : '') + '. Rent and bills go out before the salary of the same day.' + (m.moved.length ? ' Moved to day ' + cfDays + ': ' + m.moved.map(e => e.name + ' (day ' + e.asked + ')').join(', ') + '.' : '');
+    $('cfSkip').textContent = m.skipped.length ? 'Not counted: ' + m.skipped.map(s => s.name + ' (' + s.why + ')').join(', ') + '.' : '';
+    const has = m.start != null, say = (k, h, x) => '<p class="pl-say ' + k + '"><b>' + h + '</b> ' + x + '</p>', out = [];
+    $('cfChart').hidden = !has; document.querySelector('.cf-days').hidden = !has || !m.events.length;
+    if (!has) { $('cfVerdict').innerHTML = say('blank', 'No starting balance.', 'Enter what is in the account at the start of day 1.'); $('cfChart').textContent = ''; $('cfDays').textContent = ''; $('cfLens').innerHTML = '<p class="ink2">Needs a starting balance.</p>'; return; }
+    const low = m.lowest, neg = m.negative, sp = spans(neg), when = low.before ? 'before the first payment' : 'on day ' + low.day, only = neg.length > 0 && neg.every(x => x.back);
+    if (neg.length) out.push(say('short', 'The account goes below zero on ' + sp.map(dayWord).join(' and ') + '.', only ? 'It lasts only until the salary of the same day arrives. If your bank books the salary first, it does not happen.' : 'The lowest point is ' + f0(low.v) + ' ' + when + '. To stay above zero, start the month with ' + slF(Math.ceil(-low.v - 1e-6), f1.cur) + ' more, or move a payment to after the salary.'));
+    else out.push(say('ok', 'The account stays above zero.', 'The lowest point is ' + f0(low.v) + ' ' + when + '.' + (m.events.length ? '' : ' No salary, rent or bill is entered yet.')));
+    if (m.change < -0.5) out.push(say('short', 'Each month ends ' + f0(-m.change) + ' lower than it began.', 'The next one starts lower, so better timing alone does not solve it.'));
+    const tile = (k, v, s, bad) => '<div class="tile' + (bad ? ' alert' : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + s + '</div></div>';
+    $('cfVerdict').innerHTML = out.join('') + '<div class="tiles cf-tiles">' + tile('Lowest balance', f0(low.v), when, low.v < -0.005) + tile('Days below zero', String(neg.length), neg.length ? sp.map(dayWord).join(', ') : 'none', neg.length > 0) + tile('End of the month', f0(m.end), (m.change >= 0 ? '+' : '−') + f0(Math.abs(m.change)) + ' over the month', m.end < -0.005) + tile('Needed on day 1', slF(Math.ceil(Math.max(0, m.need) - 1e-6), f1.cur), 'so that it never falls below zero') + '</div>';
+    cfDraw(m, f1.cur);
+    const names = l => l.map(e => esc(e.name) + (e.asked > m.days ? ' (day ' + e.asked + ')' : '')).join(', ');
+    $('cfDays').innerHTML = '<table class="sl-t"><thead><tr><th>Day</th><th>Out</th><th>In</th><th>Lowest</th><th>End of day</th></tr></thead><tbody>' + m.rows.filter(r => r.events.length).map(r => { const o = r.events.filter(e => e.amount < 0).reduce((a, e) => a - e.amount, 0), i = r.events.filter(e => e.amount > 0).reduce((a, e) => a + e.amount, 0); return '<tr' + (r.low < -0.005 ? ' class="on"' : '') + '><th scope="row">' + r.day + '<small>' + names(r.events) + '</small></th><td>' + (o ? '−' + f0(o) : '') + '</td><td>' + (i ? '+' + f0(i) : '') + '</td><td>' + f0(r.low) + '</td><td>' + f0(r.close) + '</td></tr>'; }).join('') + '</tbody></table>';
+    $('cfLens').innerHTML = '<table class="sl-t"><thead><tr><th>Days</th><th>Lowest</th><th>On day</th><th>Below zero</th><th>End</th></tr></thead><tbody>' + PL.lengths(f1).map(x => '<tr' + (x.days === cfDays ? ' class="on"' : '') + '><th scope="row">' + x.days + (x.days === 28 ? '<small>February</small>' : x.days === 29 ? '<small>February, leap year</small>' : '') + '</th><td>' + f0(x.lowest.v) + '</td><td>' + (x.lowest.before ? 'start' : x.lowest.day) + '</td><td>' + (x.negative.length ? x.negative.length + (x.negative.length === 1 ? ' day' : ' days') : 'never') + '</td><td>' + f0(x.end) + '</td></tr>').join('') + '</tbody></table>';
+  }
+  /** the balance as steps: one line, in the warning colour where it is below zero, with the lowest point named */
+  function cfDraw(m, cur) {
+    const box = $('cfChart'), f0 = v => slF(v, cur); box.textContent = '';
+    const W = Math.max(300, box.clientWidth || 720), H = W < 520 ? 230 : 270, n = m.days, vals = m.rows.reduce((a, r) => a.concat(r.low, r.close), [0, m.start]);
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 1) hi = lo + 1; const st = niceStep(hi - lo, 4); lo = Math.floor(lo / st) * st; hi = Math.ceil((hi + (hi - lo) * 0.04) / st) * st;
+    let wide = 0; for (let v = lo; v <= hi + 1e-6; v += st) wide = Math.max(wide, f0(v).length);
+    const g = { l: Math.round(wide * 6.4 + 14), r: 14, t: 16, b: 32 }, pw = W - g.l - g.r, ph = H - g.t - g.b, x = d => g.l + (d - 0.5) / n * pw, y = v => g.t + (hi - v) / (hi - lo) * ph;
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Balance of the account through the month. Lowest: ' + f0(m.lowest.v) + (m.lowest.before ? ' at the start' : ' on day ' + m.lowest.day) + '.' });
+    for (let v = lo; v <= hi + 1e-6; v += st) { const z = Math.abs(v) < 1e-6; svg.appendChild(sv('line', { x1: g.l, x2: W - g.r, y1: y(v), y2: y(v), stroke: z ? 'var(--ink-2)' : 'var(--line)', 'stroke-width': 1 })); const t = sv('text', { x: g.l - 8, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = f0(z ? 0 : v); svg.appendChild(t); }
+    [1, 5, 10, 15, 20, 25, n].forEach(d => { const t = sv('text', { x: x(d), y: H - g.b + 17, 'text-anchor': 'middle' }); t.textContent = d; svg.appendChild(t); });
+    const xl = sv('text', { x: W - g.r, y: H - 1, 'text-anchor': 'end' }); xl.textContent = 'day of the month'; svg.appendChild(xl);
+    let p = 'M' + g.l + ',' + y(m.start).toFixed(1); m.rows.forEach(r => { [r.open, r.low, r.close].forEach(v => { p += 'L' + x(r.day).toFixed(1) + ',' + y(v).toFixed(1); }); }); p += 'L' + (W - g.r) + ',' + y(m.end).toFixed(1);
+    const defs = sv('defs', {}), clip = (id, y0, h) => { const c = sv('clipPath', { id }); c.appendChild(sv('rect', { x: 0, y: y0, width: W, height: Math.max(0, h) })); defs.appendChild(c); };
+    clip('cfUp', 0, y(0) + 0.5); clip('cfLow', y(0) + 0.5, H); svg.appendChild(defs);
+    svg.appendChild(sv('path', { d: p + 'V' + y(0) + 'H' + g.l + 'Z', fill: 'var(--crit)', 'fill-opacity': 0.14, 'clip-path': 'url(#cfLow)' }));
+    [['cfUp', 'var(--s-a)'], ['cfLow', 'var(--crit)']].forEach(c => svg.appendChild(sv('path', { d: p, fill: 'none', stroke: c[1], 'stroke-width': 2, 'stroke-linejoin': 'round', 'clip-path': 'url(#' + c[0] + ')' })));
+    const lx = m.lowest.before ? g.l : x(m.lowest.day), ly = y(m.lowest.v), end = lx > g.l + pw * 0.55; svg.appendChild(sv('circle', { cx: lx, cy: ly, r: 5, fill: m.lowest.v < -0.005 ? 'var(--crit)' : 'var(--s-a)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+    const lt = sv('text', { x: lx + (end ? -10 : 10), y: ly > H - g.b - 14 ? ly - 9 : ly + 16, 'text-anchor': end ? 'end' : 'start', style: 'fill:var(--ink);font-weight:650;font-size:12px' }); lt.textContent = 'Lowest ' + f0(m.lowest.v); svg.appendChild(lt);
+    const cross = sv('line', { x1: 0, x2: 0, y1: g.t, y2: H - g.b, stroke: 'var(--ink-2)', 'stroke-width': 1, visibility: 'hidden' }); svg.appendChild(cross);
+    const hit = sv('rect', { x: g.l, y: g.t, width: pw, height: ph, fill: 'transparent', tabindex: '0', 'aria-label': 'Chart area. Use the arrow keys to move through the days.' }); svg.appendChild(hit); box.appendChild(svg);
+    const tip = el('div', { class: 'tip', hidden: '', role: 'status' }); box.appendChild(tip);
+    const show = d => {
+      d = Math.max(1, Math.min(n, d)); hit._d = d; const r = m.rows[d - 1], line = (l, v) => tip.appendChild(el('div', { class: 'r cf-r' }, [el('span', { text: l }), el('b', { text: v })]));
+      cross.setAttribute('x1', x(d)); cross.setAttribute('x2', x(d)); cross.setAttribute('visibility', 'visible'); tip.textContent = ''; tip.appendChild(el('div', { class: 'h', text: 'Day ' + d }));
+      r.events.forEach(e => line(e.name, (e.amount < 0 ? '−' : '+') + f0(Math.abs(e.amount)))); if (r.low !== r.close) line('Lowest', f0(r.low)); line('End of day', f0(r.close)); tip.hidden = false;
+      const bw = box.clientWidth, k = bw / W, px = x(d) * k, tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(bw - tw, px + 12 > bw - tw ? px - tw - 12 : px + 12)) + 'px'; tip.style.top = g.t * k + 'px';
+    };
+    const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); }, at = ev => { const b = svg.getBoundingClientRect(); show(Math.round(((ev.clientX - b.left) / b.width * W - g.l) / pw * n + 0.5)); };
+    hit.addEventListener('pointermove', at); hit.addEventListener('pointerdown', at); hit.addEventListener('pointerleave', hide); hit.addEventListener('focus', () => show(hit._d || m.lowest.day)); hit.addEventListener('blur', hide);
+    hit.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); show((hit._d || 1) + (ev.key === 'ArrowRight' ? 1 : -1)); } });
+  }
+  (function () {
+    const root = $('p-cashflow');
+    const dayOk = x => { const v = x.value === '' ? null : Number(x.value), ok = v == null || (Number.isInteger(v) && v >= 1 && v <= 31); flagInput(x, ok && !(x.validity && x.validity.badInput)); return ok ? v : null; };
+    root.addEventListener('input', e => {
+      const x = e.target, d = x.dataset, own = d.cf || d.cfb ? cfOwn() : null; if (!own) return;
+      if (d.cf === 'start') { const v = x.value === '' ? null : Number(x.value); own.start = v != null && isFinite(v) ? v : null; flagInput(x, !(x.validity && x.validity.badInput)); }
+      else if (d.cf) own[d.cf] = /Day$/.test(d.cf) ? dayOk(x) : typed(x);
+      else if (own.bills[d.cfb]) own.bills[d.cfb][d.k] = d.k === 'name' ? x.value : d.k === 'day' ? dayOk(x) : typed(x);
+      save(); cfOut(own);
+    });
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.cflen) { cfDays = Number(b.dataset.cflen); cfOut(cfView()); }
+      else if (b.id === 'cfAdd') { const own = cfOwn(), id = newId(); own.bills[id] = { name: '', day: null, amount: null }; save(); cfKey = ''; renderCashflow(); const i = $('cfn-' + id); if (i) i.focus(); }
+      else if (b.dataset.cfdel) {
+        const before = S.cashflow == null ? null : JSON.parse(JSON.stringify(S.cashflow)), own = cfOwn(), nm = own.bills[b.dataset.cfdel].name; delete own.bills[b.dataset.cfdel]; save(); cfKey = ''; renderCashflow(); $('cfAdd').focus({ preventScroll: true });
+        toast((nm || 'Bill') + ' removed.', () => { if (before == null) delete S.cashflow; else S.cashflow = before; save(); cfKey = ''; renderCashflow(); });
+      }
+    });
+    /* the example notes and the currency notes of both pages */
+    $('p-plan').addEventListener('click', e => {
+      const b = e.target.closest('[data-exok],[data-exnew],[data-curconv]'); if (!b) return; const k = b.dataset.exok || b.dataset.exnew || b.dataset.curconv, draw = () => { glKey = cfKey = ''; if (k === 'goals') renderGoals(); else renderCashflow(); };
+      const before = S[k] == null ? null : JSON.parse(JSON.stringify(S[k])), undo = () => { if (before == null) delete S[k]; else S[k] = before; save(); draw(); }, own = k === 'goals' ? glOwn() : cfOwn();
+      if (b.dataset.exok) { delete own.ex; toast('Marked as yours.', undo); }
+      else if (b.dataset.exnew) { S[k] = k === 'goals' ? { cur: C[S.active].cur, fund: null, items: {} } : { cur: C[S.active].cur, start: null, salaryDay: null, salary: null, rentDay: null, rent: null, bills: {} }; toast('Emptied.', undo); }
+      else {
+        const to = C[S.active].cur, from = own.cur, cv = (o, ks) => ks.forEach(q => { if (o[q] != null) o[q] = Math.round(conv2(o[q], from, to)); });
+        if (k === 'goals') { cv(own, ['fund']); Object.values(own.items).forEach(i => cv(i, ['amount', 'saved', 'monthly'])); } else { cv(own, ['start', 'salary', 'rent']); Object.values(own.bills).forEach(i => cv(i, ['amount'])); }
+        own.cur = to; toast('Converted from ' + from + ' to ' + to + '.', undo);
+      }
+      save(); draw();
+    });
+  })();
+
   // ---------- navigation ----------
-  const TABS = ['score', 'storm', 'fortress', 'world', 'guide'];
-  const SUBS = { world: ['compare', 'move', 'sprints', 'salaries'], guide: ['rules', 'method'] };
-  const SUBOF = { compare: 'world', move: 'world', sprints: 'world', salaries: 'world', rules: 'guide', method: 'guide' };
+  const TABS = ['score', 'storm', 'fortress', 'plan', 'world', 'guide'];
+  const SUBS = { plan: ['goals', 'cashflow'], world: ['compare', 'move', 'sprints', 'salaries'], guide: ['rules', 'method'] };
+  const SUBOF = { goals: 'plan', cashflow: 'plan', compare: 'world', move: 'world', sprints: 'world', salaries: 'world', rules: 'guide', method: 'guide' };
   function paintNav() {
     document.querySelectorAll('[role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
     TABS.forEach(t => { $('p-' + t).hidden = t !== S.tab; });
@@ -1558,6 +1849,7 @@
     if (S.tab === 'score') renderScore();
     else if (S.tab === 'storm') renderStorm();
     else if (S.tab === 'fortress') renderFortress(!!$('layers').contains(document.activeElement));
+    else if (S.tab === 'plan') { if (S.sub.plan === 'cashflow') renderCashflow(); else renderGoals(); }
     else if (S.tab === 'world') {
       const sub = S.sub.world;
       if (sub === 'compare') renderCompare();

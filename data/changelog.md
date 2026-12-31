@@ -2,6 +2,17 @@
 
 The newest update is at the top. Hikes added in an update show a **New** badge in the app for 30 days, and the list can be sorted by *Recently added*.
 
+## 31 Dec 2026 (2) · Safety Net: decide on a city, goals, monthly timing
+
+Safety Net Score. A new page, **Plan**, between Fortress and World, and a decision view on the salary board.
+
+- **Decide on a city.** Each row of World › Salaries has a "Decide" button. It shows pay, health premium, rent, what is left and the access points, then two answers. Does the move pay for itself: the moving cost ÷ what is left more each month than now. And how big your safety net has to be there, by the method of the Score, with the months to save it. All amounts you type can be changed; a result carries the weakest grade of what went into it.
+- For countries without benefit rules in the app (the Emirates, Hong Kong, Singapore, the United States, Australia, Canada, Czechia, Monaco) it says so and gives no target. Salzburg and Monaco have no pay figure, so they stay blank.
+- "Use as my plan" keeps one city at the top of the board. Until then it is a draft on the device, and your profile never changes.
+- **Goals.** Goals with an amount, a date, what is put aside and a monthly payment. Each says what it needs a month and whether it gets there. The page adds up all promises, with your safety net, and says when a euro is promised twice. It also shows your score without the money that belongs to goals.
+- **Monthly timing.** Salary, rent and bills on their days: the lowest balance and its day, the days below zero, for months of 28 to 31 days. On the same day bills go out before the salary comes in. It changes nothing in the Score.
+- No existing figure changed.
+
 ## 31 Dec 2026 · Safety Net: four corrections
 
 Safety Net Score.

@@ -1,8 +1,8 @@
 /* Offline support: the network is tried first, and the last good copy is used when there is no signal.
    A new version installs and then waits. The page lets it in (js/status.js): silently when the page is already the new one,
    after a tap on the banner when it is older. V and VERSION in js/status.js are the same text, bumped together. */
-const V = 'safetynet-2026.12.31a';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', '../cloud.js', 'fonts/fonts.css', 'css/app.css', 'js/status.js', 'js/storm.js', 'js/salary-data.js', 'js/salary.js', 'js/app.js'];
+const V = 'safetynet-2026.12.31b';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', '../cloud.js', 'fonts/fonts.css', 'css/app.css', 'js/status.js', 'js/storm.js', 'js/salary-data.js', 'js/salary.js', 'js/plan.js', 'js/app.js'];
 /* The browser's own cache can hold a file for ten minutes after a new version is out. It is asked to check each time, or an
    update could mix old and new files. A page request may not be copied with options, so it is made again from its address. */
 const fresh = r => new URL(r.url).origin !== location.origin ? fetch(r) : r.mode === 'navigate' ? fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(r, { cache: 'no-cache' });

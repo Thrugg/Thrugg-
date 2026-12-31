@@ -26,6 +26,7 @@
       <button role="tab" id="tab-score" aria-controls="p-score" aria-selected="true" data-tab="score"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.2 6.3"/><path d="m9 12.3 2.1 2.1 4-4.3"/></svg><span>Score</span></button>
       <button role="tab" id="tab-storm" aria-controls="p-storm" aria-selected="false" data-tab="storm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.5a4.5 4.5 0 1 1 1.1-8.9 5.5 5.5 0 0 1 10.6 2A3.6 3.6 0 0 1 18 15.5H7Z"/><path d="m12.5 12-2 4h3l-2 4"/></svg><span>Storm</span></button>
       <button role="tab" id="tab-fortress" aria-controls="p-fortress" aria-selected="false" data-tab="fortress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V8.5h3V6h3v2.5h4V6h3v2.5h3v12"/><path d="M3 20.5h18"/><path d="M10 20.5v-4a2 2 0 0 1 4 0v4"/></svg><span>Fortress</span></button>
+      <button role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="false" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4"/><path d="M5.5 5h11l-2.2 3.7L16.5 12.5h-11"/><path d="M3 21h18"/></svg><span>Plan</span></button>
       <button role="tab" id="tab-world" aria-controls="p-world" aria-selected="false" data-tab="world"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5Z"/></svg><span>World</span></button>
       <button role="tab" id="tab-guide" aria-controls="p-guide" aria-selected="false" data-tab="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5c2.6-1.3 5.1-1.3 7.5 0v14c-2.4-1.3-4.9-1.3-7.5 0v-14ZM12 5.5c2.4-1.3 4.9-1.3 7.5 0v14c-2.6-1.3-5.1-1.3-7.5 0"/></svg><span>Guide</span></button>
     </nav>
@@ -142,6 +143,7 @@
         <div class="btnrow" id="goalPresets" style="margin-top:10px"></div>
         <div class="goals" id="goalList"></div>
         <p class="note" id="goalNote" style="margin-top:12px" hidden></p>
+        <p class="hint" style="margin-top:10px">To give each goal its own monthly amount and see whether everything fits, open <a href="#goals" data-go="goals">Plan › Goals</a>.</p>
       </div>
 
       <div class="panel pad">
@@ -314,6 +316,7 @@
     <div id="p-salaries" class="stack" hidden>
       <p class="stamp" data-stamp="salaries read"></p>
       <div id="slBoard" class="stack">
+        <div class="panel pad" id="slPlan" hidden></div>
         <div class="panel pad">
           <div class="cardhead">
             <div><div class="eyebrow">44 cities, one job</div><h2 id="slTop" tabindex="-1">What the job pays after tax and rent</h2><p>Controlling and FP&amp;A in a multinational. Net pay a month for one single person, without church tax and without bonus.</p></div>
@@ -365,6 +368,88 @@
         <p class="hint" id="slFoot"></p>
       </div>
       <div id="slDetail" class="stack" hidden></div>
+      <!-- the decision about one city: the inputs stay in the page while the results around them change -->
+      <div id="slDecide" class="stack" hidden>
+        <div id="sdTop" class="stack"></div>
+        <div class="panel pad">
+          <div class="cardhead"><div><h2>Does the move pay for itself?</h2><p>What the move costs once, divided by what it leaves you more each month.</p></div></div>
+          <p class="note warn" id="sdExample" style="margin-bottom:12px" hidden>These amounts are invented, like the example profile. Type your own.</p>
+          <div class="sd-in">
+            <div class="field"><label for="sdCost">Moving cost, once</label><div class="inp"><input id="sdCost" data-sd="cost" type="number" inputmode="decimal" min="0" step="100" aria-describedby="sdCostH"><span class="unit" data-slcur></span></div><span class="hint" id="sdCostH">Van, flights, deposit you do not get back, double rent, furniture.</span></div>
+            <div class="field"><label for="sdNet">Your net pay a month now</label><div class="inp"><input id="sdNet" data-sd="net" type="number" inputmode="decimal" min="0" step="50" aria-describedby="sdNetH"><span class="unit" data-slcur></span></div><span class="hint" id="sdNetH">After any health premium you pay yourself.</span></div>
+            <div class="field"><label for="sdRent">Your rent a month now</label><div class="inp"><input id="sdRent" data-sd="rent" type="number" inputmode="decimal" min="0" step="50" aria-describedby="sdRentH"><span class="unit" data-slcur></span></div><span class="hint" id="sdRentH">Your share, as you pay it today.</span></div>
+          </div>
+          <div id="sdPay" aria-live="polite"></div>
+        </div>
+        <div class="panel pad">
+          <div class="cardhead"><div><h2>Your safety net there</h2><p id="sdFundSub"></p></div></div>
+          <div class="field" id="sdEssWrap"><label for="sdEss">Essential spending a month there</label><div class="inp"><input id="sdEss" data-sd="ess" type="number" inputmode="decimal" min="0" step="50" aria-describedby="sdEssH"><span class="unit" data-slcur></span></div><span class="hint" id="sdEssH"></span></div>
+          <div id="sdFund" aria-live="polite"></div>
+        </div>
+        <div class="panel pad" id="sdPlan"></div>
+        <div class="panel pad"><div class="cardhead"><div><h2>How this is worked out</h2></div></div><ul class="sl-ul" id="sdNotes" style="margin-top:0"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PLAN ================= -->
+  <section id="p-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <div class="sub-seg"><div class="seg" role="group" aria-label="Plan"><button type="button" data-sub="goals" aria-pressed="true">Goals</button><button type="button" data-sub="cashflow" aria-pressed="false">Monthly timing</button></div></div>
+    <div id="p-goals" class="stack">
+      <p class="stamp" data-stamp="rules fx"></p>
+      <div class="panel pad">
+        <div class="cardhead"><div><div class="eyebrow">One euro, one job</div><h2>Goals with dates</h2><p>Give each goal an amount, a date and a monthly payment. The page says whether each one gets there in time, and whether you have promised the same money twice.</p></div></div>
+        <div class="note warn pl-ex" data-ex="goals" hidden></div>
+        <div class="note pl-ex" data-curnote="goals" hidden></div>
+        <div class="goals" id="glList"></div>
+        <div class="btnrow" style="margin-top:12px"><button class="btn go" type="button" id="glAdd">Add a goal</button><button class="btn" type="button" id="glCopy" hidden></button></div>
+      </div>
+      <div class="panel pad">
+        <div class="cardhead"><div><h2>Does it all fit?</h2><p>Every promise against what you save a month and what you already have. Both come from the <a href="#score" data-go="score">Score page</a>.</p></div></div>
+        <div id="glVerdict" aria-live="polite"></div>
+        <div class="field" style="margin-top:14px;max-width:340px"><label for="glFund">Goes to your safety net each month</label><div class="inp"><input id="glFund" type="number" inputmode="decimal" min="0" step="10" aria-describedby="glFundH"><span class="unit" data-glcur></span></div><span class="hint" id="glFundH"></span></div>
+        <div id="glTable" class="tablewrap" style="margin-top:14px"></div>
+      </div>
+      <div class="panel pad"><div class="cardhead"><div><h2>How this is worked out</h2></div></div>
+        <ul class="sl-ul" style="margin-top:0">
+          <li>Needed a month: what is missing ÷ the whole months from today to the date. If less than a month is left, one payment. No interest or price rise is counted.</li>
+          <li>When the money does not reach, the safety net and debts are paid first, then the goals by date, the nearest first.</li>
+          <li>A goal that is already paid for needs no monthly payment, so its payment is not counted.</li>
+          <li>Nothing here changes your savings, your score or your levels.</li>
+        </ul>
+      </div>
+    </div>
+    <div id="p-cashflow" class="stack" hidden>
+      <div class="panel pad">
+        <div class="cardhead"><div><div class="eyebrow">Timing only</div><h2>When does the account run low?</h2><p>Salary, rent and bills on their days, starting from what is in your current account. It is about timing and changes nothing on the Score, Storm or Fortress pages.</p></div></div>
+        <div class="note warn pl-ex" data-ex="cashflow" hidden></div>
+        <div class="note pl-ex" data-curnote="cashflow" hidden></div>
+        <div class="fields" id="cfBase" style="margin-top:0">
+          <div class="field cf-start"><label for="cfStart">In the account at the start of day 1</label><div class="inp"><input id="cfStart" data-cf="start" type="number" inputmode="decimal" step="50" aria-describedby="cfStartH"><span class="unit" data-cfcur></span></div><span class="hint" id="cfStartH">A minus sign is fine if you start overdrawn.</span></div>
+          <div class="cf-line"><b class="cf-name">Salary</b><div class="field"><label for="cfSalDay">Day<span class="sr"> the salary arrives</span></label><div class="inp"><input class="nounit" id="cfSalDay" data-cf="salaryDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div></div><div class="field"><label for="cfSal">Amount<span class="sr"> of the salary</span></label><div class="inp"><input id="cfSal" data-cf="salary" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-cfcur></span></div></div></div>
+          <div class="cf-line"><b class="cf-name">Rent</b><div class="field"><label for="cfRentDay">Day<span class="sr"> the rent is paid</span></label><div class="inp"><input class="nounit" id="cfRentDay" data-cf="rentDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div></div><div class="field"><label for="cfRent">Amount<span class="sr"> of the rent</span></label><div class="inp"><input id="cfRent" data-cf="rent" type="number" inputmode="decimal" min="0" step="50"><span class="unit" data-cfcur></span></div></div></div>
+        </div>
+        <h3 style="margin-top:18px">Bills that come every month</h3>
+        <div class="cf-bills" id="cfBills"></div>
+        <div class="btnrow" style="margin-top:12px"><button class="btn go" type="button" id="cfAdd">Add a bill</button></div>
+        <p class="hint" id="cfSkip" style="margin-top:10px" aria-live="polite"></p>
+      </div>
+      <div class="panel pad">
+        <div class="cardhead"><div><h2>The month, day by day</h2><p id="cfSub"></p></div>
+          <div class="seg" role="group" aria-label="Days in the month"><button type="button" data-cflen="28">28</button><button type="button" data-cflen="29">29</button><button type="button" data-cflen="30">30</button><button type="button" data-cflen="31">31</button></div></div>
+        <div id="cfVerdict" aria-live="polite"></div>
+        <div id="cfChart" class="chartbox"></div>
+        <details class="sl-gaps cf-days"><summary><b>Every day with a payment</b></summary><div class="tablewrap" id="cfDays"></div></details>
+      </div>
+      <div class="panel pad"><div class="cardhead"><div><h2>All month lengths</h2><p>February has 28 or 29 days. A bill on day 29, 30 or 31 moves to the last day of a shorter month.</p></div></div><div class="tablewrap" id="cfLens"></div></div>
+      <div class="panel pad"><div class="cardhead"><div><h2>How this is worked out</h2></div></div>
+        <ul class="sl-ul" style="margin-top:0">
+          <li><b>Same day: rent and bills go out before the salary comes in.</b> That is the careful order. Banks differ, and some book the salary first.</li>
+          <li>The lowest balance is the lowest point within a day, not only at its end.</li>
+          <li>Food, fuel and other daily spending are not in here unless you add them as bills. The lowest balance has to cover them.</li>
+          <li>Weekends and bank holidays are left out. A payment due on one is often booked the working day after, and a salary often the working day before.</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -1352,5 +1437,6 @@ This leaves margin for friction the rules do not capture.</div>
 <script src="js/storm.js"></script>
 <script src="js/salary-data.js"></script>
 <script src="js/salary.js"></script>
+<script src="js/plan.js"></script>
 <script src="js/app.js"></script>
 </body></html>
