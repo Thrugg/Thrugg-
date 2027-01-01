@@ -1,6 +1,6 @@
 /* Forge — Apple Health import: the Shortcut text payload and the Health app's export.zip / export.xml.
    Parsing happens on the device; nothing is uploaded. */
-import { HK_MAP, CATALOGUE } from './data.js';
+import { HK_MAP, CATALOGUE, DIET } from './data.js';
 
 /* ---------- loose number/date parsing for Shortcut text ---------- */
 export function num(s, integer) {
@@ -25,19 +25,47 @@ export function looseDate(s, dayFirst = true) {
   return null;
 }
 
+/* ---------- masses ---------- */
+/* Any mass unit HealthKit can write, in grams. An unknown unit gives NaN: the value is left out, never guessed. */
+const MASS = { g: 1, mg: 1e-3, mcg: 1e-6, 'µg': 1e-6, 'μg': 1e-6, ug: 1e-6, kg: 1e3, oz: 28.349523125, lb: 453.59237 };
+export const toMass = (v, from, to) => v * (MASS[String(from ?? '').trim().toLowerCase()] ?? NaN) / MASS[to];
+const r1 = v => Math.round(v * 10) / 10;
+const MASS_RE = '(mcg|µg|μg|ug|mg|kg|g|oz|lb)';
+
 /* Shortcut payload: FORGE1, then sections "@name" followed by a block of dates and a block of values
-   (the two blocks have equal length), or lines "date;value". Returns { days: {date: {...}} }. */
-const FIELD = { steps: 'steps', kcal: 'kcal', protein: 'p', carbs: 'c', fat: 'f', weight: 'w', bf: 'bf', rhr: 'rhr', hrv: 'hrv', vo2: 'vo2' };
+   (the two blocks have equal length), or lines "date;value". Returns { days: {date: {...}} }.
+   The dietary sections (@fiber @sugar @satfat @sodium @potassium @calcium @iron @vitaminc) are optional. Their unit can stand in the
+   label ("@sodium g") or behind the value ("2.3 g"); without one the number is in the field's own unit (DIET in data.js). */
+const FIELD = { steps: 'steps', kcal: 'kcal', protein: 'p', carbs: 'c', fat: 'f', weight: 'w', bf: 'bf', rhr: 'rhr', hrv: 'hrv', vo2: 'vo2', ...Object.fromEntries(Object.entries(DIET).map(([k, x]) => [x.sec, k])), fibre: 'fi', saturatedfat: 'sf', fatsaturated: 'sf' };
+/* One dietary section → its numbers in the field's unit, null where a value cannot be read or is 0: a tracker writes 0 both for
+   "none" and for "not in the database", so an imported 0 is unknown, not a fact. */
+function dietValues(field, label, vals) {
+  const D = DIET[field], inLabel = (label.match(new RegExp(`[\\s(\\[]${MASS_RE}\\s*[)\\]]?\\s*$`, 'i')) || [])[1];
+  const rows = vals.map(s => { const own = (String(s).match(new RegExp(`\\d\\s*${MASS_RE}\\s*$`, 'i')) || [])[1]; return { s, unit: own || inLabel, v: num(s) }; });
+  const bare = rows.filter(r => !r.unit && r.v > 0), grams = D.gram && bare.length >= 3 && Math.max(...bare.map(r => r.v)) < D.gram; // a whole section in grams without saying so
+  for (const r of rows) {
+    if (!r.unit && grams) { r.v *= 1000; continue; }
+    /* "2.300" or "2,300" mg is two thousand three hundred, "85.125" mg is eighty-five: the reading a day of food can reach wins */
+    if (D.cap && (!r.unit || r.unit.toLowerCase() === 'mg') && /^\s*\d{1,3}([.,]\d{3})+(?![\d.,])/.test(r.s)) { const big = num(r.s, true); if (big <= D.cap) r.v = big; }
+    if (r.unit) r.v = toMass(r.v, r.unit, D.unit);
+  }
+  return rows.map(r => isFinite(r.v) && r1(r.v) > 0 ? r1(r.v) : null);
+}
 export function parseShortcut(text, dayFirst = true) {
-  if (!/FORGE1/i.test(text || '') && !/^\s*@(steps|kcal|protein|carbs|fat|weight|bf|rhr)\b/im.test(text || '')) throw Object.assign(new Error('not a Forge Shortcut payload'), { code: 'notForge' });
+  if (!/FORGE1/i.test(text || '') && !/^\s*@(steps|kcal|protein|carbs|fat|weight|bf|rhr|fib(er|re)|sugar|satfat|sodium|potassium|calcium|iron|vitamin ?c)\b/im.test(text || '')) throw Object.assign(new Error('not a Forge Shortcut payload'), { code: 'notForge' });
   const days = {}; const sections = text.split(/^\s*@/m).slice(1);
   for (const sec of sections) {
     const lines = sec.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const name = lines.shift().toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(steps|kcal|protein|carbs|fat|weight|bf|rhr|hrv|vo2).*/, '$1');
+    const label = lines.shift(), name = label.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(steps|kcal|protein|carbs|satfat|saturatedfat|fatsaturated|fat|weight|bf|rhr|hrv|vo2|fiber|fibre|sugar|sodium|potassium|calcium|iron|vitaminc).*/, '$1');
     const field = FIELD[name]; if (!field) continue;
     let pairs = [];
     if (lines.every(l => /[;\t]/.test(l))) pairs = lines.map(l => l.split(/[;\t]/));
     else { const dates = lines.filter(l => looseDate(l, dayFirst)), vals = lines.filter(l => !looseDate(l, dayFirst)); if (dates.length === vals.length) pairs = dates.map((d, i) => [d, vals[i]]); }
+    if (DIET[field]) {
+      const vals = dietValues(field, label, pairs.map(x => x[1]));
+      pairs.forEach(([ds], i) => { const d = looseDate(ds, dayFirst); if (d && vals[i] != null) (days[d.date] ||= {})[field] = vals[i]; });
+      continue;
+    }
     for (const [ds, vs] of pairs) {
       const d = looseDate(ds, dayFirst);
       const grouped = /^\s*\d{1,3}([.,\u202f ]\d{3})+(?![\d.,])/.test(vs); // "3.050" or "3 050" kcal = thousands
@@ -60,12 +88,14 @@ const TYPES = {
   HKQuantityTypeIdentifierBodyFatPercentage: 'bf', HKQuantityTypeIdentifierRestingHeartRate: 'rhr', HKQuantityTypeIdentifierHeartRateVariabilitySDNN: 'hrv', HKQuantityTypeIdentifierVO2Max: 'vo2',
   HKQuantityTypeIdentifierWalkingSpeed: 'ws', HKQuantityTypeIdentifierWalkingStepLength: 'sl' // iPhone mobility metrics: measured walking speed and step length
 };
+for (const [k, x] of Object.entries(DIET)) TYPES['HKQuantityTypeIdentifierDietary' + x.hk] = k;
+const DAY_SUM = new Set(['steps', 'kcal', 'p', 'c', 'f', ...Object.keys(DIET)]); // added up over the day, per source
 const SPEED = { 'm/s': 1, 'km/hr': 1 / 3.6, 'km/h': 1 / 3.6, 'mi/hr': 0.44704, 'mph': 0.44704 }, LENGTH = { cm: 1, m: 100, in: 2.54, ft: 30.48 };
 /* "2026-10-29 17:00:00 +0100" → epoch ms */
 export const hkTime = s => s ? Date.parse(`${s.slice(0, 10)}T${s.slice(11, 19)}${s.slice(20, 23)}:${s.slice(23, 25)}`) || null : null;
 const attr = (l, k) => { const i = l.indexOf(' ' + k + '="'); if (i < 0) return null; const s = i + k.length + 3; return l.slice(s, l.indexOf('"', s)); };
 export class HealthAccumulator {
-  constructor(days = 180, now = new Date()) { const c = new Date(now.getTime() - days * 864e5); this.cut = c.toISOString().slice(0, 10); this.stepCut = new Date(now.getTime() - 45 * 864e5).toISOString().slice(0, 10); this.sum = {}; this.first = {}; this.avg = {}; this.last = {}; this.workouts = []; this.wo = null; this.stepSamples = []; }
+  constructor(days = 180, now = new Date()) { const c = new Date(now.getTime() - days * 864e5); this.cut = c.toISOString().slice(0, 10); this.stepCut = new Date(now.getTime() - 45 * 864e5).toISOString().slice(0, 10); this.sum = {}; this.first = {}; this.avg = {}; this.last = {}; this.workouts = []; this.wo = null; this.nest = {}; this.cor = false; this.stepSamples = []; }
   line(l) {
     if (l.includes('><')) { for (const x of l.replace(/>\s*</g, '>\n<').split('\n')) this.one(x); } else this.one(l);
   }
@@ -79,17 +109,23 @@ export class HealthAccumulator {
       } else if (l.includes('</Workout>')) { this.workouts.push(this.wo); this.wo = null; }
       return;
     }
+    /* A food saved as one correlation lists its records inside it, and the export usually writes the same records again at the top
+       level. The two are added up apart (this.nest) and the larger one counts, so a meal is neither doubled nor lost. */
+    if (l.includes('<Correlation ')) { this.cor = !l.trim().endsWith('/>'); return; }
+    if (this.cor && l.includes('</Correlation>')) { this.cor = false; return; }
     if (l.includes('<Record type="HKQuantityTypeIdentifier')) {
       const f = TYPES[attr(l, 'type')]; if (!f) return;
       const sd = attr(l, 'startDate'); if (!sd || sd.slice(0, 10) < this.cut) return;
       const date = sd.slice(0, 10), time = sd.slice(11, 19), unit = attr(l, 'unit'); let v = parseFloat(attr(l, 'value')); if (!isFinite(v)) return;
       if (f === 'kcal') v = this.energy(v, unit);
+      if (DIET[f]) { v = toMass(v, unit, DIET[f].unit); if (!isFinite(v)) return; }
       if (f === 'w' && unit === 'lb') v *= 0.45359237;
       if (f === 'bf' && v <= 1) v *= 100;
       if (f === 'ws') { v *= SPEED[unit] ?? 1; if (!(v > 0.3 && v < 2.5)) return; }
       if (f === 'sl') { v *= LENGTH[unit] ?? 1; if (!(v > 30 && v < 130)) return; }
-      if (f === 'steps' || f === 'kcal' || f === 'p' || f === 'c' || f === 'f') { const src = attr(l, 'sourceName') || '?'; const k = date + '|' + f; (this.sum[k] ||= {}); this.sum[k][src] = (this.sum[k][src] || 0) + v;
-        if (f === 'steps' && date >= this.stepCut) { const a = hkTime(sd), b = hkTime(attr(l, 'endDate')) || a; if (a) this.stepSamples.push([a, Math.max(b, a + 1000), v, src]); } }
+      if (this.cor && !DAY_SUM.has(f)) return;
+      if (DAY_SUM.has(f)) { const src = attr(l, 'sourceName') || '?', k = date + '|' + f, to = (this.cor ? this.nest : this.sum)[k] ||= {}; to[src] = (to[src] || 0) + v;
+        if (!this.cor && f === 'steps' && date >= this.stepCut) { const a = hkTime(sd), b = hkTime(attr(l, 'endDate')) || a; if (a) this.stepSamples.push([a, Math.max(b, a + 1000), v, src]); } }
       else if (f === 'w' || f === 'bf') { const k = date + '|' + f; if (!this.first[k] || time < this.first[k].t) this.first[k] = { t: time, v }; }
       else if (f === 'vo2') { const k = date + '|' + f; this.last[k] = v; }
       else { const k = date + '|' + f; const a = this.avg[k] ||= { s: 0, n: 0 }; a.s += v; a.n++; }
@@ -107,7 +143,7 @@ export class HealthAccumulator {
   energy(v, u) { if (!isFinite(v)) return null; return u === 'kJ' ? v / 4.184 : v; }
   result() {
     const days = {}, mob = {}; const put = (k, v) => { const [d, f] = k.split('|'); if (f === 'ws' || f === 'sl') (mob[d] ||= {})[f] = Math.round(v * 100) / 100; else (days[d] ||= {})[f] = Math.round(v * 10) / 10; };
-    for (const [k, src] of Object.entries(this.sum)) put(k, Math.max(...Object.values(src))); // overlapping sources (watch + phone): keep the largest
+    for (const k of new Set([...Object.keys(this.sum), ...Object.keys(this.nest)])) { const v = Math.max(...Object.values(this.sum[k] || {}), ...Object.values(this.nest[k] || {})); if (DIET[k.split('|')[1]] && !(r1(v) > 0)) continue; put(k, v); } // overlapping sources (watch + phone, two food apps): keep the largest. A dietary total of 0 is unknown
     for (const [k, x] of Object.entries(this.first)) put(k, x.v);
     for (const [k, a] of Object.entries(this.avg)) put(k, a.s / a.n);
     for (const [k, v] of Object.entries(this.last)) put(k, v);

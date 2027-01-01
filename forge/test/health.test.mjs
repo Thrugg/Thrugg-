@@ -92,4 +92,45 @@ assert.equal(r4.workouts.length, 2); assert.equal(r4.workouts[0].hr, 128); asser
   assert.ok(parseShortcut('@steps\n2026-10-29\n9000').days['2026-10-29'].steps === 9000, 'a payload without the FORGE1 line is still read');
   assert.throws(() => parseShortcut('hello world'), /not a Forge/);
 }
+/* ---------- dietary fields for Foundations (fibre, sugar, saturated fat, sodium, potassium, calcium, iron, vitamin C) ---------- */
+{
+  const { HealthAccumulator, toMass } = await import('../js/health.js'); const { DIET } = await import('../js/data.js');
+  const acc = () => new HealthAccumulator(180, new Date('2026-11-01T12:00:00'));
+  const rec = (type, v, unit, { src = 'MyFitnessPal', d = '2026-10-29', h = '12' } = {}) => `<Record type="HKQuantityTypeIdentifier${type}" sourceName="${src}" unit="${unit}" startDate="${d} ${h}:00:00 +0100" endDate="${d} ${h}:00:00 +0100" value="${v}"/>`;
+  const read = (...ls) => { const a = acc(); ls.forEach(l => a.line(' ' + l)); return a.result().days; };
+  assert.deepEqual(Object.fromEntries(Object.entries(DIET).map(([k, x]) => [k, `Dietary${x.hk}:${x.unit}`])), { fi: 'DietaryFiber:g', su: 'DietarySugar:g', sf: 'DietaryFatSaturated:g', na: 'DietarySodium:mg', k: 'DietaryPotassium:mg', ca: 'DietaryCalcium:mg', fe: 'DietaryIron:mg', vc: 'DietaryVitaminC:mg' });
+  /* every field, in grams and in milligrams, ends in its own unit */
+  const val = { fi: 21.4, su: 62.3, sf: 18.9, na: 2310, k: 3120, ca: 905, fe: 12.4, vc: 84 };
+  for (const [k, x] of Object.entries(DIET)) for (const u of ['g', 'mg', 'mcg', 'kg']) {
+    const got = read(rec('Dietary' + x.hk, toMass(val[k], x.unit, u), u))['2026-10-29'][k]; assert.ok(Math.abs(got - val[k]) < 0.051, `${x.hk} in ${u}: ${got}`);
+  }
+  assert.equal(read(rec('DietarySodium', 2, 'cup')).hasOwnProperty('2026-10-29'), false, 'an unknown unit is left out, not guessed');
+  /* meals of a day add up; mixed units within a day too */
+  assert.equal(read(rec('DietaryFiber', 8.2, 'g', { h: '08' }), rec('DietaryFiber', 9, 'g'), rec('DietaryFiber', 4000, 'mg', { h: '19' }))['2026-10-29'].fi, 21.2);
+  assert.equal(read(rec('DietarySodium', 1.1, 'g'), rec('DietarySodium', 900, 'mg', { h: '19' }))['2026-10-29'].na, 2000);
+  /* two apps that wrote the same day: the larger total, never their sum */
+  for (const [k, x] of Object.entries(DIET)) assert.equal(read(rec('Dietary' + x.hk, 10, x.unit), rec('Dietary' + x.hk, 6, x.unit, { h: '19' }), rec('Dietary' + x.hk, 14, x.unit, { src: 'Other app' }))['2026-10-29'][k], 16, k);
+  /* missing stays missing; a total of 0 is unknown, not a fact */
+  const d = read(rec('DietaryEnergyConsumed', 2100, 'kcal'), rec('DietaryFiber', 0, 'g'))['2026-10-29']; assert.equal(d.kcal, 2100); for (const k of Object.keys(DIET)) assert.equal(k in d, false, k);
+  /* a food saved as one correlation: its records are written inside it and again at the top level, and count once */
+  const food = [rec('DietaryEnergyConsumed', 500, 'kcal'), rec('DietaryFiber', 9, 'g'), rec('DietaryCarbohydrates', 60, 'g')], cor = ['<Correlation type="HKCorrelationTypeIdentifierFood" sourceName="Food app" startDate="2026-10-29 12:00:00 +0100">', ...food, '</Correlation>'];
+  for (const ls of [[...food, ...cor], cor, [cor.join('') + food.join('')]]) { const x = read(...ls)['2026-10-29']; assert.equal(x.kcal, 500); assert.equal(x.fi, 9); assert.equal(x.c, 60); }
+  assert.equal(read(...cor, rec('DietaryFiber', 9, 'g'), rec('DietaryFiber', 7, 'g', { h: '20' }))['2026-10-29'].fi, 16); // another meal saved on its own
+
+  /* Shortcut: all eight optional sections, blocks of dates and values */
+  const D = ['2026-10-28', '2026-10-29'], sec = (n, ...v) => `@${n}\n${D.map(x => x + 'T00:00:00+01:00').join('\n')}\n${v.join('\n')}`;
+  const all = parseShortcut(['FORGE1', sec('kcal', '2.410', '2.380'), sec('fiber', '18,4', '22'), sec('sugar', '61', '70,2'), sec('satfat', '19', '22'), sec('sodium', '2.310', '2.845,6'), sec('potassium', '3100', '2900'), sec('calcium', '905', '1.020'), sec('iron', '11,2', '12'), sec('vitaminc', '84', '85.125')].join('\n')).days;
+  assert.deepEqual(all[D[0]], { kcal: 2410, fi: 18.4, su: 61, sf: 19, na: 2310, k: 3100, ca: 905, fe: 11.2, vc: 84 }); assert.deepEqual(all[D[1]], { kcal: 2380, fi: 22, su: 70.2, sf: 22, na: 2845.6, k: 2900, ca: 1020, fe: 12, vc: 85.1 });
+  /* the unit behind the value, or in the label */
+  const u = parseShortcut(`@sodium\n${D.join('\n')}\n2.3 g\n2100 mg\n@iron g\n${D.join('\n')}\n0.012\n0,0141\n@vitaminc (mg)\n${D.join('\n')}\n80\n95\n@fibre mg\n2026-10-28;18400`).days;
+  assert.equal(u[D[0]].na, 2300); assert.equal(u[D[1]].na, 2100); assert.equal(u[D[0]].fe, 12); assert.equal(u[D[1]].fe, 14.1); assert.equal(u[D[0]].vc, 80); assert.equal(u[D[0]].fi, 18.4);
+  /* a whole section of sodium in grams without any unit: read as grams, since nobody eats 3 mg a day */
+  const g = parseShortcut('@sodium\n2026-10-27\n2026-10-28\n2026-10-29\n2.31\n3.102\n1.98').days; assert.deepEqual([g['2026-10-27'].na, g[D[0]].na, g[D[1]].na], [2310, 3102, 1980]);
+  /* no value, 0 or an unreadable unit: no entry */
+  assert.deepEqual(parseShortcut(`@fiber\n${D.join('\n')}\n0\n19`).days, { '2026-10-29': { fi: 19 } });
+  /* the new labels alone are a valid payload; @fat is still fat */
+  assert.equal(parseShortcut('@fiber\n2026-10-29\n20').days['2026-10-29'].fi, 20); const f = parseShortcut('@fat\n2026-10-29\n70\n@satfat\n2026-10-29\n21').days['2026-10-29']; assert.deepEqual(f, { f: 70, sf: 21 });
+  /* an old payload gives exactly the old fields */
+  const old = parseShortcut(payload).days; assert.deepEqual(old, { '2026-10-28': { steps: 9512, kcal: 2810 }, '2026-10-29': { steps: 11204, kcal: 3050, w: 92.6, bf: 18.3 } });
+}
 console.log('health import tests passed');

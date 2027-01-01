@@ -2,6 +2,13 @@
 import { today } from './calc.js';
 
 export const KEY = 'forge.v1';
+/* Foundations: everything typed there. What a food app brings in (fibre, sodium…) stays on the log day, like calories. The schema is
+   in MAINTAINING.md. Supplements and blood tests are keyed by id, not lists: cloud.js merges objects entry by entry but takes a list
+   whole, so an entry made on each of two devices survives. A state saved before this existed gets these empty collections from load(). */
+const FND = () => ({
+  ramp: { on: false, paused: false, base: null, target: null, since: null, manual: null, hist: [] },
+  days: {}, sups: {}, taken: {}, blood: {}, snooze: {}
+});
 const DEF = () => ({
   v: 2,
   profile: { lang: (navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en', units: 'metric', name: '', sex: null, dob: null, cm: null, variant: 'classic', onboarded: false },
@@ -9,7 +16,7 @@ const DEF = () => ({
   activity: { stepsAvg: 8000, stepsInc: true, flights: 0, strideCm: null, occupation: 'desk', sleepH: 7.5, years: 0, workouts: [] },
   body: { source: 'auto' }, renpho: { rows: {}, imported: null, file: null, height: null },
   plan: { mode: null, ratePct: 0.5, fatPct: 25, meals: 4, customKcal: null, applied: null },
-  logs: {}, tapes: [], scans: [], photos: [], prs: [], vitals: [], rivals: [], health: { last: null }, meta: { created: today(), seen: null, syncConsent: false, checkin: null }
+  logs: {}, tapes: [], scans: [], photos: [], prs: [], vitals: [], rivals: [], fnd: FND(), health: { last: null }, meta: { created: today(), seen: null, syncConsent: false, checkin: null }
 });
 
 export let S = DEF();
@@ -50,12 +57,31 @@ export function remove(listName, id) { S[listName] = S[listName].filter(x => x.i
 export function logDay(date, fields, src = 'manual') {
   const d = S.logs[date] ||= {};
   for (const [k, v] of Object.entries(fields)) {
-    if (v === '' || v == null || Number.isNaN(v)) { if (src === 'manual') delete d[k]; continue; }
+    if (v === '' || v == null || Number.isNaN(v)) { if (src === 'manual') { delete d[k]; if (d.m) d.m = d.m.filter(x => x !== k); if (d.m && !d.m.length) delete d.m; } continue; } // cleared: the next import may fill it again
     if (src !== 'manual' && d.m?.includes(k)) continue; // manual edits win over imports
     d[k] = v;
     if (src === 'manual') d.m = [...new Set([...(d.m || []), k])];
   }
-  if (!Object.keys(d).filter(k => k !== 'm').length) delete S.logs[date];
+  if (!Object.keys(d).filter(k => k !== 'm' && k !== 'ok').length) delete S.logs[date];
+}
+/* "This was my whole day": a day the quality rule calls partial counts as complete (ok: 1). No number changes. */
+export function confirmDay(date, on = true) { const d = S.logs[date]; if (!d) return; if (on) d.ok = 1; else delete d.ok; save(); }
+/* One day of the Foundations check-in. null or an empty list clears a field; a day with nothing left is removed: no entry is unknown, never 0. */
+export function checkDay(date, fields) {
+  const d = S.fnd.days[date] ||= {};
+  for (const [k, v] of Object.entries(fields)) if (v == null || v === '' || (Array.isArray(v) && !v.length)) delete d[k]; else d[k] = v;
+  if (!Object.keys(d).length) delete S.fnd.days[date]; save();
+}
+/* A supplement on one day: 1 taken, 0 skipped, null not recorded. */
+export function markSup(date, id, v) {
+  const d = S.fnd.taken[date] ||= {}; if (v == null) delete d[id]; else d[id] = v;
+  if (!Object.keys(d).length) delete S.fnd.taken[date]; save();
+}
+export function upsertFnd(coll, item) { S.fnd[coll][item.id] = item; save(); }
+export function removeFnd(coll, id) {
+  delete S.fnd[coll][id];
+  if (coll === 'sups') for (const [d, x] of Object.entries(S.fnd.taken)) { delete x[id]; if (!Object.keys(x).length) delete S.fnd.taken[d]; }
+  save();
 }
 export function reset() { S = DEF(); save(true); }
 export function replaceAll(x) { S = merge(DEF(), x); save(true); }
@@ -90,12 +116,20 @@ export async function exportBackup(withPhotos = true) {
   if (withPhotos) for (const k of await allPhotoKeys()) { const b = await getPhoto(k); if (b) out.images[k] = await b64(b); }
   return new Blob([JSON.stringify(out)], { type: 'application/json' });
 }
+/* Partial file: Foundations entries are added, nothing already here is changed. Supplements and blood tests by id, days field by field. */
+function mergeFnd(x) {
+  if (!x || typeof x !== 'object') return;
+  for (const c of ['sups', 'blood']) for (const it of Object.values(x[c] || {})) if (it?.id && !S.fnd[c][it.id]) S.fnd[c][it.id] = it;
+  for (const k of ['days', 'taken']) for (const [d, v] of Object.entries(x[k] || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && v && typeof v === 'object') S.fnd[k][d] = { ...v, ...S.fnd[k][d] };
+  if (x.ramp?.on && !S.fnd.ramp.on && S.fnd.ramp.manual == null) S.fnd.ramp = { ...S.fnd.ramp, ...x.ramp };
+}
 export async function importBackup(text) {
   const x = JSON.parse(text);
   if (!x || (!x.forge && !x.forgeMerge)) throw new Error('Not a Forge file');
   if (x.forgeMerge) { // partial file: fill missing profile fields, add scans/photos/prs/tapes by id
     for (const [k, v] of Object.entries(x.profile || {})) if (S.profile[k] == null || S.profile[k] === '') S.profile[k] = v;
     for (const list of ['scans', 'photos', 'prs', 'tapes', 'vitals']) for (const it of x[list] || []) if (!S[list].some(y => y.id === it.id)) S[list].push(it);
+    mergeFnd(x.fnd);
   } else replaceAll(x.state);
   for (const [k, data] of Object.entries(x.images || {})) { const blob = await (await fetch(data)).blob(); await putPhoto(k, blob); }
   save(true); return x.forgeMerge ? 'merge' : 'replace';

@@ -12,6 +12,7 @@ Forge is a static web app (no build step). Open `forge/` on GitHub Pages; everyt
 | `js/calc.js` | The engine (pure functions): RMR, maintenance, adaptive maintenance, plans, body fat, percentiles, tiers, Peak/Balance |
 | `js/data.js` | Benchmark packs, Compendium activity catalogue, tiers, helplines. **Every number has a source in `SOURCES`.** |
 | `js/coach.js` | Pure functions for the weekly review, weekly quests, 12-week seasons, closest level-ups, duel codes, healthspan bands and the Today signals (`signals`, `rhrShift`, `streak`). Nothing extra is stored: everything is recomputed from the logs |
+| `js/foundations.js` | Foundations (second view of Fuel): pure functions for food-day quality, medians and coverage, the fibre ramp, comfort, plants, supplement adherence, blood-test dates and the one Today item. No DOM, no storage |
 | `js/renpho.js` | Renpho smart-scale CSV import and the source rule that merges Renpho, Apple Health and typed values into the daily view every calculation uses |
 | `js/health.js` | Apple Health import: Shortcut text payload and Health `export.zip` / `export.xml` (streamed in 4 MB slices) |
 | `js/photo.js` | On-device photo measurement (MediaPipe Pose Landmarker, GPU delegate for the mask) and the marker editor |
@@ -21,7 +22,14 @@ Forge is a static web app (no build step). Open `forge/` on GitHub Pages; everyt
 | `vendor/fflate.min.js` | Zip reader (fflate 0.8.2, MIT) |
 | `fonts/` | Big Shoulders Display (numbers and headings) and Inter Tight (reading text), both variable, latin subset, SIL OFL, self-hosted: works offline and sends no request to Google |
 | `sw.js` | Offline cache, network first. When a new version takes over, `main.js` shows a "reload" bar instead of swapping silently |
-| `test/*.mjs` | `node forge/test/calc.test.mjs`, `coach.test.mjs`, `renpho.test.mjs`, `today.test.mjs`, `arena.test.mjs`, `form.test.mjs`, `links.test.mjs` and `node forge/test/health.test.mjs <path to fflate/umd/index.js>` |
+| `test/*.mjs` | `node forge/test/calc.test.mjs`, `coach.test.mjs`, `renpho.test.mjs`, `today.test.mjs`, `arena.test.mjs`, `form.test.mjs`, `links.test.mjs`, `foundations.test.mjs` and `node forge/test/health.test.mjs <path to fflate/umd/index.js>` |
+
+## Releasing a change
+
+- Bump `VERSION` in `js/ui.js` and `V` in `sw.js` to the same stamp (`YYYY.MM.DD` + a letter). `VERSION` also reopens “What’s new”, so update `new.items` in both languages when there is something to tell.
+- A new file goes into `CORE` in `sw.js`, otherwise the app does not open offline.
+- `DATA_VERSION` in `js/data.js` is for the benchmark tables only.
+- A new test file goes into the table above and into `.github/workflows/checks.yml`.
 
 ## Engine (as approved in the design framework v0.9)
 
@@ -67,8 +75,8 @@ Forge is a static web app (no build step). Open `forge/` on GitHub Pages; everyt
 
 ## Apple Health
 
-- **Shortcut** payload: `FORGE1`, then `@steps @kcal @protein @carbs @fat @weight @bf @rhr` sections, each a block of ISO dates followed by an equal block of values (or `date;value` lines). German/French number formats are handled ("92,6", "3.050" kcal). Earliest weigh-in of a day wins. The app reads it from the clipboard (Today → Paste from Shortcut), from a text box (Settings → Paste the text by hand, also the fallback when the clipboard is blocked), from a `.txt` file, or from `#hk=<url-encoded text>` (desktop only: on an iPhone a URL opens in Safari, whose storage is separate from the Home Screen app). The `FORGE1` line is optional when a known `@section` is present.
-- **Export**: walking speed and walking step length (iPhone mobility metrics) are averaged over the last 4 weeks and offered for the step-energy model; they are not written into the daily log. After an import one sheet offers every profile update (steps, sessions, speed, step length, Watch VO₂max) with checkboxes. Steps and calories take the largest source per day (watch and phone overlap), weight/body fat the earliest sample of the day, resting HR/HRV the daily mean, VO₂max the last value. Workouts read `WorkoutStatistics` (heart rate, energy, distance). Manual edits always win over imports (`m` list on a log day).
+- **Shortcut** payload: `FORGE1`, then `@steps @kcal @protein @carbs @fat @weight @bf @rhr` sections, each a block of ISO dates followed by an equal block of values (or `date;value` lines). German/French number formats are handled ("92,6", "3.050" kcal). Earliest weigh-in of a day wins. The app reads it from the clipboard (Today → Paste from Shortcut), from a text box (Settings → Paste the text by hand, also the fallback when the clipboard is blocked), from a `.txt` file, or from `#hk=<url-encoded text>` (desktop only: on an iPhone a URL opens in Safari, whose storage is separate from the Home Screen app). The `FORGE1` line is optional when a known `@section` is present. Eight more sections are optional: `@fiber @sugar @satfat @sodium @potassium @calcium @iron @vitaminc`, see *Foundations*. A payload without them imports as it always did.
+- **Export**: walking speed and walking step length (iPhone mobility metrics) are averaged over the last 4 weeks and offered for the step-energy model; they are not written into the daily log. After an import one sheet offers every profile update (steps, sessions, speed, step length, Watch VO₂max) with checkboxes. Steps, calories, macros and the eight dietary fields of *Foundations* take the largest source per day (watch and phone, or two food apps, overlap), weight/body fat the earliest sample of the day, resting HR/HRV the daily mean, VO₂max the last value. Workouts read `WorkoutStatistics` (heart rate, energy, distance). Manual edits always win over imports (`m` list on a log day).
 
 ## Privacy
 
@@ -87,7 +95,7 @@ Duel codes (`FORGE-DUEL1:` + base64url JSON) carry a first name and 0–100 scor
 
 ## MyFitnessPal
 
-No direct connection: MyFitnessPal writes Dietary Energy and macros to Apple Health, and Forge reads them through the Shortcut (`@kcal @protein @carbs @fat`) or the Health export. Settings → MyFitnessPal explains the setup and shows how many of the last 28 days have imported calories; Today shows yesterday's imported calories; Fuel → Daily log shows imported vs typed-in days.
+No direct connection: MyFitnessPal writes Dietary Energy, macros and some other nutrients to Apple Health, and Forge reads them through the Shortcut (`@kcal @protein @carbs @fat`, plus the optional dietary sections) or the Health export. MyFitnessPal’s help page only says “calories and some nutrients”: which of the eight extra fields arrive depends on its version and on what the person allows in Health, so every one of them may be missing. Settings shows on how many of the last 28 days fibre arrived. Settings → MyFitnessPal explains the setup and shows how many of the last 28 days have imported calories; Today shows yesterday's imported calories; Fuel → Daily log shows imported vs typed-in days.
 
 ## State migrations
 
@@ -207,3 +215,88 @@ Why: the Arena used to reward redundancy (three rowing distances counted as thre
 - While fewer than 6 domains have results, Balance is labelled "provisional — X of 6 domains tested" (`arena().provisional`, `nDom`), because a geometric mean over three domains says less about balance than one over six.
 - The limiter tip names the domain whose next tier lifts the weighted Balance most (`balanceOf`), so a half-weight domain is named only when its lift still wins.
 - Checks: `node forge/test/arena.test.mjs`.
+
+## Foundations (since 1 January 2027)
+
+**What it is for.** The habits behind the numbers: fibre, vegetables and plant variety, logged nutrients, digestion, supplements taken, blood-test dates. It is the second view of Fuel (`ui.fuelView`), not a tab. Code: `js/foundations.js` (rules), `screenFoundations` and the cards after it in `js/ui.js`, `DIET` in `js/data.js`. Checks: `node forge/test/foundations.test.mjs` and the dietary block of `health.test.mjs`.
+
+**What it is not.** No blended score, no “biological age”, no medical advice. It never names a deficiency, never recommends, starts, stops or doses a supplement, never reads a blood value, and never claims that fibre caused a symptom. Healthspan stays in Physique and sleep stays in Nocturne: Foundations links to both. Keep these limits when adding to it.
+
+Two rules run through everything: **a missing value is unknown, never 0**, and **every figure carries the number of days behind it**.
+
+### Imported fields and units
+
+Stored on the log day next to `kcal`, `p`, `c`, `f`, one decimal, one canonical unit each:
+
+| Field | HealthKit type (`HKQuantityTypeIdentifier…`) | Shortcut section | Unit stored |
+|---|---|---|---|
+| `fi` fibre | `DietaryFiber` | `@fiber` (or `@fibre`) | g |
+| `su` sugar | `DietarySugar` | `@sugar` | g |
+| `sf` saturated fat | `DietaryFatSaturated` | `@satfat` | g |
+| `na` sodium | `DietarySodium` | `@sodium` | mg |
+| `k` potassium | `DietaryPotassium` | `@potassium` | mg |
+| `ca` calcium | `DietaryCalcium` | `@calcium` | mg |
+| `fe` iron | `DietaryIron` | `@iron` | mg |
+| `vc` vitamin C | `DietaryVitaminC` | `@vitaminc` | mg |
+
+- Names checked against Apple’s HealthKit reference (Jan 2027): all eight are cumulative mass quantities, and HealthKit’s canonical unit for them is the gram, minerals and vitamin C included.
+- **Export**: the `unit` attribute of each record decides (g, mg, mcg/µg, kg, oz, lb). An unknown unit drops the record instead of guessing. No real `export.xml` with these fields was available when this was written.
+- **Shortcut**: the unit may stand behind the value (`2.3 g`) or in the label (`@sodium g`). Without one, the number is in the stored unit, with two exceptions for minerals and vitamin C: three or more bare values all below `DIET[k].gram` are grams (nobody eats under 20 mg of sodium a day for days on end), and `2.300` or `2,300` is two thousand three hundred when that is a possible day (`DIET[k].cap`).
+- **An imported 0 is dropped**: food apps write 0 both for “none” and for “not in the database”. A 0 typed in Forge is kept.
+- **Sources**: records add up per source and day, then the largest source wins, as for calories. Records inside a `<Correlation>` (one food saved as a bundle) are summed apart from the top-level ones, because exports usually list them twice; the larger sum counts.
+- A typed or confirmed value (`m` list) beats every later import. Clearing a field by hand takes it out of `m`, so the next import may fill it again. The day sheet saves only the fields that were changed, so opening a day does not turn its imported values into typed ones.
+
+### How a day of food counts (`dayQuality`)
+
+Recomputed on reading, never stored, and no raw value is changed. `ref` is the plan’s calories, else the maintenance estimate, else nothing.
+
+- `missing`: no calories.
+- `partial`: calories under half of `ref`, and never under an 800 kcal floor (`low`, `floor`); or protein, carbs or fat absent; or macros that explain under half of the calories (quick-add entries carry no fibre). “That was my whole day” sets `ok: 1` on the log day: the day then counts, with its numbers untouched.
+- `outlier`: one value is unlikely enough to check first: fibre above 60 g, or above 25 g per 1,000 kcal; sugar above the day’s carbs, or saturated fat above its fat; a total past `QUALITY.max`; calories above 6,000 and three times `ref` (8,000 without one). The whole day leaves the medians until the person taps “It is right” (the value becomes a typed one) or corrects it. Typed values are never flagged.
+- `complete`: the rest.
+
+The fibre limits come from the request behind this feature (MyFitnessPal days of 64–80 g that were logging errors). The other cut-offs are Forge’s own.
+
+**Medians and coverage** (`windowOf`, `trendOf`): complete days only, windows of 7 and 28 days ending yesterday. A median is shown from 4 days of 7 or 10 of 28 (`ENOUGH`); under that the card says how many days it has and how many it needs. The change against the window before appears only when both are covered. Coverage is counted per nutrient: a complete day without an iron value counts for fibre and not for iron.
+
+### Fibre ramp (`RAMP`, `rampState`, `rampDo`)
+
+- Start: the 28-day median when it is covered, + 5 g, no higher than 20 g for anyone under 20 g. Then the milestones 20, 25, 30, 35 in steps of at most 5 g.
+- Next step: at least 14 days after the last one, 7 or more complete days in those 14, a median of at least 90 % of the target, a median comfort of 3 or more, and symptoms on fewer than half of the days with a check-in. With no check-in Forge asks for one. `rampDo('up')` refuses a step that `rampState` has not cleared, whatever the screen shows.
+- Two or more check-ins in the last 7 days with a median of 2 or less: a step back of 5 g is offered, never below the starting point.
+- Targets never move alone: the person taps. Nothing is called a failure and no streak depends on it. An own target (5–80 g) replaces the ramp until it is cleared; pausing holds the target.
+- Long-term reference: 14 g per 1,000 kcal (`SOURCES.fibreDri`), shown up to 40 g, as a reference and not a prescription; the ramp ends at 35 g at most. Without a calorie figure it ends at 30 g and the text cites EFSA’s 25 g a day (`SOURCES.fibreEfsa`).
+
+### Typed data: `S.fnd`
+
+Dates are `YYYY-MM-DD`. Every field is optional.
+
+| Key | Shape |
+|---|---|
+| `ramp` | `{ on, paused, base, target, since, manual, hist: [{ d, g, why }] }`: `hist` holds each target with its start date (`g: null` = stopped) |
+| `days[date]` | `{ veg, pl: [names], vn, cf, fl, cn }`: vegetable portions, plants as typed, food note; comfort 1–5, flags (`fine` or `bloat`, `slow`, `urgent`, `reflux`), digestion note |
+| `sups[id]` | `{ id, name, dose, unit, why, time, days: [1–7, Monday = 1], start, review, test, state, off: [{ from, to }], stopped, stopWhy }`: `test` is the id of a blood test, `state` is active, paused or stopped |
+| `taken[date][supId]` | `1` taken, `0` skipped, absent = not recorded |
+| `blood[id]` | `{ id, date, name, next, note, vals: [{ n, v, u, ref }] }`: values, units and ranges are text, kept exactly as typed |
+| `snooze[kind]` | date until which that Today item stays away |
+
+Supplements and blood tests are objects keyed by id, not lists: `cloud.js` merges objects entry by entry and takes a list whole, so with lists an entry made on each of two devices would lose one. No migration was needed: `load()` fills the empty collections into an older state, and the state version stays 2.
+
+- **Plants** count once a week each, from Monday, whatever the capitals, accents or plural (`plantKey`). Portions and plants come only from what is typed, never from fibre. A week without an entry has no count rather than 0.
+- **Comfort** sits beside fibre and target week by week. `moveTogether` mentions a week when the fibre median moved by 4 g or more and mean comfort by 0.7 or more, and says that it shows no cause.
+- **Supplements**: adherence = taken ÷ days with an answer. Unrecorded days are listed apart, never as skipped; today counts once marked. A day is “not scheduled” outside the chosen weekdays, before the start, in a pause or after a stop. There are no templates: the list starts empty, and the example athlete uses neutral names.
+- **Blood tests**: dates, reminders and the person’s own text. No colours, no verdict.
+
+### Today, calm mode
+
+At most one item (`todayItem`), in this order: a blood test due within 7 days or overdue; a fibre step to decide, or the comfort question holding it; today’s supplements until all are marked; thin food logging, only for someone on the ramp. All but the supplements can be put off for a week.
+
+With calm mode or the eating-disorder answer (`M.noFood`), Foundations shows no calorie figure: day reasons, flags and the long-term reference switch to wording without one, and the thin-logging item never appears. A new text that uses `kcal` needs such a second version.
+
+### Privacy, sync, backup
+
+Everything in `S.fnd` and the eight fields sync like the rest of the state, only after the consent box, whose list names them in both languages (`set.syncYesList`): extend it with every new kind of data. Photos still never leave the device. The full backup contains all of it. A partial file (`forgeMerge`) may carry `fnd`: supplements and blood tests are added by id, days are filled field by field, a ramp is taken only when none is running, and nothing already there changes. Foundations makes no network call.
+
+### Not checked on a device
+
+The Shortcut steps, the menu names in Health and Shortcuts, and the fields MyFitnessPal really writes were not tested on an iPhone.

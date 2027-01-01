@@ -1,18 +1,19 @@
 /* Forge — screens. Vanilla JS: each screen is a function of the derived model; inputs bind to state paths. */
 import { sleepBetween } from './links.js';
-import { S, save, set, upsert, remove, logDay, uid, storeImage, getPhoto, delPhoto, exportBackup, importBackup, reset, clearPhotos, replace } from './store.js';
+import { S, save, set, upsert, remove, logDay, uid, storeImage, getPhoto, delPhoto, exportBackup, importBackup, reset, clearPhotos, replace, confirmDay, checkDay, markSup, upsertFnd, removeFnd } from './store.js';
 import { demoState } from './demo.js';
 import * as C from './calc.js';
-import { CATALOGUE, INTENSITIES, EVENTS, TIERS, TIER_P, DOMAINS, SOURCES, DATA_VERSION, HELPLINES, FORM_DAYS, BATTERY, BATTERY_SLOTS, ROBUST } from './data.js';
+import * as F from './foundations.js';
+import { CATALOGUE, INTENSITIES, EVENTS, TIERS, TIER_P, DOMAINS, SOURCES, DATA_VERSION, HELPLINES, FORM_DAYS, BATTERY, BATTERY_SLOTS, ROBUST, DIET } from './data.js';
 import * as B from './battery.js';
 const LEAN_KEY = 'lean';
 import { t, setLang, getLang, nf, df } from './i18n.js';
 import { line, radar, pctBar, stack, ring, bars } from './charts.js';
-import { parseShortcut, readHealthFile, summarise } from './health.js';
+import { parseShortcut, readHealthFile, summarise, num } from './health.js';
 import { analyse, editor, measure } from './photo.js';
 import { parseRenphoCsv, mergeRenpho, mergeLogs, bodySource, renphoStats, dxaCalibration, bfHistory, compAt, compSeries, scanCheck, tapeCheck, ANCHOR } from './renpho.js';
-import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS, signals } from './coach.js';
-export const VERSION = '2026.12.22b';
+import { weekStart, coreQuests, stepsGoal, season, seasonRecap, weeklyReview, bosses, duelEncode, duelDecode, duelScore, vo2Band, whtrBand, stanceBand, SEASON_WEEKS, signals, rhrShift } from './coach.js';
+export const VERSION = '2027.01.01a';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -291,6 +292,7 @@ function screenToday(M) {
   h += todayHero(M, td, log);
   h += todayStrip(M, td);
   h += signalsCard(M, td, R, sl);
+  h += foundToday(M, td);
   h += trendCard(M, td);
   h += questCard(M, td);
   h += reviewCard(M, td);
@@ -311,9 +313,10 @@ function screenToday(M) {
 
 /* ---------- FUEL ---------- */
 function screenFuel(M0) {
-  if (!M0.ok) return `<header class="hdr"><h1>${t('tab.fuel')}</h1></header>` + card('', `<p class="muted">${t('today.noWeight')}</p>`);
+  if (ui.fuelView === 'found') return screenFoundations(M0);
+  if (!M0.ok) return `<header class="hdr"><h1>${t('tab.fuel')}</h1>${fuelNav()}</header>` + card('', `<p class="muted">${t('today.noWeight')}</p>`);
   const mode = previewMode || S.plan.mode || M0.rec.mode, M = mode === M0.mode ? M0 : model(mode), P = M.pred, pl = M.plan, a = S.activity;
-  let h = `<header class="hdr"><h1>${t('tab.fuel')}</h1></header>`;
+  let h = `<header class="hdr"><h1>${t('tab.fuel')}</h1>${fuelNav()}</header>`;
   h += card(t('fuel.maint'), `<div class="kpi">${nf(rnd(M.tdee.value, 10))}<small> kcal</small></div><p class="muted">${t('fuel.band68')}: ${kcalBand(M.tdee)}<br>${t('fuel.band95')}: ${nf(rnd(M.tdee.value - 1.96 * M.tdee.sd, 50))}–${nf(rnd(M.tdee.value + 1.96 * M.tdee.sd, 50))}</p><p>${chip(t('fuel.src.' + M.tdee.source))} ${confChip(C.confidence(M.tdee.sd))}</p>`, 'hero');
   const parts = [['rmr', P.rmr.value, 'k1'], ['neat', P.neat, 'k2'], ['steps', P.stepsKcal, 'k3'], ['flights', P.flightsKcal, 'k3'], ['ex', P.exercise, 'k4'], ['epoc', P.epoc, 'k4'], ['tef', P.tef, 'k5']].filter(x => x[1] > 0.5);
   const rmrNames = { mifflin: 'Mifflin-St Jeor', katch: 'Katch-McArdle', cunningham: 'Cunningham', tinsleyFFM: 'Tinsley (FFM)', tinsleyBW: 'Tinsley (weight)', tenHaafFFM: 'ten Haaf (FFM)', tenHaafBW: 'ten Haaf (weight)' };
@@ -373,9 +376,226 @@ function screenFuel(M0) {
   const tag = (v, k) => v._s?.[k] ? `<i class="src s-${v._s[k]}">${{ renpho: 'R', health: 'H', manual: '✎' }[v._s[k]]}</i>` : '';
   const tr = Object.fromEntries(M.series.map(s => [s.date, s.trend]));
   const k28 = Object.entries(M.L).filter(([d, v]) => d > C.addDays(C.today(), -28) && v.kcal); const kImp = k28.filter(([, v]) => v._s?.kcal !== 'manual').length;
-  h += card(t('fuel.log'), `<p class="xs muted">${t('fuel.kcalSrc', { n: kImp, m: k28.length - kImp })}</p>` + (days.length ? `<table class="tbl"><thead><tr><th>${t('common.date')}</th><th>${kgU()}</th><th>${t('today.trend')}</th><th>kcal</th><th>${t('fuel.steps')}</th></tr></thead><tbody>${days.map(([d, v]) => `<tr data-act="logedit" data-d="${d}"><td class="nw">${df(d, { day: 'numeric', month: 'short' })}</td><td>${v.w ? nf(kgShow(v.w), 1) + tag(v, 'w') : '–'}</td><td>${tr[d] ? nf(kgShow(tr[d]), 1) : '–'}</td><td>${v.kcal ? nf(v.kcal) + tag(v, 'kcal') : '–'}</td><td>${v.steps ? nf(v.steps) + tag(v, 'steps') : '–'}</td></tr>`).join('')}</tbody></table><p class="xs muted">${t('fuel.srcLegend')}</p>` : `<p class="muted">${t('fuel.noLog')}</p>`) + `<button class="btn ghost" data-act="logedit" data-d="${C.today()}">${t('fuel.addEntry')}</button>`);
+  const nutV = ui.logView === 'nut', X = fndCtx(M0);
+  const tbl = nutV ? nutLog(days, X, tag) : `<table class="tbl"><thead><tr><th>${t('common.date')}</th><th>${kgU()}</th><th>${t('today.trend')}</th><th>kcal</th><th>${t('fuel.steps')}</th></tr></thead><tbody>${days.map(([d, v]) => `<tr data-act="logedit" data-d="${d}"><td class="nw">${df(d, { day: 'numeric', month: 'short' })}</td><td>${v.w ? nf(kgShow(v.w), 1) + tag(v, 'w') : '–'}</td><td>${tr[d] ? nf(kgShow(tr[d]), 1) : '–'}</td><td>${v.kcal ? nf(v.kcal) + tag(v, 'kcal') : '–'}</td><td>${v.steps ? nf(v.steps) + tag(v, 'steps') : '–'}</td></tr>`).join('')}</tbody></table>`;
+  h += card(t('fuel.log'), `<p class="xs muted">${t('fuel.kcalSrc', { n: kImp, m: k28.length - kImp })}</p>` + (days.length ? `<div class="seg sm">${[['basic', 'logBasic'], ['nut', 'logNut']].map(([v, k]) => `<button data-act="logview" data-v="${v}" class="${nutV === (v === 'nut') ? 'on' : ''}" aria-pressed="${nutV === (v === 'nut')}">${t('fuel.' + k)}</button>`).join('')}</div>${tbl}<p class="xs muted">${t('fuel.srcLegend')}</p>` : `<p class="muted">${t('fuel.noLog')}</p>`) + `<button class="btn ghost" data-act="logedit" data-d="${C.today()}"${nutV ? ' data-nut="1"' : ''}>${t('fuel.addEntry')}</button>`);
   return h;
 }
+
+/* ---------- FOUNDATIONS (second view of Fuel) ----------
+   Calculations live in foundations.js. Here: one check-in for the day, then one card per pillar. Calorie figures pass through kcal(),
+   which is empty in calm mode, so none can slip in through fibre per 1,000 kcal or the reasons a day does not count. */
+const dS = d => df(d, { day: 'numeric', month: 'short' });
+const NUT_DEC = { fe: 1 };
+const cl = () => getLang() === 'fr' ? '\u00a0: ' : ': '; // the colon, with its space in French
+const nut = (k, v) => `${nf(v, NUT_DEC[k] || 0)} ${DIET[k]?.unit || 'g'}`;
+const fT = (k, v) => t('found.' + k, v), fR = (k, v) => rich(fT(k, v));
+function fndCtx(M) {
+  const td = C.today(), ref = S.plan.mode && M.plan ? M.plan.kcal : M.tdee?.value ?? null, kcal = M.noFood ? null : ref;
+  return { td, ref, kcal, no: M.noFood, L: M.L, ramp: F.rampState(S.fnd.ramp, { L: M.L, td, ref, kcal, days: S.fnd.days }) };
+}
+const covTxt = w => w.n === 1 ? fT('cov1', { m: w.of }) : w.n ? fT('cov', { n: w.n, m: w.of }) : fT('cov0', { m: w.of });
+const fSrc = ids => `<p class="muted xs">${ids.map(x => `<a href="${SOURCES[x].url}" target="_blank" rel="noopener">${esc(SOURCES[x].name)}</a>`).join('<br>')}</p>`;
+/* chart box close to its real width on screen, so the labels keep their size; half: a card that takes half the desktop grid */
+const barBox = (h, share = 1) => { const w = innerWidth >= 980 ? Math.round(1100 * share) : Math.min(600, Math.max(280, innerWidth - 72)); return { W: w, H: w > 700 ? h + 40 : h }; };
+const scoreBtns = (d, cur) => `<div class="score5" role="group" aria-label="${fT('ck.comfort')}">${[1, 2, 3, 4, 5].map(n => `<button data-act="cf" data-d="${d}" data-v="${n}" class="${cur === n ? 'on' : ''}" aria-pressed="${cur === n}" aria-label="${fT('ck.score', { n })}">${n}</button>`).join('')}</div><p class="ends"><span>${fT('ck.lo')}</span><span>${fT('ck.hi')}</span></p>`;
+const supLine = s => [[s.dose, s.unit].filter(Boolean).join(' '), s.time && s.time !== 'any' ? fT('sup.tm.' + s.time) : ''].filter(Boolean).map(esc).join(' · ');
+const supRows = (due, d) => `<ul class="sups">${due.map(({ s, st }) => `<li><div><b>${esc(s.name)}</b><small>${supLine(s)}</small></div><div class="yn" role="group" aria-label="${esc(s.name)}">${[[1, 'taken'], [0, 'skipped']].map(([v, k]) => `<button data-act="sup" data-id="${esc(s.id)}" data-d="${d}" data-v="${v}" class="${k}${st === k ? ' on' : ''}" aria-pressed="${st === k}">${fT('sup.' + k)}</button>`).join('')}</div></li>`).join('')}</ul>`;
+
+function checkinCard(X) {
+  const d = ui.fday && ui.fday < X.td ? ui.fday : X.td, x = S.fnd.days[d] || {}, due = F.supsOn(S.fnd.sups, S.fnd.taken, d);
+  const ideas = F.plantIdeas(S.fnd.days, d).slice(0, 8), any = Object.keys(S.fnd.sups).length;
+  let h = `<div class="dstep"><button data-act="fday" data-n="-1" aria-label="${fT('ck.prev')}">‹</button><b>${d === X.td ? fT('ck.today') : esc(df(d, { weekday: 'short', day: 'numeric', month: 'short' }))}</b><button data-act="fday" data-n="1" aria-label="${fT('ck.next')}"${d === X.td ? ' disabled' : ''}>›</button></div>`;
+  if (any) h += `<h3>${fT('ck.sups')}</h3>${due.length ? supRows(due, d) : `<p class="muted xs">${fT('sup.none2')}</p>`}`;
+  h += `<h3>${fT('ck.comfort')}</h3>${scoreBtns(d, x.cf)}<div class="uchips" role="group" aria-label="${fT('ck.flags')}">${['fine', ...F.SYMPTOMS].map(k => { const on = !!x.fl?.includes(k); return `<button class="pchip${on ? ' on' : ''}" data-act="fl" data-d="${d}" data-v="${k}" aria-pressed="${on}">${fT('fl.' + k)}</button>`; }).join('')}</div>`;
+  h += `<div class="vrow"><div><h3>${fT('ck.veg')}</h3><small class="muted">${fT('ck.vegH')}</small></div><div class="vstep"><button data-act="veg" data-d="${d}" data-n="-1" aria-label="${fT('ck.less')}">−</button><b aria-live="polite">${x.veg == null ? '–' : nf(x.veg)}</b><button data-act="veg" data-d="${d}" data-n="1" aria-label="${fT('ck.more')}">+</button></div></div>`;
+  h += `<h3>${fT('ck.plants')}</h3>${x.pl?.length ? `<div class="uchips got">${x.pl.map((p, i) => `<button class="pchip on" data-act="plantdel" data-d="${d}" data-i="${i}" aria-label="${esc(fT('ck.plantDel', { p }))}">${esc(p)}<i aria-hidden="true">×</i></button>`).join('')}</div>` : ''}<div class="addrow"><input type="text" id="plantIn" data-d="${d}" list="plantList" autocomplete="off" autocapitalize="off" maxlength="200" aria-label="${fT('ck.plants')}" placeholder="${esc(fT('ck.plantPh'))}"><button class="btn ghost" data-act="plantadd">${fT('ck.plantAdd')}</button></div><datalist id="plantList">${fT('plantList').map(p => `<option value="${esc(p)}">`).join('')}</datalist>${ideas.length ? `<p class="muted xs ideas">${fT('ck.again')}</p><div class="uchips">${ideas.map(p => `<button class="pchip" data-act="plantpick" data-d="${d}" data-p="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>` : `<p class="muted xs">${fT('ck.plantsH')}</p>`}`;
+  h += how(fT('ck.note') + (x.cn || x.vn ? ' ✎' : ''), `${field(fT('ck.noteD'), `<input type="text" data-fn="cn" data-d="${d}" maxlength="300" value="${esc(x.cn || '')}">`)}${field(fT('ck.noteV'), `<input type="text" data-fn="vn" data-d="${d}" maxlength="300" value="${esc(x.vn || '')}">`)}`, 'fnotes');
+  return `<section class="card rise" id="f-day"><h2>${fT('ck.title')}</h2><p class="muted xs">${fT('ck.hint')}</p>${h}</section>`;
+}
+
+/* Why a day does not count, in words. In calm mode the same reasons come without any calorie figure. */
+function qWhy(q, v, X) {
+  return q.why.map(w => w.k === 'low' ? (X.no ? fT('q.lowNo') : fT('q.low', { k: nf(w.kcal), m: nf(rnd(w.min, 10)) })) : w.k === 'noMacros' ? fT('q.noMacros', { x: w.gone.map(k => t('today.' + { p: 'protein', c: 'carbs', f: 'fat' }[k]).toLowerCase()).join(', ') }) : w.k === 'macroGap' ? (X.no ? fT('q.macroGapNo') : fT('q.macroGap', { p: w.pct })) : '').filter(Boolean).join(' ');
+}
+function flagTxt(x, f, X) {
+  if (f.k === 'kcal' && X.no) return esc(fT('q.kcalNo', { d: dS(x.date) }));
+  const why = f.why === 'dense' ? (X.no ? fT('q.denseNo') : fT('q.dense', { k: nf(x.v.kcal) })) : fT('q.' + f.why);
+  return `${fR('q.flagL', { d: dS(x.date), v: f.k === 'kcal' ? nf(f.v) + ' kcal' : nut(f.k, f.v), n: fT('n.' + f.k).toLowerCase() })} ${esc(why)}`;
+}
+function rampBlock(X, base) {
+  const R = S.fnd.ramp, s = X.ramp, top = s.top, btn = (a, txt, cls = 'pri') => `<button class="btn ${cls}" data-act="ramp" data-v="${a}">${txt}</button>`;
+  let txt = '', act = '', path = '';
+  if (s.stage === 'off') {
+    if (!base.enough) txt = esc(fT('ramp.need', { n: base.n }));
+    else { const g = F.firstTarget(base.median, top), done = base.median >= top; txt = fR(done ? 'ramp.startTop' : 'ramp.start', { b: nf(base.median), n: base.n, g }); act = btn('start', fT('ramp.startB', { g })); }
+  } else {
+    const v = { g: nf(s.target), x: s.next, d: s.left, n: s.met?.n, m: nf(s.met?.median) };
+    txt = fR('ramp.' + (s.stage === 'hold' ? s.why : s.stage === 'wait' && s.left === 1 ? 'wait1' : s.stage), v);
+    if (s.stage === 'up') act = btn('up', fT('ramp.upB', { g: s.next })); else if (s.stage === 'back') act = btn('back', fT('ramp.backB', { g: s.next })); else if (s.stage === 'paused') act = btn('resume', fT('ramp.resume'));
+    if (s.stage !== 'manual') {
+      const past = [Math.round(R.base)], ahead = []; for (const e of R.hist) if (e.g != null && e.why !== 'manual' && e.g > past[past.length - 1] && e.g < s.target) past.push(e.g);
+      for (let g = s.target; g < top && ahead.length < 6;) { g = F.nextUp(g, top); ahead.push(g); }
+      path = `<ol class="rpath" aria-label="${fT('ramp.path')}">${past.filter(g => g > 0 && g < s.target).map(g => `<li class="was">${g}</li>`).join('')}<li class="on" aria-current="step"><b>${nf(s.target)} g</b></li>${ahead.map(g => `<li>${g}</li>`).join('')}</ol>`;
+    }
+  }
+  const set = `${field(fT('ramp.own'), `<input type="text" inputmode="numeric" id="fibreOwn" value="${R.manual ?? ''}">`, fT('ramp.ownH'))}${s.stage === 'off' ? '' : `<div class="row wrap">${s.stage === 'paused' || s.stage === 'manual' ? '' : btn('pause', fT('ramp.pause'), 'ghost sm')}${btn('stop', fT('ramp.stop'), 'ghost sm')}</div>`}`;
+  return `<div class="rampb"><h3>${fT('ramp.title')}</h3>${path}<p>${txt}</p>${act}<p class="muted xs">${X.kcal ? fT('ramp.ref', { g: nf(F.fibreRef(X.kcal)) }) : fT('ramp.refNo')}</p>${how(fT('ramp.settings'), set, 'framp')}</div>`;
+}
+const delta = (v, k) => { const p = 10 ** (NUT_DEC[k] || 0), r = Math.round(v * p) / p; return r ? `${signed(r, NUT_DEC[k] || 0)} ${DIET[k].unit}` : fT('same'); }; // never "−0 g"
+const chg = (w, k) => w.change == null ? '' : fT('vsPrev', { d: delta(w.change, k), m: w.of });
+function fibreCard(X, list) {
+  const T = F.trendOf(X.L, 'fi', X), on = X.ramp.target, title = `<h2>${fT('fibre.title')}</h2>`;
+  if (!list.some(x => x.v?.fi != null)) return `<section class="card hero rise" id="f-fibre">${title}<p><b>${fT('fibre.empty')}</b></p><p class="muted">${fT('fibre.emptyT')}</p><ol class="guide">${fT('fibre.emptyA').map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="muted">${fT('fibre.emptyB')}</p><div class="row wrap"><button class="btn pri" data-act="tab" data-tab="settings">${fT('fibre.setup')}</button><button class="btn ghost" data-act="logedit" data-d="${X.td}" data-nut="1">${fT('fibre.typeIt')}</button></div>${X.ramp.stage === 'off' ? '' : rampBlock(X, T.w28)}</section>`;
+  const w = T.w7, hit = on ? F.daysOn(T.w28, on) : null;
+  let h = w.enough ? `<div class="kpi">${nf(w.median)}<small> ${fT('fibre.perDay')}</small></div><p class="muted">${fT('median')} · ${covTxt(w)}${w.change != null ? `<br>${chg(w, 'fi')}` : ''}</p>` : `<p class="nokpi">${fT('fibre.noKpi')}</p><p class="muted">${fT('fibre.noKpiT', { n: w.n })}</p>`;
+  h += `<div class="tiles"><div><span>${fT('d28')}</span><b>${T.w28.enough ? `${nf(T.w28.median)}<i> g</i>` : '–'}</b><small>${T.w28.enough ? fT('median') + ' · ' : ''}${fT('covS', { n: T.w28.n, m: 28 })}${T.w28.complete > T.w28.n ? '<br>' + fT('covNo', { x: T.w28.complete - T.w28.n }) : ''}${T.w28.change != null ? '<br>' + fT('vsS', { d: delta(T.w28.change, 'fi') }) : ''}</small></div><div><span>${on ? fT('fibre.on', { g: nf(on) }) : fT('ramp.title')}</span><b>${hit == null ? '–' : fT('fibre.onV', { n: hit, m: T.w28.n })}</b><small>${hit == null ? fT('fibre.onNo') : fT('fibre.onS')}</small></div><div><span>${fT('fibre.last')}</span><b>${T.last ? `${nf(T.last.v)}<i> g</i>` : '–'}</b><small>${T.last ? dS(T.last.date) : fT('cov0', { m: 28 })}</small></div></div>`;
+  /* 28 bars: a day without a value is a dot, never a zero; flagged days keep their number but are cut at the top of the scale */
+  const full = list.filter(x => x.q.cls === 'complete' && x.v.fi != null).map(x => x.v.fi), refs = X.ramp.stage === 'off' ? null : list.map(x => F.targetAt(S.fnd.ramp.hist, x.date)), mx = Math.max(30, ...full, ...(refs || []).map(x => x || 0)) * 1.1;
+  const seen = new Set(), vals = list.map((x, i) => { const lab = i === 0 || i === 14 || i === list.length - 1 ? dS(x.date) : ''; if (x.v?.fi == null) { seen.add('gap'); return { gap: true, label: lab, title: dS(x.date) + cl() + fT('fibre.lg.gap') }; } const c = x.q.cls === 'complete' ? 'full' : x.q.cls === 'outlier' ? 'out' : 'part'; seen.add(c); return { v: x.v.fi, cls: c, label: lab, title: `${dS(x.date)}${cl()}${nf(x.v.fi)} g, ${fT('fibre.lg.' + c)}`, tag: x.v.fi > mx ? nf(x.v.fi) : '' }; });
+  h += `${bars(vals, { ...barBox(130), max: mx, refs, label: fT('fibre.chart') })}<p class="legend flow fl">${['full', 'part', 'out', 'gap'].filter(k => seen.has(k)).map(k => `<span><i class="b-${k}"></i>${fT('fibre.lg.' + k)}</span>`).join('')}${refs?.some(Boolean) ? `<span><i class="b-ref"></i>${fT('fibre.lg.target')}</span>` : ''}</p>`;
+  const fl = list.filter(x => x.q.flags.length).reverse().flatMap(x => x.q.flags.map(f => [x, f]));
+  if (fl.length) h += `<div class="qbox"><h3>${fT('q.flagT')}</h3>${fl.slice(0, 3).map(([x, f]) => `<p>${flagTxt(x, f, X)}</p><div class="row wrap"><button class="btn ghost sm" data-act="fkeep" data-d="${x.date}" data-k="${f.k}">${fT('q.keep')}</button><button class="btn ghost sm" data-act="logedit" data-d="${x.date}" data-nut="1">${fT('q.fix')}</button></div>`).join('')}${fl.length > 3 ? `<p class="muted xs">${fT('q.more', { n: fl.length - 3 })}</p>` : ''}<p class="muted xs">${fT('q.note')}</p></div>`;
+  h += rampBlock(X, T.w28);
+  const part = list.filter(x => x.q.cls === 'partial' || (x.q.ok && x.q.why.length && x.q.cls === 'complete')).reverse(), miss = list.filter(x => x.q.cls === 'missing').reverse();
+  h += how(fT('q.title'), part.length || miss.length || fl.length ? `<ul class="qd">${part.map(x => `<li><div><b>${dS(x.date)}</b> ${chip(fT('q.' + x.q.cls), x.q.cls === 'complete' ? 'ok' : '')}${x.v.fi != null ? `<em>${nut('fi', x.v.fi)}</em>` : ''}</div><p>${esc(x.q.cls === 'complete' ? fT('q.okd') : qWhy(x.q, x.v, X))}</p><button class="lnk" data-act="okday" data-d="${x.date}" data-v="${x.q.ok ? 0 : 1}">${fT(x.q.ok ? 'q.undo' : 'q.count')}</button></li>`).join('')}</ul>${miss.length ? `<p>${esc(fT('q.missingL', { d: miss.map(x => dS(x.date)).join(', ') }))}</p>` : ''}` : `<p>${fT('q.all')}</p>`, 'fdays');
+  h += how(fT('tips.title'), `<ul>${fT('tips.items').map(x => `<li>${esc(x)}</li>`).join('')}</ul>${fSrc(X.no ? ['fibreEfsa'] : ['fibreDri', 'fibreEfsa'])}`, 'ftips');
+  return `<section class="card hero rise" id="f-fibre">${title}${h}</section>`;
+}
+function plantsCard(X) {
+  const W = F.plantWeeks(S.fnd.days, X.td), now = W[W.length - 1], some = W.some(w => w.n != null || w.veg != null), lab = (w, i) => i === 0 || i === W.length - 1 ? dS(w.ws) : '';
+  if (!some) return card(fT('plants.title'), `<p class="muted">${fT('plants.empty')}</p>`);
+  const ch = (k, ttl) => W.some(w => w[k] != null) ? `<p class="eyebrow">${fT(ttl)}</p>${bars(W.map((w, i) => w[k] == null ? { gap: true, label: lab(w, i), title: fT('plants.wk', { d: dS(w.ws), v: fT('plants.noEntry') }) } : { v: w[k], tag: nf(w[k]), cls: i < W.length - 1 ? 'past' : 'full', label: lab(w, i), title: fT('plants.wk', { d: dS(w.ws), v: nf(w[k]) }) }), { ...barBox(84, 0.5), label: fT(ttl) })}` : '';
+  return card(fT('plants.title'), `<div class="tiles"><div><span>${fT('plants.div')}</span><b>${now.n ?? '–'}</b><small>${now.n == null ? fT('plants.none') : fT('plants.divS')}</small></div><div><span>${fT('plants.veg')}</span><b>${now.veg ?? '–'}</b><small>${now.veg == null ? fT('plants.none') : now.vegDays === 1 ? fT('plants.vegS1') : fT('plants.vegS', { n: now.vegDays })}</small></div></div>${now.names.length ? `<p class="names">${now.names.map(esc).join(' · ')}</p>` : ''}${ch('n', 'plants.trendP')}${ch('veg', 'plants.trendV')}<p class="muted xs">${fT('plants.lead')}</p>`);
+}
+function digestionCard(X) {
+  const D = S.fnd.days, a = F.comfortOf(D, { td: X.td, n: 7 }), b = F.comfortOf(D, { td: X.td, n: 28 });
+  if (!b.marked) return card(fT('dig.title'), `<p class="muted">${fT('dig.empty')}</p>`);
+  const tile = (c, l) => `<div><span>${fT(l)}</span><b>${c.median == null ? '–' : `${nf(c.median, c.median % 1 ? 1 : 0)}<i> ${fT('dig.of5')}</i>`}</b><small>${c.n ? `${fT('median')} · ${c.n === 1 ? fT('dig.n1') : fT('dig.n', { n: c.n })}` : fT('dig.n0')}</small></div>`;
+  const y = C.addDays(X.td, -1), rows = [0, 1, 2, 3].map(w => ({ to: C.addDays(y, -7 * w), f: F.windowOf(X.L, 'fi', { td: X.td, days: 7, back: 7 * w, ref: X.ref }), c: F.comfortOf(D, { td: y, n: 7, back: 7 * w }) }));
+  const g = d => S.fnd.ramp.hist.length ? F.targetAt(S.fnd.ramp.hist, d) : null, m = F.moveTogether(X.L, D, { td: X.td, ref: X.ref }), fl = Object.entries(b.flags).filter(([k]) => k !== 'fine').sort((p, q) => q[1] - p[1]);
+  const vals = Array.from({ length: 28 }, (_, i) => { const d = C.addDays(X.td, i - 27), x = D[d], l = i === 0 || i === 27 ? dS(d) : ''; return x?.cf == null ? { gap: true, label: l } : { v: x.cf, cls: 'cf' + (x.fl?.some(f => F.SYMPTOMS.includes(f)) ? ' sym' : ''), label: l, title: `${dS(d)}${cl()}${x.cf} ${fT('dig.of5')}${x.fl?.length ? ' · ' + x.fl.map(f => fT('fl.' + f)).join(', ') : ''}` }; });
+  let h = `<div class="tiles">${tile(a, 'dig.s7')}${tile(b, 'dig.s28')}</div>${bars(vals, { ...barBox(74, 0.5), max: 5, label: fT('dig.chart') })}<p class="legend flow fl"><span><i class="b-cf"></i>${fT('dig.lgC')}</span>${vals.some(v => / sym/.test(v.cls)) ? `<span><i class="b-sym"></i>${fT('dig.lgS')}</span>` : ''}</p>`;
+  if (fl.length) h += `<p class="muted xs">${fT('dig.flags')}${cl()}${fl.map(([k, n]) => `${fT('fl.' + k)} ${n}×`).join(' · ')}</p>`;
+  h += `<h3>${fT('dig.table')}</h3><table class="tbl nut"><thead><tr><th>${fT('dig.wk')}</th><th>${fT('fibre.title')}</th><th>${fT('dig.target')}</th><th>${fT('dig.comfort')}</th></tr></thead><tbody>${rows.map(r => `<tr><td>${dS(C.addDays(r.to, -6))}<small>– ${dS(r.to)}</small></td><td>${r.f.enough ? nut('fi', r.f.median) : '–'}<small>${fT('dShort', { n: r.f.n, m: 7 })}</small></td><td>${g(r.to) ? nut('fi', g(r.to)) : '–'}</td><td>${r.c.n ? nf(r.c.mean, 1) : '–'}<small>${fT('dShort', { n: r.c.n, m: 7 })}</small></td></tr>`).join('')}</tbody></table>`;
+  if (m) h += `<p class="tip">${esc(fT('dig.move', { a: nf(m.c0, 1), b: nf(m.c1, 1), x: nf(m.f0), y: nf(m.f1) }))} ${esc(fT('dig.notCause'))}</p>`;
+  return card(fT('dig.title'), h + `<p class="muted xs">${fT('dig.care')}</p>`);
+}
+function adhLine(list, label) {
+  const one = (days, l) => { const a = F.adherence(list, S.fnd.taken, { td: C.today(), days }); return `<div><span>${fT(l)}</span><b>${a.pct == null ? '–' : `${nf(a.pct * 100)}<i> %</i>`}</b><small>${a.pct == null ? fT('sup.adhNone') : fT(label ? 'sup.adhA' : 'sup.adhS', { t: a.taken, k: a.known })}${a.unknown ? `<br>${fT('sup.unk', { n: a.unknown })}` : ''}</small></div>`; };
+  return `${label ? `<h3>${label}</h3>` : ''}<div class="tiles">${one(7, 'd7')}${one(28, 'd28')}</div>`;
+}
+function supsCard(X) {
+  const all = Object.values(S.fnd.sups), act = all.filter(s => s.state === 'active'), rest = all.filter(s => s.state !== 'active');
+  const wd = s => !s.days?.length || s.days.length === 7 ? fT('sup.every') : s.days.map(n => df(C.addDays('2026-01-04', n), { weekday: 'short' })).join(', '); // 5 January 2026 is a Monday
+  const row = s => { const rv = s.review ? s.review <= X.td ? `<p class="warnTxt xs">${fT('sup.reviewDue', { d: dS(s.review) })}</p>` : `<p class="muted xs">${fT('sup.reviewOn', { d: dS(s.review) })}</p>` : ''; return `<div class="supc"><div class="evh" data-act="supedit" data-id="${esc(s.id)}"><span>${esc(s.name)}</span><span class="go lnk">${t('common.edit')}</span></div><p class="muted xs">${[supLine(s), esc(wd(s)), s.state === 'stopped' ? fT('sup.stoppedOn', { d: dS(s.stopped) }) : s.start ? fT('sup.since', { d: df(s.start) }) : '', s.state === 'paused' ? fT('sup.st.paused') : ''].filter(Boolean).join(' · ')}</p>${s.why ? `<p class="muted xs">${getLang() === 'fr' ? `« ${esc(s.why)} »` : `“${esc(s.why)}”`}</p>` : ''}${s.state === 'stopped' && s.stopWhy ? `<p class="muted xs">${fT('sup.stopWhy')}${cl()}${esc(s.stopWhy)}</p>` : ''}${rv}${adhLine(s)}</div>`; };
+  return `<section class="card rise" id="f-sups"><h2>${fT('sup.title')}</h2><p class="muted">${fT('sup.lead')}</p>${!all.length ? `<p>${fT('sup.empty')}</p>` : ''}${act.map(row).join('')}${act.length > 1 ? adhLine(act, fT('sup.all')) : ''}${rest.length ? how(fT('sup.rest') + ` (${rest.length})`, rest.map(row).join(''), 'fsuprest') : ''}<button class="btn ghost" data-act="supedit">${fT('sup.add')}</button>${all.length ? how(fT('sup.how'), `<p>${fT('sup.howT')}</p>`, 'fsuphow') : ''}</section>`;
+}
+function nutCard(X, keys, title, lead, none) {
+  const T = keys.map(k => F.trendOf(X.L, k, X)).filter(x => x.w28.n || x.w7.n || Object.entries(X.L).some(([d, v]) => d > C.addDays(X.td, -28) && v[x.k] != null));
+  if (!T.length) return card(title, `<p class="muted">${none}</p><p class="muted xs">${fT('nut.how')}</p>`);
+  const cell = (w, k) => `<td>${w.enough ? `<b>${nut(k, w.median)}</b>` : '–'}<small>${fT('dShort', { n: w.n, m: w.of })}</small>${w.change != null ? `<small>${delta(w.change, k)}</small>` : ''}</td>`;
+  return card(title, `<p class="muted">${lead}</p><table class="tbl nut"><thead><tr><th>${fT('nut.w')}</th><th>${fT('d7')}</th><th>${fT('d28')}</th></tr></thead><tbody>${T.map(x => `<tr><td>${fT('n.' + x.k)}${x.last ? `<small>${fT('nut.latest', { v: nut(x.k, x.last.v), d: dS(x.last.date) })}</small>` : ''}</td>${cell(x.w7, x.k)}${cell(x.w28, x.k)}</tr>`).join('')}</tbody></table><p class="muted xs">${fT('nut.cap')}</p>`);
+}
+function bloodCard(X) {
+  const all = Object.values(S.fnd.blood).sort((a, b) => a.date < b.date ? 1 : -1), P = F.bloodPlan(S.fnd.blood, X.td);
+  const h = P.length ? `<table class="tbl nut"><thead><tr><th>${fT('blood.name')}</th><th>${fT('blood.last')}</th><th>${fT('blood.due')}</th></tr></thead><tbody>${P.map(p => `<tr><td>${esc(p.name)}</td><td>${p.last ? df(p.last) : '–'}</td><td${p.inDays != null && p.inDays <= F.SOON ? ' class="warnTxt"' : ''}>${p.due ? (p.inDays < 0 ? fT('blood.over', { d: df(p.due) }) : df(p.due)) : fT('blood.none')}</td></tr>`).join('')}</tbody></table>${how(`${fT('blood.list')} (${all.length})`, `<ul class="qd">${all.map(b => `<li data-act="bloodedit" data-id="${esc(b.id)}"><div><b>${df(b.date)}</b> <span>${esc(b.name)}</span></div>${b.note ? `<p>${esc(b.note)}</p>` : ''}${b.vals?.length ? `<dl class="vals">${b.vals.map(x => `<dt>${esc(x.n)}</dt><dd>${esc([x.v, x.u].filter(Boolean).join(' '))}${x.ref ? `<small>${esc(x.ref)}</small>` : ''}</dd>`).join('')}</dl><p class="muted xs">${fT('blood.typed')}</p>` : ''}</li>`).join('')}</ul>`, 'fblood')}` : `<p>${fT('blood.empty')}</p>`;
+  return `<section class="card rise" id="f-blood"><h2>${fT('blood.title')}</h2><p class="muted">${fT('blood.lead')}</p>${h}<button class="btn ghost" data-act="bloodedit">${fT('blood.add')}</button><p class="muted xs">${fT('blood.talk')}</p></section>`;
+}
+function recoveryCard(X) {
+  const sl = sleepBetween(readJSON('nocturne.v1'), C.addDays(X.td, -7), X.td), r = rhrShift(X.L, X.td), v = rhrShift(X.L, X.td, 'hrv'), hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`, tile = (a, b, c) => `<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`;
+  const ti = [sl && tile(fT('rec.sleep'), hm(sl.avg), fT('rec.sleepS', { n: sl.nights })), r && tile(fT('rec.rhr'), `${nf(r.now)}<i> ${fT('rec.bpm')}</i>`, fT('rec.s', { b: nf(r.base) })), v && tile(fT('rec.hrv'), `${nf(v.now)}<i> ${fT('rec.ms')}</i>`, fT('rec.s', { b: nf(v.base) }))].filter(Boolean);
+  return card(fT('rec.title'), `<p class="muted">${ti.length ? fT('rec.lead') : fT('rec.none')}</p>${ti.length ? `<div class="tiles">${ti.join('')}</div>` : ''}<button class="lnk go tall" data-act="tab" data-tab="physique">${fT('rec.toHs')}</button>${sl ? `<br><a class="lnk go tall" href="../nocturne/">${fT('rec.toNoc')}</a>` : ''}`);
+}
+const fuelNav = () => `<div class="seg fseg" role="group" aria-label="${fT('nav')}">${[['plan', 'navPlan'], ['found', 'navFound']].map(([v, k]) => `<button data-act="fview" data-v="${v}" class="${(ui.fuelView || 'plan') === v ? 'on' : ''}" aria-pressed="${(ui.fuelView || 'plan') === v}">${fT(k)}</button>`).join('')}</div>`;
+function screenFoundations(M) {
+  const X = fndCtx(M), list = F.dayList(M.L, { ...X, days: 28 });
+  return `<header class="hdr"><h1>${t('tab.fuel')}</h1>${fuelNav()}<p class="muted">${fT('lead')}</p></header>`
+    + checkinCard(X) + fibreCard(X, list) + plantsCard(X) + digestionCard(X) + supsCard(X)
+    + nutCard(X, ['su', 'sf', 'na', 'k'], fT('fq.title'), fT('fq.lead'), fT('fq.none')) + nutCard(X, ['ca', 'fe', 'vc'], fT('mi.title'), fT('mi.lead'), fT('mi.none'))
+    + bloodCard(X) + recoveryCard(X) + card('', how(fT('how'), `<ul>${fT(X.no ? 'howNo' : 'howT').map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted xs">${t('set.disclaimer')}</p>`, 'fhow'), 'howc');
+}
+/* Today: one Foundations item at most, and only when there is something to do (order in foundations.js, todayItem). */
+function foundToday(M, td) {
+  const X = fndCtx(M), it = F.todayItem({ td, L: M.L, ref: X.ref, ramp: X.ramp, sups: S.fnd.sups, taken: S.fnd.taken, blood: S.fnd.blood, snooze: S.fnd.snooze, noFood: M.noFood }); if (!it) return '';
+  const open = (to, txt = fT('today.open')) => `<button class="lnk go" data-act="found" data-to="${to}">${txt}</button>`, later = k => `<button class="btn ghost sm" data-act="snooze" data-k="${k}">${fT('today.later')}</button>`;
+  let h = '';
+  if (it.k === 'blood') h = `<p>${fR(it.b.inDays < 0 ? 'today.bloodOver' : 'today.blood', { n: it.b.name.replace(/[*~]/g, ''), d: dS(it.b.due) })}</p><div class="row wrap"><button class="btn ghost sm" data-act="found" data-to="f-blood">${fT('today.bloodB')}</button>${later('blood')}</div>`;
+  else if (it.k === 'ramp') {
+    const s = it.st, v = { g: nf(s.target), x: s.next };
+    h = s.stage === 'hold' ? `<p>${fR('today.ask', v)}</p>${scoreBtns(td, S.fnd.days[td]?.cf)}<div class="row wrap">${later('ramp')}</div>` : `<p>${fR('today.' + s.stage, v)}</p><div class="row wrap"><button class="btn pri sm" data-act="ramp" data-v="${s.stage}">${fT(s.stage === 'up' ? 'ramp.upB' : 'ramp.backB', { g: s.next })}</button>${later('ramp')}</div>`;
+  } else if (it.k === 'sups') h = `<h2>${it.due.length === 1 ? fT('today.sups1') : fT('today.sups')}</h2>${supRows(it.due, td)}`;
+  else h = `<p>${fR('today.cover', { n: it.w.n })}</p><div class="row wrap"><button class="btn ghost sm" data-act="found" data-to="f-fibre">${fT('today.coverB')}</button>${later('cover')}</div>`;
+  return `<section class="card rise foundc"><p class="eyebrow">${fT('today.k')}</p>${h}${it.k === 'sups' || it.k === 'ramp' ? open(it.k === 'sups' ? 'f-day' : 'f-fibre') : ''}</section>`;
+}
+/* The daily log's second page: what the food app brought in besides calories, with its source and whether the day counts. */
+function nutLog(days, X, tag) {
+  const has = days.filter(([, v]) => Object.keys(DIET).some(k => v[k] != null));
+  if (!has.length) return `<p class="muted">${t('fuel.logNutNone')}</p>`;
+  return `<ul class="nlog">${days.map(([d, v]) => { const q = F.dayQuality(v, X.ref), ks = Object.keys(DIET).filter(k => v[k] != null); return `<li data-act="logedit" data-d="${d}" data-nut="1"><div><b>${dS(d)}</b>${d < X.td ? `<span class="schip q-${q.cls}">${fT('q.' + q.cls)}</span>` : ''}</div>${ks.length ? `<p>${ks.map(k => `<span${q.flags.some(f => f.k === k) ? ' class="warnTxt"' : ''}><i>${fT('n.' + k)}</i> ${nut(k, v[k])}${tag(v, k)}</span>`).join('')}</p>` : '<p>–</p>'}</li>`; }).join('')}</ul>`;
+}
+/* ---------- Foundations sheets ---------- */
+function supSheet(id) {
+  const s = S.fnd.sups[id] || { days: [1, 2, 3, 4, 5, 6, 7], start: C.today(), state: 'active', time: 'any' }, tests = Object.values(S.fnd.blood).sort((a, b) => a.date < b.date ? 1 : -1), inp = (k, v, x = '') => `<input type="text" name="${k}" value="${esc(v || '')}" maxlength="120" autocomplete="off" ${x}>`;
+  sheet(`<h2>${fT(id ? 'sup.edit' : 'sup.add')}</h2><p class="muted xs">${fT('sup.lead')}</p>${field(fT('sup.name'), inp('name', s.name, `placeholder="${esc(fT('sup.namePh'))}"`))}<div class="g2">${field(fT('sup.dose'), inp('dose', s.dose))}${field(fT('sup.unit'), inp('unit', s.unit, `placeholder="${esc(fT('sup.unitPh'))}"`))}</div>${field(fT('sup.why'), inp('why', s.why, `placeholder="${esc(fT('sup.whyPh'))}"`))}${field(fT('sup.time'), `<select name="time">${['any', 'morning', 'meal', 'training', 'evening'].map(k => `<option value="${k}"${s.time === k ? ' selected' : ''}>${fT('sup.tm.' + k)}</option>`).join('')}</select>`)}
+    <fieldset class="dayset"><legend>${fT('sup.days')}</legend>${[1, 2, 3, 4, 5, 6, 7].map(n => `<label><input type="checkbox" name="d${n}"${s.days.includes(n) ? ' checked' : ''} aria-label="${df(C.addDays('2026-01-04', n), { weekday: 'long' })}"><span>${df(C.addDays('2026-01-04', n), { weekday: 'narrow' })}</span></label>`).join('')}</fieldset>
+    <div class="g2">${field(fT('sup.start'), `<input type="date" name="start" value="${s.start || ''}">`)}${field(`${fT('sup.review')} <i>(${t('common.optional')})</i>`, `<input type="date" name="review" value="${s.review || ''}">`)}</div>${tests.length ? field(`${fT('sup.test')} <i>(${t('common.optional')})</i>`, `<select name="test"><option value="">${fT('sup.none')}</option>${tests.map(b => `<option value="${esc(b.id)}"${s.test === b.id ? ' selected' : ''}>${esc(b.name)} · ${df(b.date)}</option>`).join('')}</select>`) : ''}
+    ${id ? `<div class="field"><span>${fT('sup.state')}</span><div class="seg" role="radiogroup">${['active', 'paused', 'stopped'].map(k => `<label><input type="radio" name="state" value="${k}"${s.state === k ? ' checked' : ''}><span>${fT('sup.st.' + k)}</span></label>`).join('')}</div></div><div data-stop${s.state === 'stopped' ? '' : ' hidden'}>${field(`${fT('sup.stopWhy')} <i>(${t('common.optional')})</i>`, inp('stopWhy', s.stopWhy))}</div>` : ''}<p class="err" role="alert"></p><div class="row">${id ? `<button class="lnk danger" data-del>${t('common.del')}</button>` : ''}<button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
+    const f = d.querySelector('form'), q = k => (f.elements[k]?.value || '').trim();
+    d.querySelectorAll('[name=state]').forEach(r => r.onchange = () => { d.querySelector('[data-stop]').hidden = f.elements.state.value !== 'stopped'; });
+    d.querySelector('[data-del]')?.addEventListener('click', e => { e.preventDefault(); if (!confirm(fT('sup.del'))) return; removeFnd('sups', id); d.close(); render(); });
+    d.querySelector('[data-save]').onclick = e => {
+      e.preventDefault(); const days = [1, 2, 3, 4, 5, 6, 7].filter(n => f.elements['d' + n].checked), err = !q('name') ? 'needName' : !days.length ? 'needDay' : null;
+      if (err) { d.querySelector('.err').textContent = fT('sup.' + err); return; }
+      let o = { ...s, id: s.id || uid(), name: q('name'), dose: q('dose'), unit: q('unit'), why: q('why'), time: q('time'), days, start: q('start') || null, review: q('review') || null, test: q('test') || null };
+      const to = id ? f.elements.state.value : 'active'; if (to !== s.state) o = F.supState(o, to, C.today(), q('stopWhy')); else if (to === 'stopped') o.stopWhy = q('stopWhy');
+      upsertFnd('sups', o); d.close(); render(); toast(t('common.saved'));
+    };
+  });
+}
+function bloodSheet(id) {
+  const b = S.fnd.blood[id] || { date: C.today(), vals: [] }, row = (x = {}) => `<div class="vrow4">${[['n', 'm'], ['v', 'v'], ['u', 'u'], ['ref', 'ref']].map(([k, l]) => `<label class="field"><span>${fT('blood.' + l)}</span><input type="text" data-v="${k}" autocomplete="off" maxlength="80" value="${esc(x[k] || '')}"></label>`).join('')}</div>`;
+  sheet(`<h2>${fT(id ? 'blood.edit' : 'blood.add')}</h2><div class="g2">${field(fT('blood.date'), `<input type="date" name="date" value="${b.date}">`)}${field(`${fT('blood.next')} <i>(${t('common.optional')})</i>`, `<input type="date" name="next" value="${b.next || ''}">`)}</div><p class="muted xs">${fT('blood.nextH')}</p>${field(fT('blood.name'), `<input type="text" name="name" maxlength="80" autocomplete="off" placeholder="${esc(fT('blood.namePh'))}" value="${esc(b.name || '')}">`)}${field(`${fT('blood.note')} <i>(${t('common.optional')})</i>`, `<input type="text" name="note" maxlength="300" value="${esc(b.note || '')}">`)}<details class="how"${b.vals?.length ? ' open' : ''}><summary>${fT('blood.vals')}</summary><div><p>${fT('blood.valsH')}</p><div id="bvals">${(b.vals || []).map(row).join('')}</div><button class="btn ghost sm" data-addval>${fT('blood.addVal')}</button></div></details><p class="err" role="alert"></p><div class="row">${id ? `<button class="lnk danger" data-del>${t('common.del')}</button>` : ''}<button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
+    const f = d.querySelector('form'), box = d.querySelector('#bvals');
+    d.querySelector('[data-addval]').onclick = e => { e.preventDefault(); box.insertAdjacentHTML('beforeend', row()); box.lastElementChild.querySelector('input').focus(); };
+    d.querySelector('[data-del]')?.addEventListener('click', e => { e.preventDefault(); if (!confirm(fT('blood.del'))) return; removeFnd('blood', id); d.close(); render(); });
+    d.querySelector('[data-save]').onclick = e => {
+      e.preventDefault(); const name = f.elements.name.value.trim(); if (!name) { d.querySelector('.err').textContent = fT('blood.needName'); return; }
+      const vals = [...box.children].map(r => Object.fromEntries([...r.querySelectorAll('[data-v]')].map(i => [i.dataset.v, i.value]))).filter(x => Object.values(x).some(v => v.trim())); // kept exactly as typed
+      upsertFnd('blood', { id: b.id || uid(), date: f.elements.date.value || C.today(), name, next: f.elements.next.value || null, note: f.elements.note.value.trim(), vals }); d.close(); render(); toast(t('common.saved'));
+    };
+  });
+}
+/* ---------- Foundations actions ---------- */
+/* Render, then put the focus back on the same control: several taps in a row stay possible from the keyboard. */
+function rerender() {
+  const a = document.activeElement?.closest?.('#main [data-act]'), sel = a && Object.entries(a.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('');
+  render(); if (sel) $(sel, $('#main'))?.focus({ preventScroll: true });
+}
+function addPlant(focus) {
+  const el = $('#plantIn'); if (!el || !el.value.trim()) return; const d = el.dataset.d;
+  checkDay(d, { pl: F.addPlants(S.fnd.days[d]?.pl, el.value) }); el.value = ''; render(); if (focus) $('#plantIn')?.focus({ preventScroll: true });
+}
+function rampAct(v, value) {
+  const X = fndCtx(model()), w = F.windowOf(X.L, 'fi', { ...X, days: 28 });
+  S.fnd.ramp = F.rampDo(S.fnd.ramp, v, { td: X.td, st: X.ramp, base: w.enough ? w.median : null, top: F.rampTop(X.kcal), value }); delete S.fnd.snooze.ramp; save(); rerender();
+  const g = F.rampState(S.fnd.ramp, { L: X.L, td: X.td }).target; if (v !== 'pause') toast(g ? fT('ramp.saved', { g }) : fT('ramp.cleared'));
+}
+const FOUND_ACTS = {
+  fview: el => { ui.fuelView = el.dataset.v; previewMode = null; rerender(); },
+  found: el => { ui.fuelView = 'found'; ui.anchor = el.dataset.to; go('fuel'); },
+  fday: el => { const d = C.addDays(ui.fday || C.today(), +el.dataset.n); ui.fday = d >= C.today() ? null : d; rerender(); },
+  sup: el => { const { id, d, v } = el.dataset; markSup(d, id, S.fnd.taken[d]?.[id] === +v ? null : +v); rerender(); },
+  cf: el => { const { d, v } = el.dataset; checkDay(d, { cf: S.fnd.days[d]?.cf === +v ? null : +v }); rerender(); },
+  fl: el => { const { d, v } = el.dataset, cur = S.fnd.days[d]?.fl || []; checkDay(d, { fl: cur.includes(v) ? cur.filter(x => x !== v) : v === 'fine' ? ['fine'] : [...cur.filter(x => x !== 'fine'), v] }); rerender(); },
+  veg: el => { const { d, n } = el.dataset, cur = S.fnd.days[d]?.veg; checkDay(d, { veg: cur == null ? (+n > 0 ? 1 : 0) : cur + +n < 0 ? null : Math.min(30, cur + +n) }); rerender(); },
+  plantadd: () => addPlant(true), plantpick: el => { const { d, p } = el.dataset; checkDay(d, { pl: F.addPlants(S.fnd.days[d]?.pl, p) }); rerender(); },
+  plantdel: el => { const { d, i } = el.dataset; checkDay(d, { pl: (S.fnd.days[d]?.pl || []).filter((_, j) => j !== +i) }); rerender(); },
+  fkeep: el => { const { d, k } = el.dataset, v = S.logs[d]?.[k]; if (v == null) return; logDay(d, { [k]: v }); save(); render(); toast(fT('q.kept')); },
+  okday: el => { confirmDay(el.dataset.d, el.dataset.v === '1'); rerender(); },
+  ramp: el => rampAct(el.dataset.v), snooze: el => { S.fnd.snooze[el.dataset.k] = C.addDays(C.today(), 7); save(); render(); },
+  supedit: el => supSheet(el.dataset.id), bloodedit: el => bloodSheet(el.dataset.id), logview: el => { ui.logView = el.dataset.v; rerender(); }
+};
 
 /* ---------- PHYSIQUE ---------- */
 /* Fat-free mass with its source and band, wherever it is shown. */
@@ -444,7 +664,7 @@ function healthspanCard(M) {
   else tile(t('hs.whtr'), '–', t('hs.addTape'), 'empty', 'tape');
   const rh = Object.entries(M.L).filter(([d, x]) => d > C.addDays(td, -14) && x.rhr > 0).map(([, x]) => x.rhr);
   tile(t('hs.rhr'), rh.length ? `${nf(C.mean(rh))}` : '–', rh.length ? t('hs.rhrB', { n: rh.length }) : t('hs.rhrNone'), rh.length ? '' : 'empty');
-  return card(t('hs.title'), `<p class="muted">${t('hs.lead')}</p><div class="hsgrid">${tiles.join('')}</div>${v ? `<p class="muted xs">${t('hs.last', { d: df(v.date) })}</p>` : ''}<button class="btn ghost sm" data-act="vitals">${t('hs.check')}</button>${how(t('hs.why'), `<ul>${t('hs.evidence').map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted xs">${[SOURCES.mandsager, SOURCES.dodds, SOURCES.araujo].map(x => `<a href="${x.url}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join('<br>')}</p>`, 'hswhy')}`);
+  return card(t('hs.title'), `<p class="muted">${t('hs.lead')}</p><div class="hsgrid">${tiles.join('')}</div>${v ? `<p class="muted xs">${t('hs.last', { d: df(v.date) })}</p>` : ''}<button class="btn ghost sm" data-act="vitals">${t('hs.check')}</button><br><button class="lnk go" data-act="found" data-to="">${t('hs.toFound')}</button>${how(t('hs.why'), `<ul>${t('hs.evidence').map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted xs">${[SOURCES.mandsager, SOURCES.dodds, SOURCES.araujo].map(x => `<a href="${x.url}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join('<br>')}</p>`, 'hswhy')}`);
 }
 function vitalsSheet() {
   sheet(`<h2>${t('hs.check')}</h2>${field(t('common.date'), `<input type="date" name="date" value="${C.today()}">`)}${field(`${t('hs.grip')} (${kgU()})`, `<input type="text" inputmode="decimal" name="grip">`, t('hs.gripHow'))}${field(t('hs.stanceIn'), `<input type="number" step="1" min="0" max="10" inputmode="numeric" name="stance">`, t('hs.stanceHow'))}<div class="row"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
@@ -688,7 +908,8 @@ function screenSettings(M) {
   h += card(t('set.profile'), `<div class="g2">${field(t('set.language'), selIn('profile.lang', p.lang, [['en', 'English'], ['fr', 'Français']]))}${field(t('set.units'), selIn('profile.units', p.units, [['metric', t('units.metric')], ['imperial', t('units.imperial')]]))}${field(t('ob.name'), `<input type="text" data-bind="profile.name" value="${esc(p.name)}">`)}${field(t('sex.m') + ' / ' + t('sex.f'), selIn('profile.sex', p.sex || '', [['', '–'], ['m', t('sex.m')], ['f', t('sex.f')]]))}${field(t('ob.dob'), `<input type="date" data-bind="profile.dob" value="${p.dob || ''}">`)}${field(`${t('ob.height')} (${cmU()})`, numIn('profile.cm', r1(cmShow(p.cm)), { conv: 'cm' }))}</div>${chk('profile.calm', p.calm, t('set.calm'))}<p class="muted xs">${t('set.calmHint')}</p>`);
   h += card(t('set.sync'), `<p class="muted">${t('set.syncLead')}</p><table class="tbl srcmap"><tbody><tr><th>${t('set.syncYes')}</th><td>${t('set.syncYesList')}</td></tr><tr><th>${t('set.syncNo')}</th><td>${t('set.syncNoList')}</td></tr></tbody></table>${chk('meta.syncConsent', S.meta.syncConsent, t('set.syncConsent'))}<p id="syncStatus" class="chip">${t('set.syncOff')}</p><div class="row wrap"><button class="btn pri" data-act="signin"${S.meta.syncConsent ? '' : ' disabled'}>${t('set.signIn')}</button><button class="btn ghost" data-act="signup"${S.meta.syncConsent ? '' : ' disabled'}>${t('set.signUp')}</button><button class="btn ghost" data-act="signout" hidden>${t('set.signOut')}</button></div><p class="muted xs">${t('set.syncDelete')}</p>`);
   { const k28 = Object.entries(M.L).filter(([d, v]) => d > C.addDays(C.today(), -28) && v.kcal && v._s?.kcal !== 'manual').map(([d]) => d).sort();
-    h += card(t('set.mfp'), `<p class="muted">${t('set.mfpLead')}</p><ol class="guide">${t('set.mfpSteps').map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="chip ${k28.length >= 20 ? 'ok' : ''}">${k28.length ? t('set.mfpStatus', { n: k28.length, d: df(k28[k28.length - 1]) }) : t('set.mfpNone')}</p>`, 'mfp'); }
+    const fi28 = Object.entries(M.L).filter(([d, v]) => d > C.addDays(C.today(), -28) && v.fi != null && v._s?.fi !== 'manual').map(([d]) => d).sort();
+    h += card(t('set.mfp'), `<p class="muted">${t('set.mfpLead')}</p><ol class="guide">${t('set.mfpSteps').map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="chip ${k28.length >= 20 ? 'ok' : ''}">${k28.length ? t('set.mfpStatus', { n: k28.length, d: df(k28[k28.length - 1]) }) : t('set.mfpNone')}</p>${k28.length ? `<p class="chip ${fi28.length ? 'ok' : ''}">${fi28.length ? t('set.mfpFibre', { n: fi28.length, d: df(fi28[fi28.length - 1]) }) : t('set.mfpFibreNo')}</p>` : ''}`, 'mfp'); }
   h += card(t('set.health'), `<p class="muted">${t('set.healthLead')}</p>${S.health.last ? `<p class="xs muted">${t('set.hLast', { d: df(S.health.last) })}</p>` : ''}
     <h3>${t('set.hQuick')}</h3><p class="muted">${t('set.hQuickLead')}</p>${how(t('set.guide'), `<ol class="guide">${t('set.guideSteps').map(s => `<li>${esc(s).replace(/\n/g, '<br>')}</li>`).join('')}</ol><p class="muted xs">${t('set.guideNote')}</p>${M.src === 'renpho' ? `<p class="muted xs">${t('set.guideRenpho')}</p>` : ''}`)}<div class="row wrap"><button class="btn ghost" data-act="paste">${t('set.hPaste')}</button><button class="btn ghost" data-act="pastebox">${t('set.hPasteBox')}</button></div>
     <h3>${t('set.hFull')}</h3><p class="muted">${t('set.hFullLead')}</p><label class="btn pri file">${t('set.hChoose')}<input type="file" id="hkfile" accept=".zip,.xml,.txt,application/zip,text/xml,text/plain" hidden></label><p id="hkprog" class="muted"></p>`);
@@ -826,10 +1047,21 @@ function sheet(html, mount) {
 }
 /* Decimal fields are text fields with the decimal keypad, so a comma (French and most European keypads) works as well as a point. */
 const fv = (f, k) => { const e = f.elements[k], v = e?.value; return v === '' || v == null ? null : e.inputMode === 'decimal' ? dec(v) : v; };
-function logSheet(date) {
-  const v = S.logs[date] || {}, M0 = model(), rp = M0.L[date]?._s?.w === 'renpho';
-  sheet(`<h2>${t('fuel.addEntry')}</h2>${field(t('common.date'), `<input type="date" name="d" value="${date}">`)}<div class="g2">${rp ? field(`${t('today.weight')} (${kgU()})`, `<input type="number" name="w" value="${r1(kgShow(M0.L[date].w))}" disabled>`, t('fuel.rpLocked')) : field(`${t('today.weight')} (${kgU()})`, `<input type="text" inputmode="decimal" name="w" value="${r1(kgShow(v.w))}">`)}${field('kcal', `<input type="number" inputmode="numeric" name="kcal" value="${v.kcal ?? ''}">`)}${field(t('fuel.protein'), `<input type="text" inputmode="decimal" name="p" value="${v.p ?? ''}">`)}${field(t('fuel.carbs'), `<input type="text" inputmode="decimal" name="c" value="${v.c ?? ''}">`)}${field(t('fuel.fat'), `<input type="text" inputmode="decimal" name="f" value="${v.f ?? ''}">`)}${field(t('fuel.steps'), `<input type="number" name="steps" value="${v.steps ?? ''}">`)}</div><div class="row"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
-    d.querySelector('[data-save]').onclick = e => { e.preventDefault(); const f = d.querySelector('form'); const date2 = fv(f, 'd') || date; const n = k => fv(f, k) == null ? '' : +fv(f, k); logDay(date2, { ...(rp ? {} : { w: fv(f, 'w') == null ? '' : kgRead(fv(f, 'w')) }), kcal: n('kcal'), p: n('p'), c: n('c'), f: n('f'), steps: n('steps') }); save(); d.close(); render(); toast(t('common.saved')); };
+/* One day of the log. Only fields whose text changed are written: saving a weight must not mark the imported calories and fibre of that
+   day as typed (they would then win over every later import), and opening an empty day must not clear another one. */
+const LOG_FIELDS = ['w', 'kcal', 'p', 'c', 'f', 'steps', ...Object.keys(DIET)], WHOLE = new Set(['kcal', 'steps', 'na', 'k', 'ca']); // "2,300" is two thousand three hundred in these
+function logSheet(date, nutOpen) {
+  const L = model().L, rp = d => L[d]?._s?.w === 'renpho', shown = (d, k) => k === 'w' ? r1(kgShow(rp(d) ? L[d].w : S.logs[d]?.w)) : S.logs[d]?.[k] ?? '';
+  const inp = (k, whole) => `<input type="text" inputmode="${whole ? 'numeric' : 'decimal'}" autocomplete="off" name="${k}">`;
+  sheet(`<h2>${t('fuel.addEntry')}</h2>${field(t('common.date'), `<input type="date" name="d" value="${date}" max="${C.today()}">`)}<div class="g2">${field(`${t('today.weight')} (${kgU()})`, inp('w'), `<span data-rp>${t('fuel.rpLocked')}</span>`)}${field('kcal', inp('kcal', 1))}${field(t('fuel.protein'), inp('p'))}${field(t('fuel.carbs'), inp('c'))}${field(t('fuel.fat'), inp('f'))}${field(t('fuel.steps'), inp('steps', 1))}</div><details class="how"${nutOpen ? ' open' : ''}><summary>${t('fuel.moreFields')}</summary><div><div class="g2">${Object.entries(DIET).map(([k, x]) => field(`${t('found.n.' + k)} (${x.unit})`, inp(k))).join('')}</div><p class="xs">${t('fuel.moreHint')}</p></div></details><p class="err" role="alert"></p><div class="row"><button class="btn ghost" data-close>${t('common.cancel')}</button><button class="btn pri" data-save>${t('common.save')}</button></div>`, d => {
+    const f = d.querySelector('form'), E = f.elements, was = {};
+    const load = (day, keep) => { for (const k of LOG_FIELDS) { const v = String(shown(day, k)), edited = keep && E[k].value !== was[k]; was[k] = v; if (!edited) E[k].value = v; } E.w.disabled = rp(day); d.querySelector('[data-rp]').parentNode.style.display = rp(day) ? '' : 'none'; };
+    load(date); E.d.onchange = () => load(E.d.value || date, true);
+    d.querySelector('[data-save]').onclick = e => {
+      e.preventDefault(); const day = E.d.value || date, o = {};
+      for (const k of LOG_FIELDS) { if (E[k].disabled || E[k].value.trim() === was[k]) continue; const x = E[k].value.trim(), v = x === '' ? '' : WHOLE.has(k) && /^\d{1,3}([.,\s]\d{3})+$/.test(x) ? num(x, true) : +dec(x); if (v !== '' && !(v >= 0)) { d.querySelector('.err').textContent = t('fuel.badNum'); E[k].focus(); return; } o[k] = k === 'w' && v !== '' ? kgRead(v) : v; }
+      if (Object.keys(o).length) { logDay(day, o); save(); } d.close(); render(); toast(t('common.saved'));
+    };
   });
 }
 function tapeSheet(id) {
@@ -1172,14 +1404,15 @@ function onClick(e) {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (el.tagName === 'BUTTON') e.preventDefault();
+  if (FOUND_ACTS[a]) return FOUND_ACTS[a](el);
   const acts = {
-    tab: () => go(el.dataset.tab),
+    tab: () => { if (el.dataset.tab === 'fuel' && !el.closest('#tabs')) ui.fuelView = 'plan'; go(el.dataset.tab); }, // links to the plan open the plan
     wadd: () => { S.activity.workouts.push({ type: 'strength', minutes: 60, perWeek: 3, intensity: 'light' }); save(); render(); },
     wdel: () => { S.activity.workouts.splice(+el.dataset.i, 1); save(); render(); },
     mode: () => { previewMode = el.dataset.m; render(); },
     rate: () => { S.plan.ratePct = +el.dataset.r; save(); render(); },
     apply: () => { S.plan.mode = el.dataset.m; S.plan.applied = C.today(); previewMode = null; save(); render(); toast(t('fuel.appliedToast')); },
-    logedit: () => logSheet(el.dataset.d), tape: () => tapeSheet(el.dataset.id), scan: () => scanSheet(el.dataset.id),
+    logedit: () => logSheet(el.dataset.d, el.dataset.nut), tape: () => tapeSheet(el.dataset.id), scan: () => scanSheet(el.dataset.id),
     photonew: () => photoNewSheet(), photo: () => photoSheet(el.dataset.id),
     pradd: () => prSheet(null, el.dataset.dom), event: () => eventSheet(el.dataset.id),
     lens: () => { ui.lens = el.dataset.v; render(); }, battery: () => batterySheet(),
@@ -1235,6 +1468,9 @@ function onChangeEv(e) {
   if (el.id === 'rpfile' && el.files[0]) return importRenpho(el.files[0]);
   if (el.id === 'bkfile' && el.files[0]) return el.files[0].text().then(importBackup).then(kind => { setLang(S.profile.lang); toast(t('set.imported')); if (ob && kind === 'merge') ob.step = 1; render(); }).catch(err => toast(t('set.hErr', { e: err.message })));
   if (el.id === 'c1w' || el.id === 'c1r') return calc1rm();
+  if (el.id === 'plantIn') return addPlant();
+  if (el.id === 'fibreOwn') { const x = el.value.trim(), v = x === '' ? null : +dec(x); return v == null || v > 0 ? rampAct('manual', v) : toast(t('fuel.badNum')); }
+  if (el.dataset?.fn) return checkDay(el.dataset.d, { [el.dataset.fn]: el.value.trim() });
   const b = el.dataset?.bind; if (!b) return;
   let v = el.type === 'checkbox' ? el.checked : el.value;
   if (el.type === 'number' || el.inputMode === 'decimal') { v = v === '' ? null : +dec(v); if (!Number.isFinite(v)) v = null; }
@@ -1269,7 +1505,8 @@ const scrolls = {};
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function go(name) {
   scrolls[tab] = window.scrollY; const same = name === tab; tab = name; previewMode = null;
-  const run = () => { render(!same); window.scrollTo(0, same ? 0 : scrolls[name] || 0); };
+  const to = ui.anchor; ui.anchor = null; ui.fday = null; // the check-in opens on today each time
+  const run = () => { render(!same); window.scrollTo(0, same || to != null ? 0 : scrolls[name] || 0); if (to) document.getElementById(to)?.scrollIntoView(); };
   if (!same && document.startViewTransition && !calmMotion()) document.startViewTransition(run); else run();
 }
 let firstPaint = true;
@@ -1314,7 +1551,7 @@ export function init() {
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChangeEv);
   document.addEventListener('input', e => { if (e.target.id === 'wiSteps') whatIf(e.target); });
-  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'plantIn') { e.preventDefault(); return addPlant(true); } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('toggle', e => { if (e.target.matches?.('details.how')) ui.open[e.target.dataset.k] = e.target.open; }, true);
   $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') e.target.close(); });
   importFromHash();

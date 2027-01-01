@@ -2,10 +2,48 @@
    Nothing here describes a real person. Dates are counted back from today, so the example never goes stale.
    A seeded random generator keeps the example identical from one opening to the next. */
 import { today, addDays } from './calc.js';
+import { weekday } from './foundations.js';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const gauss = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const r1 = v => Math.round(v * 10) / 10;
+
+/* Foundations for the example: nutrients on the log days, a fibre ramp in its second step, plants, comfort, supplements and a panel with
+   neutral names. Its own generator, so the rest of the example stays what it was. Invented, like everything here. */
+function foundations(logs, td, lang) {
+  const r = rng(20270101), fr = lang === 'fr', D = i => addDays(td, -i), S1 = D(30), S2 = D(12), src = L => { for (const k of ['fi', 'su', 'sf', 'na', 'k', 'ca', 'fe', 'vc']) if (L[k] != null) L._s[k] = 'health'; };
+  for (let i = 125; i >= 0; i--) {
+    const L = logs[D(i)]; if (!L?.kcal) continue; const k = L.kcal / 2400, base = i > 30 ? 15 : i > 12 ? 20 : 24.5;
+    Object.assign(L, { fi: r1(Math.max(6, (base + gauss(r) * 3) * (i ? 1 : 0.5))), su: Math.round(64 * k + gauss(r) * 12), sf: Math.round(22 * k + gauss(r) * 4), na: Math.round((2500 + gauss(r) * 420) * k), k: Math.round((3000 + gauss(r) * 380) * k) });
+    if (r() < 0.8) Object.assign(L, { ca: Math.round((860 + gauss(r) * 150) * k), fe: r1(Math.max(4, 12 * k + gauss(r) * 2)), vc: Math.round(Math.max(15, 88 + gauss(r) * 30)) });
+    src(L);
+  }
+  const put = (i, x) => { const L = logs[D(i)]; for (const [k, v] of Object.entries(x)) if (v == null) { delete L[k]; delete L._s[k]; } else { L[k] = v; L._s[k] = 'health'; } };
+  const full = { kcal: 2380, p: 168, c: 248, f: 72 };
+  put(5, { ...full, fi: 71.5 });                                                        // an entry logged as 100 g instead of 10: flagged
+  put(9, { kcal: 940, p: 62, c: 88, f: 36, fi: 7.2 });                                  // dinner never logged: partial
+  put(16, { kcal: null, p: null, c: null, f: null, fi: null, su: null, sf: null, na: null, k: null, ca: null, fe: null, vc: null }); // no food log
+  const pool = fr ? ['tomate', 'avoine', 'lentilles', 'épinards', 'pomme', 'oignon', 'carotte', 'poivron', 'pois chiches', 'myrtille', 'brocoli', 'noix', 'courgette', 'quinoa', 'banane', 'ail', 'champignon', 'poire']
+    : ['tomato', 'oats', 'lentils', 'spinach', 'apple', 'onion', 'carrot', 'pepper', 'chickpeas', 'blueberry', 'broccoli', 'walnut', 'courgette', 'quinoa', 'banana', 'garlic', 'mushroom', 'pear'];
+  const days = {}, taken = {};
+  for (let i = 55; i >= 0; i--) {
+    const x = {}, more = (55 - i) / 55;
+    if (r() < 0.62) x.cf = Math.min(5, Math.max(2, Math.round(4.1 - (i <= 30 && i > 25 ? 1.1 : 0) + gauss(r) * 0.55)));
+    if (x.cf) x.fl = x.cf <= 3 && r() < 0.6 ? ['bloat'] : x.cf >= 4 && r() < 0.5 ? ['fine'] : undefined;
+    if (r() < 0.75) { x.veg = Math.max(0, Math.round(2.4 + 1.1 * more + gauss(r) * 0.9)); x.pl = [...new Set(Array.from({ length: 2 + Math.round(r() * (1.6 + 2 * more)) }, () => pool[Math.floor(r() * r() * pool.length)]))]; }
+    for (const k of Object.keys(x)) if (x[k] === undefined) delete x[k];
+    if (Object.keys(x).length) days[D(i)] = x;
+    if (i) { const m = {}; if (r() < 0.9) m.da = r() < 0.9 ? 1 : 0; if ([1, 3, 5].includes(weekday(D(i))) && r() < 0.85) m.db = r() < 0.8 ? 1 : 0; if (Object.keys(m).length) taken[D(i)] = m; }
+  }
+  delete days[td];
+  const nm = s => `${fr ? 'Complément d’exemple' : 'Example supplement'} ${s}`, every = [1, 2, 3, 4, 5, 6, 7];
+  return {
+    ramp: { on: true, paused: false, base: 15, target: 25, since: S2, manual: null, hist: [{ d: S1, g: 20, why: 'start' }, { d: S2, g: 25, why: 'up' }] },
+    days, taken, snooze: {},
+    sups: { da: { id: 'da', name: nm('A'), dose: '1', unit: fr ? 'dose' : 'scoop', why: '', time: 'any', days: every, start: D(90), review: null, test: null, state: 'active' }, db: { id: 'db', name: nm('B'), dose: '1', unit: fr ? 'gélule' : 'capsule', why: '', time: 'meal', days: [1, 3, 5], start: D(60), review: addDays(td, 40), test: 'dp', state: 'active' } },
+    blood: { dp: { id: 'dp', date: D(74), name: fr ? 'Bilan d’exemple' : 'Example panel', next: addDays(td, 108), note: '', vals: [] } }
+  };
+}
 
 export function demoState(td = today(), lang = 'en') {
   const r = rng(20261206), days = 126, logs = {}, trends = {};
@@ -27,6 +65,7 @@ export function demoState(td = today(), lang = 'en') {
   /* today is half-way through: breakfast and lunch logged, steps still climbing */
   logs[td] = { w: r1(82.6 + gauss(r) * 0.2), kcal: 1310, p: 104, c: 128, f: 36, steps: 5840, rhr: 51, hrv: 74 };
   logs[td]._s = Object.fromEntries(Object.keys(logs[td]).map(key => [key, 'health']));
+  const fnd = foundations(logs, td, lang);
   const tapes = [0, 28, 56, 84, 112].map((o, j) => ({ id: 'dt' + j, date: addDays(start, o + 6), neck: 39.5 - j * 0.1, waist: r1(87.5 - j * 1.15), hip: r1(99 - j * 0.6), chest: r1(106 - j * 0.3), arm: r1(38.5 - j * 0.1), thigh: r1(60 - j * 0.3) }));
   const scans = [{ id: 'ds0', date: addDays(td, -24), method: 'dxa', bf: 15.4, weight: 83.4, lean: 67.1, bmc: 3.4, alm: 31.2, vat: 420 }];
   /* a smart scale for the last ten weeks: it reads body fat about 4.5 points high, as bioimpedance does in muscular
@@ -63,7 +102,7 @@ export function demoState(td = today(), lang = 'en') {
       workouts: [{ type: 'strength', minutes: 70, perWeek: 4, intensity: 'moderate' }, { type: 'sprint', minutes: 50, perWeek: 2, intensity: 'vigorous' }, { type: 'run', minutes: 40, perWeek: 1, intensity: 'moderate', paceKmh: 11.5 }, { type: 'padel', minutes: 90, perWeek: 1, intensity: 'moderate' }] },
     body: { source: 'auto' }, renpho: { rows, imported: addDays(td, -1), file: 'renpho-example.csv', height: null },
     plan: { mode: 'cut', ratePct: 0.5, fatPct: 25, meals: 4, customKcal: null, applied, goalKg: 80 },
-    logs, tapes, scans, photos: [], prs, vitals: [{ id: 'dv0', date: addDays(td, -40), grip: 57, stance: 10 }], rivals: [],
+    logs, tapes, scans, photos: [], prs, vitals: [{ id: 'dv0', date: addDays(td, -40), grip: 57, stance: 10 }], rivals: [], fnd,
     health: { last: addDays(td, -1) }, meta: { created: addDays(td, -days + 1), seen: null, syncConsent: false, checkin: null }
   };
 }

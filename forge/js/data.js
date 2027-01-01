@@ -46,6 +46,8 @@ export const SOURCES = {
   hop: { name: 'Single-leg hop for distance, limb symmetry index (Grindem et al. 2016, Br J Sports Med 50:804: return-to-sport criteria at 90 %)', url: 'https://pubmed.ncbi.nlm.nih.gov/27162233/', pop: { en: 'Weaker side ÷ stronger side × 100; 90 % or more is the usual criterion', fr: 'Côté faible ÷ côté fort × 100 ; 90 % ou plus est le critère habituel' }, date: '2016', conf: 'medium' },
   ankle: { name: 'Weight-bearing lunge, knee-to-wall distance (reliability: Bennell et al. 1998, Aust J Physiother 44:175)', url: 'https://pubmed.ncbi.nlm.nih.gov/11676731/', pop: { en: 'No validated cut-off: Forge flags a gap of 2 cm or more between sides', fr: 'Pas de seuil validé : Forge signale un écart de 2 cm ou plus entre les côtés' }, date: '1998', conf: 'low' },
   hip: { name: 'Hip internal and external rotation, seated, goniometer or phone app', url: '', pop: { en: 'No validated cut-off: Forge flags a gap of 10° or more between sides', fr: 'Pas de seuil validé : Forge signale un écart de 10° ou plus entre les côtés' }, date: '', conf: 'low' },
+  fibreDri: { name: 'Dietary Reference Intakes (National Academies): fibre, adequate intake of 14 g per 1,000 kcal', url: 'https://nap.edu/read/11537/chapter/11', pop: { en: 'Reference intake for healthy people of all ages, set from heart-disease studies. Forge uses it as a long-term reference, capped at 40 g, never as a prescription', fr: 'Apport de référence pour des personnes en bonne santé, fixé d’après des études sur les maladies du cœur. Forge s’en sert comme repère à long terme, plafonné à 40 g, jamais comme prescription' }, date: '2005', conf: 'medium' },
+  fibreEfsa: { name: 'EFSA dietary reference values: 25 g of fibre a day is adequate for normal bowel function in adults', url: 'https://knowledge4policy.ec.europa.eu/health-promotion-knowledge-gateway/dietary-fibre-recommendations-2_en', pop: { en: 'European reference for adults; Forge’s middle milestone', fr: 'Référence européenne pour les adultes ; l’étape intermédiaire de Forge' }, date: '2010', conf: 'high' },
   wind: { name: 'World Athletics Competition Rules: a sprint with a following wind above 2.0 m/s is wind-assisted (not valid for records)', url: 'https://worldathletics.org/about-iaaf/documents/book-of-rules', date: '2024', conf: 'high' }
 };
 
@@ -358,6 +360,22 @@ export const INTENSITIES = ['light', 'moderate', 'vigorous', 'very'];
 
 /* Map of Apple Health workout names (without the HKWorkoutActivityType prefix) to catalogue ids. */
 export const HK_MAP = (() => { const m = {}; for (const [id, c] of Object.entries(CATALOGUE)) for (const h of c.hk) m[h] = id; m.MixedCardio = 'other'; m.Other = 'other'; return m; })();
+
+/* Dietary fields beyond calories and macros. Key = name on a log day; hk = HealthKit type (after "HKQuantityTypeIdentifierDietary");
+   sec = section of the Shortcut text; unit = the one unit Forge stores. HealthKit keeps all eight as a mass whose canonical unit is
+   the gram, minerals and vitamin C included, and an export or a Shortcut may write g or mg: health.js converts before anything is stored.
+   cap = the largest day total read as "thousands" when a number could be either ("2.300" mg); gram = below this, a run of bare
+   numbers can only be grams (nobody eats under 20 mg of sodium a day for days on end). */
+export const DIET = {
+  fi: { hk: 'Fiber', sec: 'fiber', unit: 'g' },
+  su: { hk: 'Sugar', sec: 'sugar', unit: 'g' },
+  sf: { hk: 'FatSaturated', sec: 'satfat', unit: 'g' },
+  na: { hk: 'Sodium', sec: 'sodium', unit: 'mg', cap: 30000, gram: 20 },
+  k: { hk: 'Potassium', sec: 'potassium', unit: 'mg', cap: 30000, gram: 20 },
+  ca: { hk: 'Calcium', sec: 'calcium', unit: 'mg', cap: 10000, gram: 10 },
+  fe: { hk: 'Iron', sec: 'iron', unit: 'mg', gram: 0.1 },
+  vc: { hk: 'VitaminC', sec: 'vitaminc', unit: 'mg', cap: 3000, gram: 1 }
+};
 
 export const HELPLINES = {
   de: { name: 'BIÖG Beratungstelefon Essstörungen', phone: '0221 892031', hours: 'Mo–Do 10–22, Fr–So 10–18', url: 'https://essstoerungen.bioeg.de' },

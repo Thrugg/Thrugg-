@@ -132,7 +132,7 @@ export function mergeLogs(logs, renpho, mode) {
   const out = {};
   for (const d of new Set([...Object.keys(logs || {}), ...Object.keys(rows)])) {
     const raw = logs?.[d] || {}, man = raw.m || [], v = {}, s = {};
-    for (const [k, x] of Object.entries(raw)) if (k !== 'm' && x != null && x !== '') { v[k] = x; s[k] = man.includes(k) ? 'manual' : 'health'; }
+    for (const [k, x] of Object.entries(raw)) if (k !== 'm' && k !== 'ok' && x != null && x !== '') { v[k] = x; s[k] = man.includes(k) ? 'manual' : 'health'; }
     if (first) {
       const r = rows[d];
       for (const k of BODY_FIELDS) {
@@ -140,7 +140,7 @@ export function mergeLogs(logs, renpho, mode) {
         else if (s[k] === 'health' && d >= first) { delete v[k]; delete s[k]; }
       }
     }
-    if (Object.keys(v).length) out[d] = { ...v, _s: s };
+    if (Object.keys(v).length) out[d] = { ...v, ...(raw.ok ? { ok: 1 } : {}), _s: s }; // ok: the person confirmed this as a full day of food
   }
   return out;
 }

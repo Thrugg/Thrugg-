@@ -199,9 +199,9 @@ export function signals(c) {
   if (st >= 7) push('streak', 'good', { n: st }, null, 70);
   return out.sort((a, b2) => a.rank - b2.rank);
 }
-/* mean resting heart rate of the last 7 complete days against the 28 days before them */
-export function rhrShift(L, td) {
-  const get = (a, b) => { const v = []; for (let i = a; i <= b; i++) { const x = L?.[addDays(td, -i)]?.rhr; if (x > 0) v.push(x); } return v; };
+/* mean resting heart rate (or HRV, key 'hrv') of the last 7 complete days against the 28 days before them */
+export function rhrShift(L, td, key = 'rhr') {
+  const get = (a, b) => { const v = []; for (let i = a; i <= b; i++) { const x = L?.[addDays(td, -i)]?.[key]; if (x > 0) v.push(x); } return v; };
   const now = get(1, 7), base = get(8, 35);
   if (now.length < 4 || base.length < 14) return null;
   const a = mean(now), b = mean(base);

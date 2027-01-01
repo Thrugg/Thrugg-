@@ -36,13 +36,23 @@ export function ring(frac, { size = 150, stroke = 12, cls = '' } = {}) {
   return `<svg class="ringsvg ${cls}" viewBox="0 0 120 120" style="width:${size}px;height:${size}px" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" class="r0"/><stop offset=".6" class="r1"/><stop offset="1" class="r2"/></linearGradient></defs><circle class="track" cx="60" cy="60" r="${r.toFixed(1)}" stroke-width="${stroke}"/><circle class="val" cx="60" cy="60" r="${r.toFixed(1)}" stroke="url(#${id})" stroke-width="${stroke}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="--c:${c.toFixed(1)}"/>${over != null ? `<circle class="over" cx="60" cy="60" r="${r.toFixed(1)}" stroke-width="${stroke}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${over.toFixed(1)}"/>` : ''}</svg>`;
 }
 
-/* Small bars, newest on the right: vals [{ v, cls, label }] scaled to max; ref draws a dashed level. */
-export function bars(vals, { W = 340, H = 90, ref, label = '' } = {}) {
+/* Small bars, newest on the right: vals [{ v, cls, label, title, tag, gap }] scaled to max; ref draws a dashed level, refs a level that
+   changes along the way (one value per bar, null = none). With a fixed `max`, a taller bar is cut at the top and carries its `tag`.
+   gap: nothing recorded, drawn as a dot on the base line so that it never reads as zero. */
+export function bars(vals, { W = 340, H = 90, ref, refs, max, label = '' } = {}) {
   if (!vals.length) return '';
-  const mx = Math.max(...vals.map(v => v.v || 0), ref || 0) * 1.08 || 1, n = vals.length, gap = 3, bw = (W - gap * (n - 1)) / n, base = H - 14;
+  const mx = max || Math.max(...vals.map(v => v.v || 0), ref || 0, ...(refs || []).map(x => x || 0)) * 1.08 || 1, n = vals.length, gap = 3, bw = (W - gap * (n - 1)) / n, base = H - 14, top = vals.some(v => v.tag) ? 12 : 4;
+  const y = v => base - Math.min(1, v / mx) * (base - top), x = i => i * (bw + gap);
   let g = `<svg class="bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">`;
-  vals.forEach((v, i) => { const h = Math.max(v.v ? 2 : 0, (v.v || 0) / mx * (base - 4)); g += `<rect class="${v.cls || ''}" x="${(i * (bw + gap)).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, bw / 3).toFixed(1)}"/>`; if (v.label) g += `<text class="ax" x="${(i * (bw + gap) + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle">${esc(v.label)}</text>`; });
-  if (ref) g += `<line class="ref" x1="0" x2="${W}" y1="${(base - ref / mx * (base - 4)).toFixed(1)}" y2="${(base - ref / mx * (base - 4)).toFixed(1)}"/>`;
+  vals.forEach((v, i) => {
+    const h = Math.max(v.v ? 2 : 0, base - y(v.v || 0));
+    if (v.gap) g += `<circle class="gap" cx="${(x(i) + bw / 2).toFixed(1)}" cy="${base - 2}" r="1.4">${v.title ? `<title>${esc(v.title)}</title>` : ''}</circle>`;
+    else g += `<rect class="${v.cls || ''}" x="${x(i).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, bw / 3).toFixed(1)}">${v.title ? `<title>${esc(v.title)}</title>` : ''}</rect>`;
+    if (v.tag) g += `<text class="tag" x="${Math.min(W - 9, Math.max(9, x(i) + bw / 2)).toFixed(1)}" y="9" text-anchor="middle">${esc(v.tag)}</text>`;
+    if (v.label) g += `<text class="ax" x="${(x(i) + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="${i === 0 && bw < 20 ? 'start' : i === n - 1 && bw < 20 ? 'end' : 'middle'}"${bw < 20 && (i === 0 || i === n - 1) ? ` dx="${i ? (bw / 2).toFixed(1) : (-bw / 2).toFixed(1)}"` : ''}>${esc(v.label)}</text>`;
+  });
+  if (ref) g += `<line class="ref" x1="0" x2="${W}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}"/>`;
+  if (refs) { let d = '', on = false; refs.forEach((r, i) => { if (r == null) { on = false; return; } d += `${on ? 'L' : 'M'}${Math.max(0, x(i) - gap / 2).toFixed(1)},${y(r).toFixed(1)}L${Math.min(W, x(i) + bw + gap / 2).toFixed(1)},${y(r).toFixed(1)}`; on = true; }); if (d) g += `<path class="ref" fill="none" d="${d}"/>`; }
   return g + '</svg>';
 }
 
