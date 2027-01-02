@@ -109,7 +109,7 @@ The points are plain arithmetic out of 100, and every pick opens to show them: w
 
 ## Pictures
 
-A hike shows either one photo of its summit, lake, hut or gorge from Wikimedia Commons, with author and licence under it, or a poster the app draws from the elevation of its traced line. 102 hikes have a photo and 64 a poster (January 2027). The photos are listed in [`data/photos.json`](data/photos.json). They load from Wikimedia and are kept on the device once seen.
+A hike shows either one photo of its summit, lake, hut or gorge from Wikimedia Commons, with author and licence under it, or a poster the app draws from the elevation of its traced line. 99 hikes have a photo and 67 a poster (January 2027). The photos are listed in [`data/photos.json`](data/photos.json). They load from Wikimedia and are kept on the device once seen.
 
 ## Exposure
 

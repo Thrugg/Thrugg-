@@ -8,7 +8,7 @@
    - Weather: the last forecast you loaded is shown when there is no signal, with the time it was fetched.
    Sign-in, sync, routing and place search always go to the network.
    A new version waits until the page lets it in (src/js/status.js), so it never changes an open page under your hands. */
-const V = 'cordee-2027.01.02a', TILES = 'cordee-tiles-1', HERO = 'cordee-hero-1', PACK = 'cordee-pack-', TILE_MAX = 2500;
+const V = 'cordee-2027.01.02b', TILES = 'cordee-tiles-1', HERO = 'cordee-hero-1', PACK = 'cordee-pack-', TILE_MAX = 2500;
 const CORE = ['./', 'index.html', 'data/hikes.json', 'data/routes.json', 'cloud.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/maplibre-contour.js', 'fonts/fonts.css',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',

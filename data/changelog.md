@@ -4,12 +4,12 @@ The newest update is at the top. Hikes added in an update show a **New** badge i
 
 ## 2 Jan 2027 · Cordée: this weekend, offline per hike, and honest dates
 
-Cordée, version 2027.01.02a. No hike was added or removed, and no distance, ascent, time or grade changed. Logbook, bucket list, own hikes, routes and photos stay as they are.
+Cordée, version 2027.01.02b. No hike was added or removed, and no distance, ascent, time or grade changed. Logbook, bucket list, own hikes, routes and photos stay as they are.
 
 - **This weekend.** The app opens on up to three picks for the coming Saturday and Sunday, or for today. Each says why, what speaks against it and what is not known. The points are out of 100 and open to show how they add up. What is missing earns nothing. The full list is right below.
 - **Back where you were.** Closing a hike brings back the place in the list, the filters and the map, with the hike you looked at marked.
 - **Dates.** The app promised new hikes every Monday, which has not been true since November. That promise is gone. The list says when a hike was last added or re-checked, and warns after 60 days. Each hike says under Sources when it was checked, or that it was not.
-- **Pictures.** 102 hikes have a photo of their goal from Wikimedia Commons with its author and licence, 64 a poster drawn from their own line.
+- **Pictures.** 99 hikes have a photo of their goal from Wikimedia Commons with its author and licence, 67 a poster drawn from their own line.
 - **Exposure**, separate from the grade, with its source and a filter. Known for 11 hikes, where a source already linked says it in words. Serious: Ellmauer Halt, the Wilder Kaiser crossing, Tegernseer Hütte (direct path). Some: Schellschlicht, Gleirschklamm, Kramerspitz loop, Zugspitzplatt to Ehrwald, Schützensteig. None: Schneibstein, Carl-von-Stahl-Haus, Hirschhörnlkopf. All others say "not known".
 - **Prepare offline** on each hike keeps its map area, terrain, line, GPX, car parks, forecast and daylight times on the device, and says what is missing if it could not get everything.
 - **Map.** A legend, hikes close together shown as one number, short credits, names on the buttons when you hold them, larger buttons and darker small text.
