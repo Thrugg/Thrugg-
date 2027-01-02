@@ -92,7 +92,7 @@ The rules in Safety Net Score and Gains & Greeks are updated once a year, in Jan
 
 ## The catalogue: what is added, and how fresh it is
 
-Hikes are added and corrected by hand or by Claude when someone asks for it. Nothing adds them on a schedule. The last change to the catalogue was on 15 November 2026 (166 hikes).
+Hikes are added and corrected by hand or by Claude when someone asks for it. Nothing adds them on a schedule. The last hikes were added on 15 November 2026 (166 in all).
 
 - The line under the hike list says how many hikes there are and when one was last added or re-checked. It is read from the catalogue itself (the newest `ad` or `ck` date). After 60 days without a change a warning appears there.
 - Each hike says under **Sources** when its figures were last checked, or plainly that they were not.
@@ -109,11 +109,11 @@ The points are plain arithmetic out of 100, and every pick opens to show them: w
 
 ## Pictures
 
-A hike shows either one photo of its summit, lake, hut or gorge from Wikimedia Commons, with author and licence under it, or a poster the app draws from the elevation of its traced line. The photos are listed in [`data/photos.json`](data/photos.json). They load from Wikimedia and are kept on the device once seen.
+A hike shows either one photo of its summit, lake, hut or gorge from Wikimedia Commons, with author and licence under it, or a poster the app draws from the elevation of its traced line. 102 hikes have a photo and 64 a poster (January 2027). The photos are listed in [`data/photos.json`](data/photos.json). They load from Wikimedia and are kept on the device once seen.
 
 ## Exposure
 
-`ex` in the catalogue says whether a route is exposed: none, some or serious, with the source that says so. It is separate from the grade. No hike has it yet, so every hike shows "Exposure: not known". The filter **No serious exposure** keeps the unknown ones, marked, unless you also tick **Only hikes where that is known**.
+`ex` in the catalogue says whether a route is exposed: none, some or serious, with the source that says so. It is separate from the grade. It is filled in for 11 of the 166 hikes, where a source already linked in the catalogue says it in so many words; the others show "Exposure: not known". The filter **No serious exposure** keeps the unknown ones, marked, unless you also tick **Only hikes where that is known**.
 
 ## How it's made
 

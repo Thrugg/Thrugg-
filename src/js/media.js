@@ -4,7 +4,7 @@
 const Media = {
   photo(h) { return h.custom ? null : PHOTOS[h.id] || null; },
   /* The sizes Wikimedia keeps ready: 960 px wide on top of a hike, 250 px in the list. */
-  src(p, big) { const c = 'https://upload.wikimedia.org/wikipedia/commons/', w = big ? 960 : 250; return p.w > w ? `${c}thumb/${p.u}/${w}px-${p.u.split('/').pop()}` : c + p.u; },
+  src(p, big) { const c = '.wikimedia.org/wikipedia/commons/', w = big ? 960 : 250; return p.w > w ? `https://thumb${c}thumb/${p.u}/${w}px-${p.u.split('/').pop()}` : 'https://upload' + c + p.u; },
   page: p => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p.f.replace(/ /g, '_')),
   credit(p) {
     return `Photo: <a href="${esc(this.page(p))}" target="_blank" rel="noopener">${esc(p.f.replace(/\.\w+$/, ''))}</a> by ${esc(p.a)}, ${p.lu ? `<a href="${esc(p.lu)}" target="_blank" rel="noopener license">${esc(p.l)}</a>` : esc(p.l)}, via Wikimedia Commons, shown smaller and cropped.`;

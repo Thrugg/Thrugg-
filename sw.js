@@ -46,7 +46,7 @@ function kind(url, method, referrer, mode) {
   if (ownPage(referrer) === 'no') return '';
   if (LIBS.includes(h)) return 'lib';
   if (WEATHER.includes(h)) return 'weather';
-  if (h === 'upload.wikimedia.org') return mode === 'cors' ? 'photo' : '';   // only the checked photos are asked for this way (src/js/media.js)
+  if (h === 'thumb.wikimedia.org' || h === 'upload.wikimedia.org') return mode === 'cors' ? 'photo' : '';   // only the checked photos are asked for this way (src/js/media.js)
   /* Only the two sources whose terms plainly allow keeping copies: the OpenFreeMap base map (the default "Cordée" style)
      and the open terrain tiles. Satellite, OpenTopoMap, swisstopo and the trails overlay need signal. */
   if (h === 'tiles.openfreemap.org') return /^\/planet\/?$/.test(u.pathname) ? 'tilejson' : 'tile';

@@ -160,7 +160,7 @@ test('pictures: every hike has a credited photo or a poster from its own line, n
   const hikes = JSON.parse(read('data/hikes.json')), photos = JSON.parse(read('data/photos.json')), by = JSON.parse(read('data/routes.json')).by, a = app({ hikes, photos });
   let n = 0;
   for (const h of a.HK) {
-    const html = a.Media.hero(h); if (photos[h.id]) { n++; const p = photos[h.id]; assert.match(html, /https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//); assert.ok(html.includes('File:') && html.includes(p.l) && p.a && p.x, h.id); assert.match(html, /alt="[^"]+"/); assert.match(a.Media.thumb(h), /loading="lazy"/); }
+    const html = a.Media.hero(h); if (photos[h.id]) { n++; const p = photos[h.id]; assert.match(html, /https:\/\/(thumb|upload)\.wikimedia\.org\/wikipedia\/commons\//); assert.ok(html.includes('File:') && html.includes(p.l) && p.a && p.x, h.id); assert.match(html, /alt="[^"]+"/); assert.match(a.Media.thumb(h), /loading="lazy"/); }
     else { assert.match(html, /<svg class="poster"/); assert.ok(by[h.id], h.id + ' has a line to draw'); }
   }
   assert.equal(n, Object.keys(photos).length);
