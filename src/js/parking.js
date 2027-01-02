@@ -65,8 +65,9 @@ const Parking = {
     const A = this.anchors(h), key = A.map(a => a.p[0].toFixed(3) + ',' + a.p[1].toFixed(3) + '/' + a.r).join(';');
     const all = LS.get('parking', {}), hit = all[h.id];
     if (hit && hit.k === key && Date.now() - hit.t < this.TTL) return hit.o;
+    if (navigator.onLine === false) { const p = await Packs.parking(h); if (p) return p; }
     const q = `[out:json][timeout:20];(${A.map(a => `nwr["amenity"="parking"](around:${a.r},${a.p[0]},${a.p[1]});`).join('')});out center tags 80;`;
-    const j = await overpass(q, 22000);
+    let j; try { j = await overpass(q, 22000); } catch (e) { const p = await Packs.parking(h); if (p) return p; throw e; }   // saved with "Prepare offline"
     const o = [];
     for (const e of j.elements || []) {
       const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);

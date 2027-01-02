@@ -82,7 +82,7 @@ The route line of every hike is traced on GitHub's machines every Tuesday night 
 
 ## Checks and the yearly rule update
 
-`node --test tests/*.mjs` runs the checks: sync between two simulated devices, two accounts on one device, and both finance engines against published reference figures. Run it before every change to `cloud.js`, Safety Net Score or Gains & Greeks.
+`node --test tests/*.mjs` runs the checks: Cordée (scores, filters, picks, offline packs, service worker, logo, and that entries survive), sync between two simulated devices, two accounts on one device, and both finance engines against published reference figures. Run it before every change to `cloud.js`, Safety Net Score or Gains & Greeks.
 
 Nocturne has its own checks on invented data (Health import, the glide path, verdicts, debt, readiness, tonight’s schedule, regularity index): `node --test nocturne/test/*.mjs`. Its notes are in [`nocturne/MAINTAINING.md`](nocturne/MAINTAINING.md).
 
@@ -90,25 +90,45 @@ Seuil, The Funds Ladder, Grand Tour, Sillage, Tandem, BridgeLab, Révélateur, �
 
 The rules in Safety Net Score and Gains & Greeks are updated once a year, in January: see [`RULES.md`](RULES.md).
 
-## New hikes every week
+## The catalogue: what is added, and how fresh it is
 
-Every Monday morning an update adds the hikes on the wish list, then about six more, each checked against published route descriptions and placed on OpenStreetMap. New hikes get a **New** badge for 30 days.
+Hikes are added and corrected by hand or by Claude when someone asks for it. Nothing adds them on a schedule. The last change to the catalogue was on 15 November 2026 (166 hikes).
 
-- To ask for a hike: in the app, **Ask for a hike** (under the list), or add a line to [`data/requests.md`](data/requests.md).
+- The line under the hike list says how many hikes there are and when one was last added or re-checked. It is read from the catalogue itself (the newest `ad` or `ck` date). After 60 days without a change a warning appears there.
+- Each hike says under **Sources** when its figures were last checked, or plainly that they were not.
+- To ask for a hike: in the app, **Ask for a hike** (under the list), or add a line to [`data/requests.md`](data/requests.md). It is read the next time the catalogue is worked on.
+- New hikes get a **New** badge for 30 days.
 - What changed: [`data/changelog.md`](data/changelog.md).
 - The rules each new hike follows: [`MAINTAINING.md`](MAINTAINING.md).
+
+## This weekend
+
+The app opens on up to three picks for the coming Saturday and Sunday (**Today** is one tap away in the week), from your home base. The full list with its search and filters is right below.
+
+The points are plain arithmetic out of 100, and every pick opens to show them: weather at the top, drive, daylight, dog, season and snow, each with its source and time. An input that is missing earns nothing, is listed as unknown, and its sentence is left out. What speaks against a hike (too little daylight, out of season, snow at the top, dogs not allowed) is written on the card and puts the hike behind those with nothing against them. Nothing is hidden. When the forecast can't be loaded, the page says so and ranks on the rest.
+
+## Pictures
+
+A hike shows either one photo of its summit, lake, hut or gorge from Wikimedia Commons, with author and licence under it, or a poster the app draws from the elevation of its traced line. The photos are listed in [`data/photos.json`](data/photos.json). They load from Wikimedia and are kept on the device once seen.
+
+## Exposure
+
+`ex` in the catalogue says whether a route is exposed: none, some or serious, with the source that says so. It is separate from the grade. No hike has it yet, so every hike shows "Exposure: not known". The filter **No serious exposure** keeps the unknown ones, marked, unless you also tick **Only hikes where that is known**.
 
 ## How it's made
 
 - `index.html` is the whole app, built from `src/` and `data/hikes.json` by `python3 tools/build.py` (which also checks every hike). The app also reads `data/hikes.json` live, so a fix to that file shows up even before the page is rebuilt.
 - Free services, no keys: map tiles from OpenFreeMap and OpenTopoMap, Esri satellite imagery and swisstopo maps, terrain from the AWS open terrain tiles, weather and elevation from Open-Meteo, routes from BRouter (FOSSGIS OSRM as fallback), drive times from the OSRM demo server, photos from Wikimedia Commons, places from Nominatim and Overpass, the trails overlay from Waymarked Trails. Map data © OpenStreetMap contributors.
+- The libraries are in [`vendor/`](vendor/) with their licences: MapLibre GL, maplibre-contour, Supabase and Tesseract. Only the text recognition still fetches its engine and its English word list from jsDelivr, the first time you read a screenshot.
+- The logo is [`src/logo/cordee.svg`](src/logo/cordee.svg), and the apps page has its own, [`src/logo/apps.svg`](src/logo/apps.svg). `tools/build.py` draws the icons and the mark in the header from them.
+- `sw.js` answers only for Cordée's own files. The other apps on this site have their own.
+- The version is at the bottom of **Settings**. When a newer one is out, a bar offers it: one tap, one reload.
 
 ## More like this, GPX out, and Forge
 
 - **More like this**: every hike shows three similar ones you have not done (same kind of area, grade, tags, length and climb, and dog rules). The logbook adds "More like the hikes you loved", from the hikes you gave 4 or 5 stars.
 - **GPX**: the GPX button on a hike sends its line (the traced or imported one) with named waypoints to a watch or a navigation app.
 - **Forge** reads the hikes you log here: they count as a "Hiking" workout in its maintenance calories, with your real weekly rate, length and climbing rate.
-- **Repair sprint** (Nov 2026): a nightly scheduled task brings 20 older hikes a night up to the standard of a new one (sources, place names, car parks, dog rules) and fixes the hikes whose figures disagree with their traced line, then switches itself off.
 
 ## Your own routes
 
@@ -116,7 +136,7 @@ Every Monday morning an update adds the hikes on the wish list, then about six m
 
 ## Parking
 
-Select a hike and the car parks for it appear around the start as P icons with their names: the ones researched for that hike (from tourism boards, lift operators and route descriptions, with fees and access rules), plus the other car parks mapped on OpenStreetMap nearby. For lift and boat hikes it's the car park at the valley station. Tap one for Waze, Google Maps or Apple Maps; **Directions** goes to the main one. The icons disappear when no hike is selected. New hikes get their car parks in the weekly update.
+Select a hike and the car parks for it appear around the start as P icons with their names: the ones researched for that hike (from tourism boards, lift operators and route descriptions, with fees and access rules), plus the other car parks mapped on OpenStreetMap nearby. For lift and boat hikes it's the car park at the valley station. Tap one for Waze, Google Maps or Apple Maps; **Directions** goes to the main one. The icons disappear when no hike is selected. Where no car park has been researched, the page says so.
 
 ## Your photos
 
@@ -128,12 +148,13 @@ Photos are made smaller on the device (about 0.3–0.6 MB each) and kept in the 
 
 - **Follow me, anywhere**: the target button on the map shows where you are, even when you are not on one of the hikes. The map follows you (drag it to look around, then **Recenter**), your path is drawn in blue, and the box at the bottom shows your height, how far and how high you have walked, for how long, and the nearest hike start (tap it to open that hike). Tap the target button again, or **Stop**, to end; a walk of more than 200 m can then go straight into the logbook as a track. A walk you have not saved stays on the phone for two hours, so it carries on if the app is closed by mistake.
 - **Follow me on a hike**: from a hike's page, the blue dot is shown on its route with the distance and climb still to go, and it says so when you are off the marked line. Both work while the app is open with the screen on; the phone is kept awake while they run.
-- **Without signal** the app still opens with the catalogue, your logbook, the last forecast you loaded and the map areas you looked at before (default map style and 3D terrain only; satellite and the other map styles need signal). Open the hike once at home and it is there on the mountain.
+- **Without signal** the app still opens with the catalogue, your logbook, the last forecast you loaded and the map areas you looked at before (default map style and 3D terrain only; satellite and the other map styles need signal). 
+- **Prepare offline** (on a hike's page) keeps everything for one hike on the device: the map tiles and terrain of its area, the line, the GPX, its car parks, the forecast with its time, and the daylight times. It gives the size first, then says **Ready offline**, or **Partly ready** with what is missing, and can be removed again. Satellite, OpenTopoMap and swisstopo can't be prepared: their terms don't plainly allow it. The trails overlay needs signal too.
 - **Snow**: each hike shows the snow depth at its top right now (a weather-model estimate, so a guide and not a measurement), and Find has **Snow-free at the top now**.
 - **Daylight**: the forecast of a hike tells you the latest time to leave the car and still be back an hour before sunset, at your own pace.
 
 ## Good to know
 
 - Route lines are traced on OpenStreetMap paths the first time and then cached (and synced). The app traces the rest slowly in the background so it doesn't overload the free routing server.
-- The browser can't record a GPS track in the background. Record in Komoot, Strava or Apple Health and import the GPX (Logbook → Import GPX), and carry a proper offline map as well: the app only keeps the map areas you have already looked at.
+- The browser can't record a GPS track in the background. Record in Komoot, Strava or Apple Health and import the GPX (Logbook → Import GPX), and carry a proper offline map as well: the app only keeps the map areas you have prepared or already looked at.
 - Grades, dog rules and conditions are indicative. Check signs and bulletins on the day.

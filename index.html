@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cordée</title>
 <meta name="description" content="Our hikes in Bavaria, Austria, Switzerland and the Dolomites.">
-<meta name="theme-color" content="#1C2A33">
+<meta name="theme-color" content="#1B2A32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,17 +14,18 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
-<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/maplibre-contour@0.1.0/dist/index.min.js"></script>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/maplibre-contour.js"></script>
 <style>
 /* Layout: the map is the ground; the panel is a field notebook pinned to its left edge (a bottom sheet on phones). */
 :root{
-  --paper:#F3F5F1; --surface:#FFFFFF; --surface-2:#EBEFEA; --ink:#1B2A32; --ink-2:#4B5C64; --ink-3:#7D8C92;
+  --paper:#F3F5F1; --surface:#FFFFFF; --surface-2:#EBEFEA; --ink:#1B2A32; --ink-2:#4B5C64; --ink-3:#566870;
   --line:#D8DED9; --lake:#22769A; --lake-ink:#185C79; --lake-soft:#DCEBF1;
   --glow:#DE6B8C; --glow-soft:#F7DDE5; --gold:#B8862A;
   --easy:#3A9555; --moderate:#DE9E1B; --hard:#CF4038; --expert:#1C1924; --expert-edge:#1C1924;
   --good:#3A9555; --warn:#DE9E1B; --bad:#CF4038;
+  --good-ink:#23713A; --warn-ink:#865800; --bad-ink:#B5322B; --gold-ink:#80590F; --glow-ink:#B23A5E; --on-easy:#06200E; --on-hard:#FFFFFF;
   --sun:#E8A92A; --cloud:#F4F6F7; --cloud-edge:#8C9AA2; --rain:#2F7FC1; --snow:#7FB3D9;
   --shadow:0 10px 34px rgba(18,34,44,.16); --shadow-sm:0 2px 10px rgba(18,34,44,.12);
   --f-display:'Spectral',Georgia,'Times New Roman',serif;
@@ -34,21 +35,23 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#0F171C; --surface:#151F26; --surface-2:#1B2731; --ink:#E3EAE8; --ink-2:#A3B2B6; --ink-3:#71838A;
+  --paper:#0F171C; --surface:#151F26; --surface-2:#1B2731; --ink:#E3EAE8; --ink-2:#A3B2B6; --ink-3:#93A4AB;
   --line:#26343D; --lake:#5CB2D5; --lake-ink:#8ACBE6; --lake-soft:#16323F;
   --glow:#F08AA6; --glow-soft:#3A2230; --gold:#E0B252;
   --easy:#52B26E; --moderate:#EDB13A; --hard:#EC5D52; --expert:#05040A; --expert-edge:#CBC4E4;
   --good:#52B26E; --warn:#EDB13A; --bad:#EC5D52;
+  --good-ink:#6CC787; --warn-ink:#EDB13A; --bad-ink:#FF8A80; --gold-ink:#E0B252; --glow-ink:#F08AA6; --on-easy:#06200E; --on-hard:#260302;
   --cloud:#3A4851; --cloud-edge:#9DB0B9; --rain:#5BA7E6; --snow:#A9D2EE;
   --shadow:0 10px 34px rgba(0,0,0,.45); --shadow-sm:0 2px 10px rgba(0,0,0,.4);
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --paper:#0F171C; --surface:#151F26; --surface-2:#1B2731; --ink:#E3EAE8; --ink-2:#A3B2B6; --ink-3:#71838A;
+  --paper:#0F171C; --surface:#151F26; --surface-2:#1B2731; --ink:#E3EAE8; --ink-2:#A3B2B6; --ink-3:#93A4AB;
   --line:#26343D; --lake:#5CB2D5; --lake-ink:#8ACBE6; --lake-soft:#16323F;
   --glow:#F08AA6; --glow-soft:#3A2230; --gold:#E0B252;
   --easy:#52B26E; --moderate:#EDB13A; --hard:#EC5D52; --expert:#05040A; --expert-edge:#CBC4E4;
   --good:#52B26E; --warn:#EDB13A; --bad:#EC5D52;
+  --good-ink:#6CC787; --warn-ink:#EDB13A; --bad-ink:#FF8A80; --gold-ink:#E0B252; --glow-ink:#F08AA6; --on-easy:#06200E; --on-hard:#260302;
   --cloud:#3A4851; --cloud-edge:#9DB0B9; --rain:#5BA7E6; --snow:#A9D2EE;
   --shadow:0 10px 34px rgba(0,0,0,.45); --shadow-sm:0 2px 10px rgba(0,0,0,.4);
   color-scheme:dark;
@@ -70,15 +73,13 @@ a{color:var(--lake-ink)}
 .panel{position:absolute;top:0;left:0;bottom:0;width:var(--panel-w);background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5;box-shadow:var(--shadow);padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px)}
 .sheet-handle{display:none}
 .brand{display:flex;align-items:center;gap:12px;padding:16px 16px 10px}
-.mark{width:40px;height:40px;stroke-width:2.2}
-.mark-rope{stroke:var(--gold)}
-.mark-a{fill:var(--lake);stroke:none}.mark-b{fill:var(--glow);stroke:none}.mark-c{fill:var(--ink-2);stroke:none}
+.mark{width:42px;height:42px;border-radius:10px;stroke:none}
 .brand-text{flex:1;min-width:0}
 .brand h1{margin:0;font:italic 500 27px/1 var(--f-display);letter-spacing:.2px}
 .brand p{margin:3px 0 0;color:var(--ink-3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}
+.icon-btn{width:44px;height:44px;flex:none;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}
 .icon-btn:hover{color:var(--ink);border-color:var(--ink-3)}
-.icon-btn.ok{color:var(--good)}.icon-btn.err{color:var(--bad)}
+.icon-btn.ok{color:var(--good-ink)}.icon-btn.err{color:var(--bad-ink)}
 .tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;background:none;border:0;padding:10px 4px 11px;font:600 13px var(--f-ui);letter-spacing:.3px;color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
@@ -101,17 +102,17 @@ a{color:var(--lake-ink)}
 
 /* Hike list rows */
 .hike-list{list-style:none;margin:0;padding:0}
-.hike-row{display:grid;grid-template-columns:14px 1fr auto;gap:4px 10px;align-items:start;padding:11px 4px 11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.hike-row{display:grid;grid-template-columns:72px 1fr auto;gap:4px 10px;align-items:start;padding:11px 4px 11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .hike-row:hover,.hike-row:focus-visible{background:var(--surface-2)}
-.hike-row .gdot{margin-top:6px}
 .row-main{min-width:0}
 .row-name{font:500 16px/1.25 var(--f-display);display:flex;align-items:center;gap:6px}
-.row-name .badge-done{color:var(--glow)}
-.row-name .badge-wish{color:var(--gold)}
+.row-name .badge-done{color:var(--glow-ink)}
+.row-name .badge-wish{color:var(--gold-ink)}
 .row-name svg{width:14px;height:14px}
 .row-meta{font:500 13px var(--f-data);color:var(--ink-2);letter-spacing:.2px;margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 10px;font-variant-numeric:tabular-nums}
 .row-area{font-size:12px;color:var(--ink-3);margin-top:1px}
-.pick-why{list-style:none;font:500 12px var(--f-ui);color:var(--ink-3);padding:8px 2px 0}
+.pick-line{list-style:none;font:500 12.5px var(--f-ui);color:var(--ink-2);padding:8px 2px 0}
+.pick-more{font-size:12.5px;margin:8px 2px 16px}
 .yr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.yr-grid div{background:var(--surface-2);border-radius:10px;padding:10px 8px;text-align:center}.yr-grid b{display:block;font:600 20px var(--f-display)}.yr-grid span{font-size:11.5px;color:var(--ink-3)}
 .yr-list{margin:0 0 14px;padding:0;list-style:none}.yr-list li{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.yr-list li span{color:var(--ink-3);font-size:12.5px;display:block}
 .yr-months{display:flex;align-items:flex-end;gap:4px;height:64px;margin:0 0 4px}.yr-months i{flex:1;background:var(--glow);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}.yr-mlabels{display:flex;gap:4px;font-size:10px;color:var(--ink-3);margin-bottom:14px}.yr-mlabels span{flex:1;text-align:center}
@@ -121,10 +122,11 @@ a{color:var(--lake-ink)}
 .wx-mini svg{width:22px;height:22px;stroke-width:1.4}
 .dog-mini{display:inline-flex;align-items:center;gap:2px;font-size:11px}
 .dog-mini svg{width:14px;height:14px;stroke-width:1.5}
-.dog-good{color:var(--good)}.dog-care{color:var(--warn)}.dog-no{color:var(--bad)}
+.dog-good{color:var(--good-ink)}.dog-care{color:var(--warn-ink)}.dog-no{color:var(--bad-ink)}.dog-unknown{color:var(--ink-3)}
 .gdot{width:12px;height:12px;border-radius:3px;transform:rotate(45deg);display:inline-block;flex:none}
 .g-easy{background:var(--easy)}.g-moderate{background:var(--moderate)}.g-hard{background:var(--hard)}.g-expert{background:var(--expert);box-shadow:0 0 0 1.5px var(--expert-edge)}
 .gchip{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-ui);padding:3px 10px 3px 8px;border-radius:999px;color:#fff}
+.gchip.g-easy{color:var(--on-easy)}.gchip.g-hard{color:var(--on-hard)}
 .gchip.g-moderate{color:#2A1E00}
 .gchip.g-expert{box-shadow:inset 0 0 0 1px var(--expert-edge)}
 .empty{padding:28px 6px;color:var(--ink-3);text-align:center}
@@ -138,7 +140,7 @@ a.btn{text-decoration:none}
 .btn.primary:hover{opacity:.9}
 .btn.ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
 .btn.ghost:hover{border-color:var(--ink-3)}
-.btn.glow{background:var(--glow);color:#fff}
+.btn.glow{background:var(--glow);color:#2B0A14}
 .btn.small{padding:6px 10px;font-size:12.5px}
 .btn.wide{width:100%;margin-top:14px}
 .list-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
@@ -179,15 +181,14 @@ a.btn{text-decoration:none}
 .f-actions .primary{flex:1}
 
 /* Weather tab */
-.daybar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.daybar::-webkit-scrollbar{display:none}
-.day{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:52px;padding:6px 6px 7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:500 12px var(--f-ui);color:var(--ink-2)}
+.daybar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-bottom:4px}
+.day{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:6px 2px 7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:500 12px var(--f-ui);color:var(--ink-2)}
 .day b{font:600 15px var(--f-data);color:var(--ink);font-variant-numeric:tabular-nums}
 .day svg{width:24px;height:24px;stroke-width:1.4}
 .day[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--surface-2)}
 .wx-head{display:flex;justify-content:space-between;align-items:center;margin:10px 0 14px;gap:10px;flex-wrap:wrap}
 .score{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:20px;padding:0 6px;border-radius:6px;font:600 12px var(--f-data);color:#fff;font-variant-numeric:tabular-nums}
-.s-great{background:var(--good)}.s-good{background:color-mix(in srgb,var(--good) 65%,var(--warn))}.s-mixed{background:var(--warn);color:#2A1E00}.s-poor{background:var(--bad)}
+.s-great{background:var(--good);color:var(--on-easy)}.s-good{background:color-mix(in srgb,var(--good) 65%,var(--warn));color:var(--on-easy)}.s-mixed{background:var(--warn);color:#2A1E00}.s-poor{background:var(--bad);color:var(--on-hard)}
 .wx-areas{display:grid;gap:0}
 .wx-area{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
 .wx-area .wx-mini{font-size:13px}
@@ -222,7 +223,7 @@ a.btn{text-decoration:none}
 .badge{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--ink-3)}
 .badge i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font:600 12px var(--f-data);font-style:normal}
 .badge.on{color:var(--ink);border-color:var(--glow);background:var(--glow-soft)}
-.badge.on i{background:var(--glow);color:#fff}
+.badge.on i{background:var(--glow);color:#2B0A14}
 
 /* Detail */
 .detail{padding-top:0}
@@ -253,9 +254,10 @@ a.btn{text-decoration:none}
 .prof-note{font-size:12px;color:var(--ink-3);margin-top:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .slope-key{display:flex;gap:8px;align-items:center}
 .slope-key i{display:inline-block;width:10px;height:6px;border-radius:2px;margin-right:3px}
-.wx-days{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
-.wx-days::-webkit-scrollbar{display:none}
-.wx-days .day{min-width:46px}
+.wx-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.wx-days .score{height:17px;font-size:11.5px;min-width:26px;padding:0 4px}
+.wx-work{margin:8px 0 0;font-size:12px;color:var(--ink-3)}
+.wx-work.old{color:var(--warn-ink)}
 .wx-pair{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .wx-col{padding:10px 12px}
 .wx-col + .wx-col{border-left:1px solid var(--line)}
@@ -293,12 +295,12 @@ a.btn{text-decoration:none}
 
 /* Map controls */
 .map-ctrls{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;z-index:4}
-.ctrl{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--ink-2);position:relative}
+.ctrl{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--ink-2);position:relative}
 .ctrl span{position:absolute;bottom:2px;font:600 9px var(--f-ui);letter-spacing:.5px}
 #btn3d svg{margin-top:-6px}
 .ctrl:hover{color:var(--ink)}
 .ctrl[aria-pressed="true"],.ctrl[aria-expanded="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.base-menu{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(62px + env(safe-area-inset-right,0px));z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;min-width:210px}
+.base-menu{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(66px + env(safe-area-inset-right,0px));z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;min-width:210px}
 .base-menu button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:7px 8px;border-radius:8px;text-align:left;font-size:13.5px}
 .base-menu button:hover{background:var(--surface-2)}
 .base-menu button[aria-checked="true"]{font-weight:600}
@@ -309,7 +311,7 @@ a.btn{text-decoration:none}
 .sw-topo{background:repeating-linear-gradient(160deg,#F2EEDC 0 4px,#D9B98F 4px 5px),#F2EEDC}
 .sw-sat{background:radial-gradient(circle at 30% 30%,#7C8E6A,#3F5136 60%,#2A3A2C)}
 .sw-swiss{background:linear-gradient(135deg,#F6F3EA 0 50%,#CFE1C4 50%)}
-.wx-mapbar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:calc(var(--panel-w) + 12px);right:70px;z-index:4;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
+.wx-mapbar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:calc(var(--panel-w) + 12px);right:70px;z-index:4;display:grid;grid-template-columns:repeat(7,minmax(0,64px));gap:5px;pointer-events:none}
 .wx-mapbar .day{pointer-events:auto;box-shadow:var(--shadow-sm)}
 .map-msg,.edit-bar{position:absolute;left:calc(var(--panel-w) + 16px);right:70px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--ink);color:var(--surface);border-radius:var(--r);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:var(--shadow);font-size:13.5px;flex-wrap:wrap}
 .edit-bar > div{display:flex;gap:6px;flex-wrap:wrap}
@@ -360,7 +362,7 @@ a.btn{text-decoration:none}
 .stars{display:flex;gap:2px}
 .stars button{background:none;border:0;padding:2px;color:var(--line)}
 .stars button svg{width:24px;height:24px}
-.stars button.on{color:var(--gold)}
+.stars button.on{color:var(--gold-ink)}
 .stars button.on svg{fill:var(--gold)}
 .match-list{display:grid;gap:6px}
 .match-list button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;display:grid;gap:2px}
@@ -383,13 +385,14 @@ a.btn{text-decoration:none}
   .sheet-handle{display:flex;justify-content:center;padding:8px 0 2px;cursor:grab;touch-action:none}
   .sheet-handle span{width:40px;height:5px;border-radius:3px;background:var(--line)}
   .brand{padding:4px 14px 6px;touch-action:none}
-  .mark{width:30px;height:30px}
+  .mark{width:34px;height:34px;border-radius:8px}
   .brand h1{font-size:22px}
   .brand p{display:none}
   .view{padding:10px 14px calc(18px + env(safe-area-inset-bottom,0px))}
   .wx-mapbar{left:12px;right:64px}
   .map-msg,.edit-bar,.fly-hud{left:12px;right:12px;bottom:calc(var(--sheet-h,46dvh) + 12px)}
-  #toast{bottom:calc(var(--sheet-h,46dvh) + 12px)}
+  #toast,.update-bar{bottom:calc(var(--sheet-h,46dvh) + 12px)}
+  .legend{left:10px;bottom:calc(var(--sheet-h,46dvh) + 34px)}
   .f-group.checks{grid-template-columns:1fr}
   .d-head h2{font-size:24px}
 }
@@ -425,7 +428,7 @@ a.btn{text-decoration:none}
 .b-more{width:32px;height:32px;font-size:17px;line-height:1;color:var(--ink-2)}
 .b-menu{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
 .b-menu button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font:500 12.5px var(--f-ui);color:var(--ink)}
-.b-menu button:last-child{color:var(--bad)}
+.b-menu button:last-child{color:var(--bad-ink)}
 .b-back .b-nm b{font-weight:400;color:var(--ink-2)}
 .b-empty{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px;color:var(--ink-2)}
 .b-empty svg{color:var(--lake);margin-top:1px}
@@ -516,7 +519,7 @@ a.btn{text-decoration:none}
 .pv-miss[hidden]{display:none}
 .pv-stage img:not([src]){display:none}
 .pv-info{background:var(--surface);overflow-y:auto;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px))}
-.pv-kicker{font:600 11.5px var(--f-ui);text-transform:uppercase;letter-spacing:1px;color:var(--glow)}
+.pv-kicker{font:600 11.5px var(--f-ui);text-transform:uppercase;letter-spacing:1px;color:var(--glow-ink)}
 .pv-info h2{margin:4px 0 2px;font:500 26px/1.15 var(--f-display)}
 .pv-info .d-chips{margin:10px 0 14px}
 .pv-stars i{font-style:normal;opacity:.25}
@@ -574,6 +577,144 @@ a.btn{text-decoration:none}
 .like:hover,.like:focus-visible{border-color:var(--lake)}
 .like small{color:var(--ink-3)}
 
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Pictures: a fixed box each, so nothing moves when they arrive */
+.thumb{display:block;width:72px;height:54px;border-radius:8px;overflow:hidden;background:#1B2A32}
+.thumb img,.thumb .poster,.hero-box img,.hero-box .poster{display:block;width:100%;height:100%;object-fit:cover;stroke:none}
+.hero{margin:0 -16px 10px}
+.hero-box{aspect-ratio:16/9;max-height:38dvh;width:100%;overflow:hidden;background:#1B2A32}
+.hero figcaption{font-size:11.5px;line-height:1.4;color:var(--ink-3);padding:5px 16px 0;overflow-wrap:anywhere}
+.hero figcaption a{color:inherit}
+.hike-row.last,.pick.last{background:var(--lake-soft);box-shadow:inset 3px 0 0 var(--lake)}
+
+/* This weekend */
+.home{margin:12px 0 4px}
+.home-head{display:flex;align-items:center;gap:10px;min-height:44px}
+.home-head h2{flex:1;margin:0;font:500 20px/1.2 var(--f-display)}
+.home-head h2 small{display:block;font:500 13px var(--f-data);color:var(--ink-2);letter-spacing:.2px;white-space:nowrap}
+.home-head .seg button{padding:0 12px;min-height:42px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.home-say{margin:2px 0 8px;font-size:12.5px}
+.picks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pick{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
+.pick.wait{height:96px;background:var(--surface-2)}
+.pick .thumb{width:96px;height:72px;cursor:pointer}
+.pick-top{display:flex;justify-content:space-between;gap:8px;font:500 12.5px var(--f-data);color:var(--ink-2);letter-spacing:.2px}
+.pick-pts{font-variant-numeric:tabular-nums}
+.pick-name{display:block;border:0;background:none;padding:3px 0;text-align:left;font:500 17px/1.2 var(--f-display);color:var(--ink)}
+.pick-name:hover{text-decoration:underline;text-underline-offset:3px}
+.pick .row-meta .gdot{width:10px;height:10px;margin-right:5px}
+.pick-why{grid-column:1/-1;font-size:12.5px;line-height:1.42;color:var(--ink-2);margin-top:6px}
+.pick-why p{margin:2px 0}
+.pick-why b{color:var(--ink);font-weight:600}
+.pick-why .pick-no b{color:var(--bad-ink)}
+.pick-why summary{cursor:pointer;color:var(--lake-ink);padding:6px 0;font-weight:500}
+.pick-why table{width:100%;border-collapse:collapse}
+.pick-why td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
+.pick-why td:last-child{text-align:right;white-space:nowrap;padding-left:10px;font:600 13px var(--f-data);color:var(--ink);font-variant-numeric:tabular-nums}
+.pick-why td small{display:block;color:var(--ink-3)}
+.pick-why .out td,.pick-why .out td:last-child{color:var(--ink-3);font-weight:500}
+.list-note p{margin:4px 0}
+.stale{text-align:left;border:1px solid var(--warn);border-radius:10px;padding:8px 12px;color:var(--ink);background:color-mix(in srgb,var(--warn) 14%,var(--surface))}
+
+/* Exposure, sources */
+.chip-unk{border-style:dashed}
+.chip-warn{border-color:var(--bad)}
+.d-ex{margin:0;font-size:13.5px;color:var(--ink-2)}
+.d-ex b{color:var(--ink)}
+.ck-no{color:var(--ink-2)}
+.chk.sub{margin-left:22px}
+.chk input:disabled{opacity:.5}
+
+/* Offline */
+.off{border:1px solid var(--line);border-radius:var(--r);padding:12px;font-size:13px;color:var(--ink-2)}
+.off p{margin:6px 0 0}
+.off-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.off-head b{font:500 16px var(--f-display);color:var(--ink)}
+.off-head i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink-3)}
+.off-ok .off-head i{background:var(--good);border-color:var(--good)}
+.off-part .off-head i{background:linear-gradient(90deg,var(--warn) 50%,transparent 50%);border-color:var(--warn)}
+.off-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.off .fly-bar{margin-top:10px}
+.off .fly-bar i{background:var(--lake)}
+
+/* Map: legend, labels for the buttons */
+.legend{position:absolute;z-index:3;left:calc(var(--panel-w) + 12px);bottom:calc(42px + env(safe-area-inset-bottom,0px));background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);font-size:12.5px;color:var(--ink-2)}
+.legend summary{cursor:pointer;min-height:44px;padding:0 14px;display:flex;align-items:center;font-weight:600;color:var(--ink);list-style:none}
+.legend summary::-webkit-details-marker{display:none}
+.legend ul{list-style:none;margin:0;padding:0 14px 12px;display:grid;grid-template-columns:auto auto;gap:7px 16px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend .wide{grid-column:1/-1}
+.lg-done,.lg-wish{width:11px;height:11px;margin:0 5px;border-radius:50%;background:var(--easy)}
+.lg-done{box-shadow:0 0 5px 4px var(--glow)}
+.lg-wish{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--gold)}
+.lg-n{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:#1B2A32;color:#F3F5F1;border:2px solid #D9A441;font:600 12px var(--f-data)}
+.ctrl::after{content:attr(data-tip);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);background:var(--ink);color:var(--surface);font:500 12.5px var(--f-ui);padding:6px 10px;border-radius:8px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s}
+.ctrl.tip::after,.ctrl:focus-visible::after{opacity:1;visibility:visible}
+@media (hover:hover){.ctrl:hover::after{opacity:1;visibility:visible}}
+.ctrl[aria-expanded="true"]::after{display:none}
+.ctrl{-webkit-touch-callout:none;user-select:none}
+.maplibregl-ctrl-attrib-button{color-scheme:light}
+.maplibregl-ctrl-attrib-button::before{content:"";position:absolute;inset:-10px}   /* 24 px to see, 44 px to tap */
+.maplibregl-ctrl-group button{width:44px;height:44px}
+
+/* A newer version */
+.update-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px 6px 6px 14px;width:max-content;max-width:calc(100vw - 24px);font-size:13.5px}
+.update-bar .icon-btn{border:0}
+.update-bar.busy{opacity:.6}
+
+/* Settings */
+.set-more>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.set-more>summary::-webkit-details-marker{display:none}
+.set-more>summary h3{color:var(--ink)}
+.set-more>summary h3::before{content:"";display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 10px 1px 2px}
+.set-more[open]>summary h3::before{transform:rotate(45deg)}
+.set-more>.set-sec{margin-top:12px}
+.home-row{display:flex;gap:10px;align-items:flex-end}
+.home-row .field{flex:1;min-width:0}
+.sync-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px}
+.credits{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.5;color:var(--ink-2)}
+.set-ver{border-top:1px solid var(--line);margin:0;padding-top:12px;font-size:12.5px;color:var(--ink-2)}
+
+/* Big enough to hit: 44 px wherever something is tapped */
+.btn,.tabs button,.seg button,.seg-chips button,.who button,.sort select,.base-menu button,.field input:not([type=range]):not([type=checkbox]),.field select{min-height:44px}
+.chk{min-height:44px}
+.f-group.checks{gap:0 10px}
+.f-group input[type=range],.field input[type=range]{min-height:44px}
+.log-item .icon-btn,.b-more{width:44px;height:44px}
+.links a,.pk-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px}
+.b-menu button{min-height:44px}
+.chip:has(button){min-height:32px}
+.chip button{position:relative;width:20px;height:20px;place-items:center}
+.chip button::before{content:"";position:absolute;inset:-12px}
+.area{min-height:44px;align-content:center}
+.pk-name{min-height:32px}
+.pkm,.wxm{position:relative}
+.pkm::before,.wxm::before{content:"";position:absolute;inset:-9px -3px}
+.trail-near,.pick-why summary{min-height:44px;margin-bottom:-8px;display:flex;align-items:center}
+.pick-why summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 9px 0 2px}
+.pick-why details[open] summary::before{transform:rotate(45deg)}
+.pk-ico{position:relative}
+.pk-ico::before{content:"";position:absolute;inset:-11px}
+.ph-e .ph-rm::before{content:"";position:absolute;inset:-10px}
+@media (max-width:760px){
+  .hero{margin:0 -14px 10px}
+  .home-head{gap:6px}
+  .home-head .btn{padding:0 10px}
+  .hero figcaption{padding:5px 14px 0}
+  .wx-mapbar{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+  .wx-mapbar .day{font-size:11px}
+  .wx-mapbar .day svg{width:20px;height:20px}
+}
+/* seven buttons do not fit above the sheet on a small phone: two columns there */
+@media (max-width:760px) and (max-height:760px){
+  .map-ctrls{display:grid;grid-template-rows:repeat(4,44px);grid-auto-flow:column;direction:rtl}
+  .ctrl{direction:ltr}
+  .wx-mapbar{right:114px}
+  .base-menu{right:calc(116px + env(safe-area-inset-right,0px))}
+}
+
 </style>
 </head>
 <body>
@@ -619,7 +760,7 @@ a.btn{text-decoration:none}
   <aside id="panel" class="panel" aria-label="Hikes panel">
     <div class="sheet-handle" id="sheetHandle"><span></span></div>
     <header class="brand">
-      <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><path d="M6 31c7-14 12-16 16-11s9 3 16-11" class="mark-rope"/><circle cx="6" cy="31" r="4" class="mark-a"/><circle cx="22" cy="21" r="4" class="mark-b"/><circle cx="38" cy="9" r="3" class="mark-c"/></svg>
+      <svg class="mark" aria-hidden="true" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" fill="#1B2A32"/><polygon points="0,512 0,360 170,210 260,300 380,150 512,300 512,512" fill="#2C424E"/><polygon points="0,512 170,210 260,300 380,150 512,512" fill="#38505C"/><g transform="translate(51.2 51.2) scale(.8)"><path d="M92 392 C170 300 220 330 272 258 C320 192 360 196 404 140" fill="none" stroke="#D9A441" stroke-width="26" stroke-linecap="round"/><circle cx="92" cy="392" r="40" fill="#4E9BB8"/><circle cx="272" cy="258" r="40" fill="#D97B96"/><circle cx="404" cy="140" r="34" fill="#F3F5F1"/></g></svg>
       <div class="brand-text"><h1>Cordée</h1><p id="brandSub">Our rope team in the Alps</p></div>
       <button class="icon-btn" id="btnSync" aria-label="Sync status" hidden><svg><use href="#i-sync"/></svg></button>
       <button class="icon-btn" id="btnSettings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
@@ -634,7 +775,9 @@ a.btn{text-decoration:none}
     <div class="views" id="views">
       <section class="view" id="view-hikes" data-view="hikes">
         <label class="searchbar"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search hikes, lakes, areas" autocomplete="off" enterkeyhint="search"></label>
+        <section class="home" id="home" aria-label="Picks for this weekend"></section>
         <div class="list-head">
+          <h2 class="sr-only">All hikes</h2>
           <span id="countLabel" class="count"></span>
           <label class="chk"><input type="checkbox" id="inView"> In view</label>
           <label class="sort">Sort <select id="sortSel">
@@ -654,7 +797,7 @@ a.btn{text-decoration:none}
           <button class="btn ghost" id="btnAddHike"><svg><use href="#i-draw"/></svg>Draw a route</button>
           <button class="btn ghost" id="btnAsk"><svg><use href="#i-star"/></svg>Ask for a hike</button>
         </div>
-        <p class="muted list-note">New hikes are added every Monday. Ask for one and it is added in the next update.</p>
+        <div class="list-note" id="catStamp"></div>
       </section>
 
       <section class="view" id="view-find" data-view="find" hidden>
@@ -702,6 +845,8 @@ a.btn{text-decoration:none}
           <label class="chk"><input type="checkbox" id="fLift"> Lift or boat helps</label>
           <label class="chk"><input type="checkbox" id="fWx"> Good weather on <span id="fWxDay">today</span></label>
           <label class="chk"><input type="checkbox" id="fSnow"> Snow-free at the top now <small class="muted">model estimate</small></label>
+          <label class="chk"><input type="checkbox" id="fEx"> No serious exposure <small class="muted" id="fExN"></small></label>
+          <label class="chk sub"><input type="checkbox" id="fExKnown"> Only hikes where that is known</label>
         </div>
         <div class="f-actions">
           <button class="btn ghost" id="fReset" type="button">Reset</button>
@@ -751,13 +896,13 @@ a.btn{text-decoration:none}
   </aside>
 
   <div class="map-ctrls" id="mapCtrls">
-    <button class="ctrl" id="btnBase" aria-label="Map style" aria-expanded="false"><svg><use href="#i-layers"/></svg></button>
-    <button class="ctrl" id="btn3d" aria-label="3D terrain" aria-pressed="true"><svg><use href="#i-cube"/></svg><span>3D</span></button>
-    <button class="ctrl" id="btnWx" aria-label="Weather on map" aria-pressed="false"><svg><use href="#i-cloudsun"/></svg></button>
-    <button class="ctrl" id="btnDraw" aria-label="Draw a new route" title="Draw a new route"><svg><use href="#i-draw"/></svg></button>
-    <button class="ctrl" id="btnExplore" aria-label="Show all marked trails and huts here" aria-pressed="false"><svg><use href="#i-route"/></svg></button>
-    <button class="ctrl" id="btnLocate" aria-label="Follow me: show where you are" title="Follow me" aria-pressed="false"><svg><use href="#i-pin"/></svg></button>
-    <button class="ctrl" id="btnHome" aria-label="Back to the whole region"><svg><use href="#i-home"/></svg></button>
+    <button class="ctrl" id="btnBase" aria-label="Map style and legend" data-tip="Map style and legend" aria-expanded="false"><svg><use href="#i-layers"/></svg></button>
+    <button class="ctrl" id="btn3d" aria-label="3D terrain" data-tip="3D terrain" aria-pressed="true"><svg><use href="#i-cube"/></svg><span>3D</span></button>
+    <button class="ctrl" id="btnWx" aria-label="Weather on map" data-tip="Weather on the map" aria-pressed="false"><svg><use href="#i-cloudsun"/></svg></button>
+    <button class="ctrl" id="btnDraw" aria-label="Draw a new route" data-tip="Draw a new route"><svg><use href="#i-draw"/></svg></button>
+    <button class="ctrl" id="btnExplore" aria-label="Show all marked trails and huts here" data-tip="Marked trails and huts here" aria-pressed="false"><svg><use href="#i-route"/></svg></button>
+    <button class="ctrl" id="btnLocate" aria-label="Follow me: show where you are" data-tip="Show where I am" aria-pressed="false"><svg><use href="#i-pin"/></svg></button>
+    <button class="ctrl" id="btnHome" aria-label="Back to the whole region" data-tip="Whole region"><svg><use href="#i-home"/></svg></button>
   </div>
   <div class="base-menu" id="baseMenu" hidden>
     <button data-base="cordee"><i class="sw sw-cordee"></i>Cordée relief</button>
@@ -768,6 +913,11 @@ a.btn{text-decoration:none}
     <label class="chk"><input type="checkbox" id="optContours"> Contour lines</label>
     <label class="chk"><input type="checkbox" id="optTrails"> Marked trails overlay</label>
   </div>
+  <details class="legend" id="legend"><summary>Legend</summary>
+    <ul>
+      <li><span class="gdot g-easy"></span>Easy</li><li><span class="gdot g-moderate"></span>Moderate</li><li><span class="gdot g-hard"></span>Hard</li><li><span class="gdot g-expert"></span>Expert</li>
+      <li class="wide"><span class="lg-done"></span>Pink glow: done</li><li class="wide"><span class="lg-wish"></span>Gold ring: on your bucket list</li><li class="wide"><span class="lg-n">7</span>Hikes close together, tap to zoom in</li>
+    </ul></details>
   <div class="wx-mapbar" id="wxMapbar" hidden></div>
   <div class="map-msg" id="mapMsg" hidden><span id="mapMsgText"></span><button class="btn ghost small" id="mapMsgCancel">Cancel</button></div>
   <div class="fly-hud" id="trailHud" hidden>
@@ -784,6 +934,7 @@ a.btn{text-decoration:none}
     <span>Drag the numbered points. Tap the map to add one before the finish.</span>
     <div><button class="btn ghost small" id="editUndo">Remove last</button><button class="btn ghost small" id="editCancel">Cancel</button><button class="btn primary small" id="editSave">Save route</button></div>
   </div>
+  <div class="update-bar" id="updateBar" role="status" hidden><span>A newer version of Cordée is ready.</span><button type="button" class="btn primary small" id="updateGo">Update now</button><button type="button" class="icon-btn" id="updateLater" aria-label="Not now"><svg><use href="#i-close"/></svg></button></div>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -964,6 +1115,7 @@ let HIKES = [
 {"id":"schuetzensteig-kleiner-jenner","n":"Schützensteig via ferrata on the Kleiner Jenner","ar":"Berchtesgaden & Ramsau","rg":"Bavaria","c":"DE","p":[[47.5792,13.0182],[47.5815,13.0275]],"pq":["Jennerbahn Bergstation","Kleiner Jenner"],"hi":1,"tn":"Kleiner Jenner","tk":"peak","ty":"out","km":1.5,"up":210,"mx":1802,"lo":1802,"g":"expert","sc":"EEA","tg":["viaferrata","summit","cablecar","views"],"ss":[6,10],"d":{"r":"leash","t":"no","n":"Via ferrata with cables and rungs: not for dogs. Leave the dog with someone at the Jenner top station."},"lf":"Jennerbahn up; about 30 min to the start. Grade A/B (a beginner's via ferrata), about 60 m of cable; helmet, harness and lanyard needed. Back the same way. On foot from Hinterbrand: 1½–2 h more each way.","b":"A short, well-protected via ferrata from the top of the Jennerbahn: good for a first go on cables, with the Königssee and the Watzmann below.","ref":["https://www.berchtesgaden.de/touren/schuetzensteig-auf-den-kleinen-jenner","https://www.bergsteigen.com/touren/klettersteig/schuetzensteig-klettersteig-jenner/"],"ad":"2026-11-15","pk":[{"n":"Parkplatz Königssee","p":[47.593,12.989],"f":"€3 per hour, €7 for 3 h, €9 per day","x":"About 1,800 spaces, 5 min to the boats and the Jennerbahn; EV charging.","s":"https://www.koenigssee.de/info-service/parkplaetze/parkplatz-koenigssee","r":"valley"}]},
 {"id":"jenner-speicherteich","n":"Speicherteich loop at the Jenner Mittelstation","ar":"Berchtesgaden & Ramsau","rg":"Bavaria","c":"DE","p":[[47.5945,13.0095],[47.5905,13.0145]],"pq":["Jennerbahn Mittelstation","Speicherteich"],"hi":1,"tn":"Speicherteich","tk":"lake","ty":"loop","km":3.5,"up":100,"mx":1290,"lo":1185,"g":"easy","sc":"T1","tg":["lake","views","family","cablecar"],"ss":[5,10],"d":{"r":"leash","t":"ok","cow":1,"n":"Berchtesgaden National Park: dogs on a leash. Wide alm road with cattle grids; dogs ride the Jennerbahn."},"lf":"Jennerbahn to the middle station, or 15 min on foot from Hinterbrand. Wide, step-free alm road (certified accessible); can be stretched to the Königsbachalm and Wasserfallalm (7.5 km).","b":"Three quarters of an hour to the snowmaking pond above the middle station, with loungers facing the Watzmann: lovely at sunset.","ref":["https://www.berchtesgaden.de/touren/speicherteich-jenner","https://bavaria.travel/accessible-holidays/nationalpark-koenigsweg-zur-wasserfallalm-ueber-speicherteich/"],"ad":"2026-11-15","pk":[{"n":"Parkplatz Königssee","p":[47.593,12.989],"f":"€3 per hour, €7 for 3 h, €9 per day","x":"About 1,800 spaces, 5 min to the boats and the Jennerbahn; EV charging.","s":"https://www.koenigssee.de/info-service/parkplaetze/parkplatz-koenigssee","r":"valley"},{"n":"Parkplatz Hinterbrand","p":[47.59559,13.02323],"v":1,"f":"€3 per hour, €5 for 3 h, €6 per day","x":"15 min walk to the middle station; often full by 10 am at weekends.","s":"https://www.hoehenrausch.de/berge/schneibstein/","r":"alt"}]}
 ];
+const PHOTOS = {};
 </script>
 <script>
 'use strict';
@@ -1017,8 +1169,9 @@ function toast(msg, ms = 2600) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
 }
-function loadScript(src) {
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+/* sri: the fingerprint of the exact file that was checked; the browser refuses any other. */
+function loadScript(src, sri) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); if (sri) { s.integrity = sri; s.crossOrigin = 'anonymous'; } s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
 }
 
 /* ───────────── Storage ───────────── */
@@ -1075,6 +1228,8 @@ const GRADES = ['easy', 'moderate', 'hard', 'expert'];
 const GL = { easy: 'Easy', moderate: 'Moderate', hard: 'Hard', expert: 'Expert' };
 const COUNTRIES = { DE: 'Germany', AT: 'Austria', CH: 'Switzerland', IT: 'Italy' };
 const TAGS = [['lake', 'Lakes'], ['swim', 'Swimming'], ['summit', 'Summits'], ['hut', 'Huts'], ['waterfall', 'Waterfalls'], ['gorge', 'Gorges'], ['ridge', 'Ridges'], ['views', 'Big views'], ['glacier', 'Glaciers'], ['larch', 'Larches'], ['family', 'Easy-going'], ['history', 'History'], ['cablecar', 'Cable car'], ['boat', 'Boat']];
+const EXPOSURE = ['No exposure described', 'Some exposure', 'Serious exposure'];   // "ex" in the catalogue: 0, 1, 2; nothing = not known
+const exposureText = h => h.ex == null ? 'Exposure: not known' : EXPOSURE[h.ex];
 const SCALES = {
   T1: 'SAC T1 · hiking trail', T2: 'SAC T2 · mountain trail', T3: 'SAC T3 · demanding mountain trail', T4: 'SAC T4 · alpine route', T5: 'SAC T5 · demanding alpine route', T6: 'SAC T6 · difficult alpine route',
   T: 'CAI T · tourist path', E: 'CAI E · hiking trail', EE: 'CAI EE · for experienced hikers', EEA: 'CAI EEA · via ferrata gear needed'
@@ -1087,6 +1242,11 @@ function dinMinutes(km, up, dn) { // DIN 33466 walking time (used by DAV/ÖAV si
 }
 function enrich(h) {
   h.p = h.p || [];
+  /* What nobody has said about the dog stays unknown. Routes drawn or imported before January 2027 were saved with "allowed" filled in
+     by the app itself; those carry no "src", which the editor has always written. */
+  const given = h.d && typeof h.d === 'object' ? h.d : {}, filled = h.custom && !given.src;
+  h.dogGiven = given; h.dogRule = !!given.r && !filled; h.dogTerrain = h.custom ? !!given.t && !(filled && given.t === 'ok') : !!given.r;
+  h.seasonGiven = Array.isArray(h.ss);
   h.tg = h.tg || []; h.d = Object.assign({ r: 'free', t: 'ok', cow: 0, h2o: 0, n: '', src: 'gen' }, h.d || {});
   h.ss = h.ss || [1, 12]; h.ty = h.ty || 'out'; h.g = GRADES.includes(h.g) ? h.g : 'moderate';
   h.km = +h.km || 0; h.up = +h.up || 0; h.dn = h.dn != null && h.dn !== '' ? +h.dn : h.up; h.mx = +h.mx || 0; h.lo = +h.lo || 0;
@@ -1097,7 +1257,7 @@ function enrich(h) {
   h.q = norm([h.n, h.ar, h.rg, COUNTRIES[h.c], h.tg.map(t => (TAGS.find(x => x[0] === t) || [, t])[1]).join(' '), h.b, h.tn].join(' '));
   return h;
 }
-/* New hikes: the weekly update stamps "ad" (date added) on each hike it adds. */
+/* New hikes: "ad" is the day a hike was added to the catalogue. */
 const NEW_DAYS = 30;
 const addedAgo = h => h.ad ? (Date.now() - new Date(h.ad + 'T12:00').getTime()) / 864e5 : Infinity;
 const isNewHike = h => addedAgo(h) <= NEW_DAYS;
@@ -1137,6 +1297,7 @@ function saveHike(h, patch) {
 function stripHike(h) {
   const o = {};
   for (const k of ['n', 'ar', 'rg', 'c', 'p', 'hi', 'tn', 'tk', 'ty', 'km', 'up', 'dn', 'mx', 'lo', 'g', 'sc', 'tg', 'ss', 'd', 'lf', 'b', 'links', 'auto', 'sn', 'fn', 'tp', 'free']) if (h[k] !== undefined) o[k] = h[k];
+  if (h.dogGiven) o.d = h.dogGiven;   // as it was given, without the blanks filled in
   return o;
 }
 function inSeason(h, m = new Date().getMonth() + 1) {
@@ -1164,17 +1325,20 @@ function dogStatus(h) {
   const d = h.d;
   if (d.r === 'banned') return { s: 'no', label: 'Dogs not allowed' };
   if (d.t === 'no') return { s: 'no', label: 'Not for dogs' };
-  if (d.t === 'care') return { s: 'care', label: 'Dog with care' };
+  if (d.t === 'care') return { s: 'care', label: h.dogRule ? 'Dog with care' : 'Dog with care, rule not known' };
+  if (!h.dogRule || !h.dogTerrain) return { s: 'unknown', label: 'Dog: not known' };
   return { s: 'good', label: dogName() ? 'Good for ' + dogName() : 'Dog-friendly' };
 }
 function dogReasons(h) {
   const d = h.d, out = [];
-  if (d.r === 'banned') out.push(['bad', 'Dogs are banned here, even on a leash.']);
+  if (!h.dogRule) out.push(['', 'Nobody has noted whether dogs are allowed here. Check the signs at the start, then set it with the pencil at the top.']);
+  else if (d.r === 'banned') out.push(['bad', 'Dogs are banned here, even on a leash.']);
   else if (d.r === 'leash') out.push(['warn', 'Leash required' + (d.src === 'rule' ? ' (park or local rule).' : ' (protected area).')]);
   else out.push(['good', 'No known dog ban. Leash near wildlife, livestock and crowds.']);
   const size = ['small', 'medium', 'large'].includes(S.dogSize) ? S.dogSize : 'medium';
   if (d.t === 'no') out.push(['bad', `Terrain unsuitable for a ${size} dog (ladders, chains, scrambling or steep metal stairs).${size === 'small' ? ' A small dog can be carried over a short step, not over a whole section.' : ''}`]);
   else if (d.t === 'care') out.push(['warn', 'Some sections need care: exposed, narrow, scree or grated steps.' + (size === 'large' ? ' A large dog cannot be lifted past them, so turn back if in doubt.' : size === 'small' ? ' A small dog can be carried over the worst steps.' : '')]);
+  else if (!h.dogTerrain) out.push(['', 'Nobody has noted whether the terrain suits a dog.']);
   else out.push(['good', `Terrain fine for a ${size} dog.`]);
   if (d.cow) out.push(['warn', 'Cattle pastures in summer: dog on a short leash, keep distance from mother cows, let go of the leash if cows charge.']);
   if (d.h2o) out.push(['good', 'Water along the way.']); else if (h.km > 8) out.push(['warn', 'Little or no water on the route: carry enough for the dog.']);
@@ -1185,14 +1349,14 @@ function dogReasons(h) {
 }
 
 /* Drive time from home */
-let DRIVE = {};
+let DRIVE = {}, driveTs = null;   // driveTs: when the cached times were fetched (null: saved before the app kept the date)
 const homeKey = () => S.home.lat.toFixed(3) + ',' + S.home.lon.toFixed(3);
 const driveEst = h => Math.round(15 + hav([S.home.lat, S.home.lon], h.start) * 1.35 / 78 * 60);
 const driveMin = h => DRIVE[h.id] ?? driveEst(h);
 async function loadDrive() {
   const cache = LS.get('drive', {});
-  if (cache.key === homeKey()) DRIVE = cache.m || {};
-  else DRIVE = {};
+  if (cache.key === homeKey()) { DRIVE = cache.m || {}; driveTs = cache.ts || null; }
+  else { DRIVE = {}; driveTs = null; }
   const todo = HK.filter(h => DRIVE[h.id] == null);
   for (let i = 0; i < todo.length; i += 80) {
     const chunk = todo.slice(i, i + 80);
@@ -1202,10 +1366,11 @@ async function loadDrive() {
       const j = await r.json();
       if (j.code !== 'Ok') throw new Error(j.code);
       j.durations[0].slice(1).forEach((s, k) => { if (s != null) DRIVE[chunk[k].id] = Math.round(s / 60); });
+      driveTs = Date.now();
     } catch (e) { console.warn('drive times', e); break; }
     await sleep(1100);
   }
-  LS.set('drive', { key: homeKey(), m: DRIVE });
+  LS.set('drive', { key: homeKey(), m: DRIVE, ts: driveTs });
 }
 
 /* ───────────── Weather ───────────── */
@@ -1225,27 +1390,47 @@ function wmo(c) {
   if (c >= 95) return ['w-storm', 'Thunderstorms'];
   return ['w-cloud', 'Cloudy'];
 }
-function dayScore(w, i) {
-  if (!w || w.code[i] == null) return null;
-  let s = 100;
-  const pp = w.pp[i] ?? 0, ps = w.ps[i] ?? 0, code = w.code[i], sun = (w.sun[i] ?? 0) / 3600, g = w.gust[i] ?? 0, tx = w.tx[i];
-  s -= Math.min(45, pp * 0.45); s -= Math.min(30, ps * 5);
-  if (code >= 95) s -= 35; else if ((code >= 71 && code <= 77) || code === 85 || code === 86) s -= 20; else if (code === 45 || code === 48) s -= 10;
-  if (sun < 3) s -= (3 - sun) * 6;
-  if (g > 45) s -= Math.min(30, (g - 45) * 0.8);
-  if (tx != null && tx < 0) s -= 12;
-  return clamp(Math.round(s), 0, 100);
+/* The day score, with its working. It starts at 100 and only loses points. An input the forecast does not give cannot lose any,
+   so without all six there is no score at all: a gap never looks like a fine day. */
+function dayParts(w, i) {
+  if (!w || i == null || i < 0) return null;
+  const at = k => w[k] && w[k][i] != null && isFinite(w[k][i]) ? w[k][i] : null;
+  const code = at('code'), pp = at('pp'), ps = at('ps'), sun = at('sun'), gust = at('gust'), tx = at('tx');
+  const missing = [[code, 'sky'], [pp, 'rain chance'], [ps, 'rain amount'], [sun, 'sunshine'], [gust, 'gusts'], [tx, 'temperature']].filter(x => x[0] == null).map(x => x[1]);
+  if (missing.length) return { score: null, missing, parts: [] };
+  const parts = [], lose = (n, why) => { if (n > 0) parts.push([why, -n]); };
+  lose(Math.min(45, pp * 0.45), `rain chance ${Math.round(pp)} %`); lose(Math.min(30, ps * 5), `${ps.toFixed(1)} mm of rain or snow`);
+  if (code >= 95) lose(35, 'thunderstorms'); else if ((code >= 71 && code <= 77) || code === 85 || code === 86) lose(20, 'snowfall'); else if (code === 45 || code === 48) lose(10, 'fog');
+  if (sun / 3600 < 3) lose((3 - sun / 3600) * 6, `only ${(sun / 3600).toFixed(1)} h of sun`);
+  if (gust > 45) lose(Math.min(30, (gust - 45) * 0.8), `gusts ${Math.round(gust)} km/h`);
+  if (tx < 0) lose(12, `high of ${Math.round(tx)}° at the top`);
+  return { score: clamp(Math.round(100 + parts.reduce((t, p) => t + p[1], 0)), 0, 100), missing, parts };
 }
+const dayScore = (w, i) => { const p = dayParts(w, i); return p ? p.score : null; };
+const deg = v => v == null || !isFinite(v) ? '–' : Math.round(v) + '°';
 const scoreCls = s => s == null ? '' : s >= 75 ? 's-great' : s >= 55 ? 's-good' : s >= 35 ? 's-mixed' : 's-poor';
 const scoreWord = s => s == null ? '' : s >= 75 ? 'Great' : s >= 55 ? 'Good' : s >= 35 ? 'Mixed' : 'Poor';
+/* When a forecast was really fetched: an answer kept by the service worker carries its time, anything else is from now. */
+const fetchedAt = r => +(r.headers && r.headers.get && r.headers.get('x-cordee-at')) || Date.now();
+const dayLabel = iso => iso === todayISO() ? 'Today' : WD[new Date(iso + 'T12:00').getDay()];
+/* "14:05" today, "Thu 31 Dec, 14:05" before that */
+function stampTime(ts) { const d = new Date(ts), iso = new Date(ts - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return iso === todayISO() ? t : fmtDate(iso, { wd: true }) + ', ' + t; }
+/* Use a forecast only while it still has days to come, and point the chosen day at today rather than at a day that has passed. */
+function useWX(w) {
+  const t = todayISO(), ok = w && Array.isArray(w.days) && w.days.some(d => d >= t);
+  WX = ok ? w : null; if (!ok) { wxDay = 0; return null; }
+  if (!(WX.days[wxDay] >= t)) wxDay = WX.days.findIndex(d => d >= t);
+  return WX;
+}
 function toArr(j) { return Array.isArray(j) ? j : [j]; }
 async function loadOverview(force = false) {
   const c = LS.get('wxov');
-  const fresh = c && c.v === 2 && Date.now() - c.ts < 2 * 3600e3;
-  if (fresh && !force) { WX = c; if (HK.every(h => WX.by[h.id])) return WX; }
+  const fresh = c && c.v === 2 && Date.now() - c.ts < 2 * 3600e3 && c.days && c.days[0] === todayISO();
+  if (c && c.v === 2 && !(WX && WX.ts > c.ts)) useWX(c);   // the last forecast of this device, with its own time, until a newer one is in
+  if (fresh && !force && WX && HK.every(h => WX.by[h.id])) return WX;
   const list = force || !fresh ? HK : HK.filter(h => !WX.by[h.id]);
-  const by = fresh && !force ? WX.by : {};
-  let days = fresh && !force ? WX.days : null;
+  const by = fresh && !force ? { ...c.by } : {};
+  let days = fresh && !force ? c.days : null, ts = fresh && !force ? c.ts : Infinity;
   for (let i = 0; i < list.length; i += 50) {
     const ch = list.slice(i, i + 50);
     const qs = new URLSearchParams({
@@ -1256,13 +1441,15 @@ async function loadOverview(force = false) {
     });
     const r = await fetchT(OM + '?' + qs, {}, 25000);
     if (!r.ok) throw new Error('Weather service answered ' + r.status);
+    ts = Math.min(ts, fetchedAt(r));
     toArr(await r.json()).forEach((res, k) => {
-      const d = res.daily; days = d.time;
+      const d = res.daily; if (days && days[0] !== d.time[0]) { if (d.time[0] < days[0]) return; for (const id in by) delete by[id]; } days = d.time;   // never mix two days' forecasts
       by[ch[k].id] = { code: d.weather_code, tx: d.temperature_2m_max, tn: d.temperature_2m_min, ps: d.precipitation_sum, pp: d.precipitation_probability_max, sun: d.sunshine_duration, gust: d.wind_gusts_10m_max };
     });
   }
-  WX = { v: 2, ts: Date.now(), days, by };
-  LS.set('wxov', WX);
+  const now = { v: 2, ts, days, by };
+  if (c && c.v === 2 && c.ts > ts) return WX;   // an older kept copy came back: what this device has is newer
+  useWX(now); LS.set('wxov', now);
   return WX;
 }
 const WXD = {};
@@ -1276,10 +1463,15 @@ async function loadDetailWx(h) {
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunshine_duration,wind_gusts_10m_max,sunrise,sunset,uv_index_max',
     timezone: 'Europe/Berlin', forecast_days: '7'
   });
-  const r = await fetchT(OM + '?' + qs, {}, 20000);
-  if (!r.ok) throw new Error('Weather service answered ' + r.status);
-  const [a, b] = toArr(await r.json());
-  return (WXD[k] = { ts: Date.now(), th: a, top: b || a });
+  try {
+    const r = await fetchT(OM + '?' + qs, {}, 20000);
+    if (!r.ok) throw new Error('Weather service answered ' + r.status);
+    const [a, b] = toArr(await r.json()), ts = fetchedAt(r);
+    return (WXD[k] = { ts, th: a, top: b || a });
+  } catch (e) {
+    const p = await Packs.weather(h); if (p) return p;   // no signal: the forecast saved with "Prepare offline", with its own time
+    throw e;
+  }
 }
 const wxOf = h => WX && WX.by[h.id];
 
@@ -1290,15 +1482,17 @@ const SNOW_MIN = 3; // cm; below this the path is treated as snow-free
 function snowCm(h) { const v = SNOW && SNOW.by ? SNOW.by[h.id] : null; return v == null ? null : v; }
 async function loadSnow() {
   if (SNOW && Date.now() - SNOW.ts < 6 * 3600e3 && HK.every(h => h.id in SNOW.by)) return SNOW;
-  const by = {};
+  const by = {}; let ts = Infinity;
   for (let i = 0; i < HK.length; i += 50) {
     const ch = HK.slice(i, i + 50);
     const qs = new URLSearchParams({ latitude: ch.map(h => h.top[0].toFixed(4)).join(','), longitude: ch.map(h => h.top[1].toFixed(4)).join(','), elevation: ch.map(h => Math.round(h.mx || 1000)).join(','), current: 'snow_depth', timezone: 'Europe/Berlin' });
     const r = await fetchT(OM + '?' + qs, {}, 25000);
     if (!r.ok) throw new Error('Snow data answered ' + r.status);
+    ts = Math.min(ts, fetchedAt(r));
     toArr(await r.json()).forEach((res, k) => { const m = res.current && res.current.snow_depth; by[ch[k].id] = m == null ? null : Math.round(m * 100); });
   }
-  SNOW = { ts: Date.now(), by };
+  if (SNOW && SNOW.ts > ts) return SNOW;
+  SNOW = { ts, by };
   LS.set('snow', SNOW);
   return SNOW;
 }
@@ -1309,6 +1503,114 @@ function latestStart(sunsetHHMM, minutes) {
   const t = +m[1] * 60 + +m[2] - DAY_MARGIN - minutes;
   return { min: t, text: t < 0 ? null : String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') };
 }
+/* Sunrise and sunset worked out on the device (NOAA's solar equations, sun's upper edge at the horizon, flat ground), in minutes
+   after midnight, Central European time. Mountains around a valley make the sun come later and go earlier. */
+function cetOffset(iso) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso + 'T12:00:00Z')); return (+p.find(x => x.type === 'hour').value - 12) * 60; }
+function sunTimes(iso, lat, lon) {
+  const R = Math.PI / 180, noon = Date.parse(iso + 'T12:00:00Z'); if (!isFinite(noon) || !isFinite(lat) || !isFinite(lon)) return null;
+  const at = t => {   // t: minutes after midnight UTC
+    const T = (noon / 864e5 + 2440587.5 + (t - 720) / 1440 - 2451545) / 36525;
+    const L = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360, M = 357.52911 + T * (35999.05029 - 0.0001537 * T), e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+    const C = Math.sin(M * R) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * R) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * R) * 0.000289;
+    const om = 125.04 - 1934.136 * T, lam = L + C - 0.00569 - 0.00478 * Math.sin(om * R), ob = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * R);
+    const dec = Math.asin(Math.sin(ob * R) * Math.sin(lam * R)), y = Math.tan(ob * R / 2) ** 2;
+    const eq = 4 / R * (y * Math.sin(2 * L * R) - 2 * e * Math.sin(M * R) + 4 * e * y * Math.sin(M * R) * Math.cos(2 * L * R) - y * y / 2 * Math.sin(4 * L * R) - 1.25 * e * e * Math.sin(2 * M * R));
+    return { eq, ha: Math.acos(clamp(Math.cos(90.833 * R) / (Math.cos(lat * R) * Math.cos(dec)) - Math.tan(lat * R) * Math.tan(dec), -1, 1)) / R };
+  };
+  const solve = sign => { let t = 720; for (let i = 0; i < 3; i++) { const s = at(t); t = 720 - 4 * (lon + sign * s.ha) - s.eq; } return Math.round(t + cetOffset(iso)); };
+  return { rise: solve(1), set: solve(-1) };
+}
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m) % 60).padStart(2, '0');
+
+/* ───────────── Which copy of the app is running, and how old the catalogue is ───────────── */
+const VERSION = '2027.01.02a';   // V in sw.js without "cordee-", written in by tools/build.py
+const STALE_DAYS = 60;
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);   // whole days from a to b
+
+/* The catalogue's age comes from the catalogue itself: the newest date on which a hike was added ("ad") or re-checked ("ck"). */
+const Freshness = {
+  changed(list) { return list.reduce((m, h) => [h.ad, h.ck].reduce((x, d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && d > x ? d : x, m), '') || null; },
+  info(list, today = todayISO()) {
+    const date = this.changed(list), age = date ? dayDiff(date, today) : null;
+    return { date, n: list.length, age, stale: age == null || age > STALE_DAYS, ck: list.filter(h => h.ck).length };
+  },
+  line(i) { return `${i.n} hikes in the catalogue · ${i.date ? 'last added or re-checked ' + fmtDate(i.date, { y: true }) : 'no date in the catalogue'}`; },
+  warning(i) {
+    return !i.stale ? '' : i.date
+      ? `Out of date, more than ${STALE_DAYS} days old: the catalogue was last changed on ${fmtDate(i.date, { y: true })}. Check closures, huts, lifts and parking fees before you go.`
+      : 'The catalogue carries no date, so its age is unknown. Check closures, huts, lifts and parking fees before you go.';
+  },
+  /* What one hike can say about itself: re-checked on a day, or plainly not. */
+  hike(h) {
+    if (h.custom) return 'Your own hike: its figures are yours, not the catalogue’s.';
+    const own = h.edited ? ' You changed this hike on this account, so some figures are yours.' : '';
+    if (h.ck) return `Checked on ${fmtDate(h.ck, { y: true })}.${own}`;
+    return (Array.isArray(h.ref) && h.ref.length ? 'Not yet re-checked since it was added.' : 'Not yet re-checked: no source is recorded for its figures.') + own;
+  },
+  render() {
+    const el = $('#catStamp'), i = this.info(HIKES); if (!el) return;
+    const warn = this.warning(i);
+    el.innerHTML = `${warn ? `<p class="stale" role="note">${esc(warn)}</p>` : ''}<p class="muted">${esc(this.line(i))}</p>`;
+  }
+};
+
+/* ── A newer copy ──
+   The page comes from the network first, so a page opened online is new while its worker still waits: then the worker is let in
+   without a word. Only a page older than a worker (left open for days, or opened offline) gets the banner. Same rules as Safety Net. */
+const Update = {
+  /* page: version of this page. waiting, active: version of a worker; undefined = there is none, null = it did not answer. */
+  action(o) {
+    if (o.first) return 'none';
+    if (o.waiting !== undefined) return o.waiting === null || o.waiting > o.page ? 'banner' : o.waiting === o.page ? 'promote' : 'none';
+    return o.active && o.active > o.page ? 'banner' : 'none';
+  },
+  /* Everything it touches is handed in, so the tests can play a browser. It reloads only after a tap, and at most once. */
+  follow(o) {
+    const sw = o.sw, later = o.later || ((f, ms) => setTimeout(f, ms));
+    let reg = null, tapped = false, gone = false, last = -Infinity;
+    const go = () => { if (!gone) { gone = true; o.reload(); } };
+    const look = async () => {
+      if (!reg || tapped) return 'none';
+      const w = reg.waiting, a = sw.controller || reg.active;
+      const act = Update.action({ page: o.page, first: !a, waiting: w ? await o.ask(w) : undefined, active: a ? await o.ask(a) : undefined });
+      if (tapped) return 'none';
+      if (act === 'promote') w.postMessage({ type: 'skip' });
+      o.show(act === 'banner');
+      return act;
+    };
+    const tap = () => {
+      if (tapped) return; tapped = true;
+      const w = reg && reg.waiting; if (!w) return go();   // another tab let the new worker in already
+      w.postMessage({ type: 'skip' }); later(go, 4000);    // no word from the worker: the network has the new page anyway
+    };
+    const check = now => { if (!reg || now - last < 60000) return Promise.resolve('none'); last = now; return Promise.resolve(reg.update()).then(look, () => 'offline'); };
+    const watch = n => { if (n) n.addEventListener('statechange', () => { if (n.state === 'installed') look(); }); };
+    sw.addEventListener('controllerchange', () => { if (tapped) go(); else look(); });
+    const ready = Promise.resolve(sw.register('sw.js')).then(r => { reg = r; watch(r.installing); r.addEventListener('updatefound', () => watch(r.installing)); return look(); }).catch(() => 'none');
+    return { tap, check, look, ready };
+  },
+  ctl: null, on: false, put: false,
+  show(on) {
+    Update.on = on;
+    const st = $('#verState'); if (st) { st.innerHTML = on ? ' · a newer version is ready <button type="button" class="btn ghost small">Update now</button>' : ''; if (on) st.querySelector('button').onclick = () => Update.ctl.tap(); }
+    const bar = $('#updateBar'); if (!bar || on === Update.put) return;
+    Update.put = on; bar.hidden = !on;   // once put away with × it stays away until the app is opened again; Settings keeps the line
+  },
+  start() {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    const ask = w => new Promise(res => {
+      const c = new MessageChannel(), t = setTimeout(() => res(null), 1500);
+      c.port1.onmessage = e => { clearTimeout(t); res(String(e.data || '').replace(/^cordee-/, '') || null); };
+      try { w.postMessage({ type: 'version' }, [c.port2]); } catch (e) { res(null); }
+    });
+    $('#updateGo').onclick = () => { $('#updateBar').classList.add('busy'); this.ctl.tap(); };
+    $('#updateLater').onclick = () => { $('#updateBar').hidden = true; };
+    this.ctl = this.follow({ sw: navigator.serviceWorker, page: VERSION, ask, show: this.show, reload: () => location.reload() });
+    const check = () => this.ctl.check(Date.now());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    addEventListener('online', check); setInterval(check, 36e5);
+  }
+};
 
 /* ───────────── Map ───────────── */
 const OFM = 'https://tiles.openfreemap.org/planet';
@@ -1418,11 +1720,14 @@ function hikeLayers(C) {
     { id: 'sel-case', type: 'line', source: 'sel', layout: lj, paint: { 'line-color': C.case, 'line-width': zi(7, 5, 14, 11) } },
     { id: 'sel-line', type: 'line', source: 'sel', layout: lj, paint: { 'line-color': gradeExpr(C), 'line-width': zi(7, 3, 14, 6.5) } },
     { id: 'sel-prog', type: 'line', source: 'prog', layout: lj, paint: { 'line-color': C.glow, 'line-width': zi(7, 3, 14, 6.5) } },
+    /* far out, hikes that would sit on top of each other share one badge with their number */
+    { id: 'hk-cl', type: 'circle', source: 'hikes', filter: ['has', 'point_count'], paint: { 'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 25, 20], 'circle-color': '#1B2A32', 'circle-stroke-color': '#D9A441', 'circle-stroke-width': 2 } },
+    { id: 'hk-cl-n', type: 'symbol', source: 'hikes', filter: ['has', 'point_count'], layout: { 'text-field': ['to-string', ['get', 'point_count']], 'text-font': F_BOLD, 'text-size': 12.5, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#F3F5F1' } },
     { id: 'hk-glow', type: 'circle', source: 'hikes', filter: ['==', ['get', 'done'], 1], paint: { 'circle-radius': zi(5, 7, 12, 14), 'circle-color': C.glow, 'circle-blur': 0.6, 'circle-opacity': 0.85 } },
     { id: 'hk-wish', type: 'circle', source: 'hikes', filter: ['==', ['get', 'wish'], 1], paint: { 'circle-radius': zi(5, 6, 12, 11), 'circle-opacity': 0, 'circle-stroke-color': C.gold, 'circle-stroke-width': 2 } },
-    { id: 'hk-pt', type: 'circle', source: 'hikes', paint: { 'circle-radius': zi(5, 3.6, 9, 5.5, 13, 7.5), 'circle-color': gradeExpr(C), 'circle-stroke-color': C.case, 'circle-stroke-width': ['case', ['==', ['get', 'g'], 'expert'], 2, 1.5] } },
-    { id: 'hk-sel', type: 'circle', source: 'hikes', filter: ['==', ['get', 'id'], selectedId || ''], paint: { 'circle-radius': zi(5, 8, 13, 13), 'circle-opacity': 0, 'circle-stroke-color': C.ink, 'circle-stroke-width': 2.5 } },
-    { id: 'hk-lbl', type: 'symbol', source: 'hikes', minzoom: 9.5, layout: { 'text-field': ['get', 'name'], 'text-font': F_BOLD, 'text-size': zi(9.5, 10.5, 14, 12.5), 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': C.ink, 'text-halo-color': C.halo, 'text-halo-width': 1.6 } },
+    { id: 'hk-pt', type: 'circle', source: 'hikes', filter: ['!', ['has', 'point_count']], paint: { 'circle-radius': zi(5, 3.6, 9, 5.5, 13, 7.5), 'circle-color': gradeExpr(C), 'circle-stroke-color': C.case, 'circle-stroke-width': ['case', ['==', ['get', 'g'], 'expert'], 2, 1.5] } },
+    { id: 'hk-sel', type: 'circle', source: 'selpt', paint: { 'circle-radius': zi(5, 8, 13, 13), 'circle-opacity': 0, 'circle-stroke-color': C.ink, 'circle-stroke-width': 2.5 } },
+    { id: 'hk-lbl', type: 'symbol', source: 'hikes', minzoom: 9.5, filter: ['!', ['has', 'point_count']], layout: { 'text-field': ['get', 'name'], 'text-font': F_BOLD, 'text-size': zi(9.5, 10.5, 14, 12.5), 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': C.ink, 'text-halo-color': C.halo, 'text-halo-width': 1.6 } },
     { id: 'home-pt', type: 'circle', source: 'home', paint: { 'circle-radius': 6, 'circle-color': C.lake, 'circle-stroke-color': C.case, 'circle-stroke-width': 2 } },
     { id: 'home-lbl', type: 'symbol', source: 'home', layout: { 'text-field': ['get', 'name'], 'text-font': F_BOLD, 'text-size': 11, 'text-offset': [0, 1], 'text-anchor': 'top' }, paint: { 'text-color': C.lake, 'text-halo-color': C.halo, 'text-halo-width': 1.5 } },
     { id: 'my-case', type: 'line', source: 'mytrack', layout: lj, paint: { 'line-color': '#ffffff', 'line-width': zi(7, 3, 14, 7.5), 'line-opacity': 0.85 } },
@@ -1436,7 +1741,7 @@ function hikeLayers(C) {
 }
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
-const GEO = { hikes: EMPTY, 'hike-lines': EMPTY, sel: EMPTY, prog: EMPTY, pos: EMPTY, me: EMPTY, mytrack: EMPTY, explore: EMPTY, huts: EMPTY, edit: EMPTY, home: EMPTY, build: EMPTY, 'build-pre': EMPTY };
+const GEO = { hikes: EMPTY, selpt: EMPTY, 'hike-lines': EMPTY, sel: EMPTY, prog: EMPTY, pos: EMPTY, me: EMPTY, mytrack: EMPTY, explore: EMPTY, huts: EMPTY, edit: EMPTY, home: EMPTY, build: EMPTY, 'build-pre': EMPTY };
 
 function buildStyle() {
   setupDem();
@@ -1472,6 +1777,7 @@ function buildStyle() {
     layers.push({ id: 'wmt', type: 'raster', source: 'wmt', paint: { 'raster-opacity': 0.85 } });
   }
   for (const k in GEO) sources[k] = { type: 'geojson', data: GEO[k] };
+  Object.assign(sources.hikes, { cluster: true, clusterRadius: 34, clusterMaxZoom: 8 });
   sources.hikes.attribution = 'Weather: <a href="https://open-meteo.com" target="_blank">Open-Meteo</a> · Routes: BRouter';
   layers.push(...hikeLayers(C));
   const style = { version: 8, glyphs: GLYPHS, sources, layers, sky: C.sky };
@@ -1496,6 +1802,8 @@ function initMap() {
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: !isPhone() }), 'bottom-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+  /* The credits stand open when the map appears and fold into the "i" after a few seconds; a tap opens them again. */
+  map.once('load', () => setTimeout(() => { const a = $('#map .maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } }, 6000));
   map.on('load', () => { mapReady = true; pushHikeData(); pushHome(); if (!Builder.on && !UI.detailId && !Trail.on) fitRegion(false); });
   map.on('style.load', () => { pushHikeData(); });
   map.on('error', e => { if (e && e.error) console.warn('map:', e.error.message || e.error); });
@@ -1503,7 +1811,7 @@ function initMap() {
   map.on('mousemove', e => {
     if (Builder.on) { map.getCanvas().style.cursor = queryAt(e.point, ['build-line', 'build-free']).length ? 'copy' : 'crosshair'; return; }
     if (Pick.on || Edit.on) { map.getCanvas().style.cursor = 'crosshair'; return; }
-    const f = queryAt(e.point, ['hk-pt', 'hl-line', 'ex-line', 'hut-pt']);
+    const f = queryAt(e.point, ['hk-cl', 'hk-pt', 'hl-line', 'ex-line', 'hut-pt']);
     map.getCanvas().style.cursor = f.length ? 'pointer' : '';
   });
   map.on('moveend', debounce(() => { if (UI.state.inView) UI.renderList(); renderWxMarkers(); }, 200));
@@ -1525,9 +1833,13 @@ function onMapClick(e) {
   if (Builder.on) return Builder.click(e);
   if (Pick.on) return Pick.click(e);
   if (Edit.on) return Edit.click(e);
-  const f = queryAt(e.point, ['hk-pt', 'sel-line', 'hl-line', 'hut-pt', 'ex-line']);
+  const f = queryAt(e.point, ['hk-cl', 'hk-pt', 'sel-line', 'hl-line', 'hut-pt', 'ex-line']);
   if (!f.length) return;
-  const top = f[0];
+  const top = f.find(x => x.layer.id === 'hk-pt') || f[0];
+  if (top.layer.id === 'hk-cl') {
+    map.getSource('hikes').getClusterExpansionZoom(top.properties.cluster_id).then(z => map.easeTo({ center: top.geometry.coordinates, zoom: Math.min(z + 0.4, 12), padding: mapPadding(), duration: 700 })).catch(() => { });
+    return;
+  }
   if (top.layer.id === 'hut-pt') return Explore.hutPopup(top, e.lngLat);
   if (top.layer.id === 'ex-line') return Explore.routePopup(top, e.lngLat);
   UI.openHike(top.properties.id);
@@ -1540,13 +1852,13 @@ function pushHikeData() {
   const lines = [];
   for (const h of list) { const r = Routes.cached(h); if (r) lines.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.c.map(c => [c[0], c[1]]) }, properties: { id: h.id, g: h.g, done: dm[h.id] ? 1 : 0 } }); }
   setSrc('hike-lines', { type: 'FeatureCollection', features: lines });
-  selFilter();
 }
 function pushHome() { setSrc('home', { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [S.home.lon, S.home.lat] }, properties: { name: S.home.name || 'Home' } }] }); }
-function selFilter() { try { if (map && map.isStyleLoaded() && map.getLayer('hk-sel')) map.setFilter('hk-sel', ['==', ['get', 'id'], selectedId || '']); } catch (e) { } }
+/* A ring around one hike's start: the open hike, and after going back the one that was open last. */
+function ringHike(h) { setSrc('selpt', h ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [h.start[1], h.start[0]] }, properties: { id: h.id } }] } : EMPTY); }
 function showSelected(h) {
   selectedId = h ? h.id : null;
-  selFilter();
+  ringHike(h);
   const r = h && Routes.cached(h);
   setSrc('sel', r ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: r.c.map(c => [c[0], c[1]]) }, properties: { g: h.g } }] } : EMPTY);
   setSrc('prog', EMPTY); setSrc('pos', EMPTY);
@@ -1582,8 +1894,8 @@ function renderWxMarkers() {
     placed.push(p); if (placed.length > 80) break;
     const [icn] = wmo(w.code[wxDay]);
     const el = document.createElement('button');
-    el.className = 'wxm'; el.title = h.n + ' · ' + scoreWord(s) + ' day at the top';
-    el.innerHTML = ic(icn) + Math.round(w.tx[wxDay]) + '°<i class="' + scoreCls(s) + '"></i>';
+    el.className = 'wxm'; el.title = h.n + ' · ' + (s == null ? 'no day score' : scoreWord(s) + ' day at the top');
+    el.innerHTML = ic(icn) + deg(w.tx[wxDay]) + '<i class="' + scoreCls(s) + '"></i>';
     el.addEventListener('click', ev => { ev.stopPropagation(); UI.openHike(h.id); });
     wxMarkers.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat([h.top[1], h.top[0]]).addTo(map));
   }
@@ -1743,6 +2055,7 @@ const Routes = {
   },
   get(h, force = false, bg = false) {
     if (!force && this.fresh(h)) return Promise.resolve(this.cached(h));
+    if (!force && navigator.onLine === false) return Packs.line(h).then(l => { if (l) return { ...l, wk: this.key(h), ...lineStats(l.c) }; throw new Error('no signal'); });
     if (this.inflight[h.id]) return this.inflight[h.id];
     return (this.inflight[h.id] = (async () => {
       try {
@@ -1804,12 +2117,233 @@ const Routes = {
   failed: {}
 };
 
+/* ───────────── Pictures of a hike ─────────────
+   Either a photo of the hike's own goal from Wikimedia Commons, whose licence and author were checked on its file page
+   (data/photos.json) and are shown with it, or a poster drawn here from the elevation of the traced route. Never a picture from "somewhere near". */
+const Media = {
+  photo(h) { return h.custom ? null : PHOTOS[h.id] || null; },
+  /* The sizes Wikimedia keeps ready: 960 px wide on top of a hike, 250 px in the list. */
+  src(p, big) { const c = 'https://upload.wikimedia.org/wikipedia/commons/', w = big ? 960 : 250; return p.w > w ? `${c}thumb/${p.u}/${w}px-${p.u.split('/').pop()}` : c + p.u; },
+  page: p => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p.f.replace(/ /g, '_')),
+  credit(p) {
+    return `Photo: <a href="${esc(this.page(p))}" target="_blank" rel="noopener">${esc(p.f.replace(/\.\w+$/, ''))}</a> by ${esc(p.a)}, ${p.lu ? `<a href="${esc(p.lu)}" target="_blank" rel="noopener license">${esc(p.l)}</a>` : esc(p.l)}, via Wikimedia Commons, shown smaller and cropped.`;
+  },
+
+  /* Elevation along the walk: [{x: 0..1, e: metres}] and where the goal is. Out and back is drawn as walked, there and back. */
+  profile(h, n = 56) {
+    const r = Routes.cached(h), c = r && r.c ? r.c.filter(q => q[2] != null) : []; if (c.length < 2) return null;
+    const d = [0]; for (let i = 1; i < c.length; i++) d.push(d[i - 1] + havLL(c[i - 1], c[i]));
+    const tot = d[d.length - 1]; if (!(tot > 0)) return null;
+    let gi = 0, gd = 1e9; c.forEach((q, i) => { const k = hav(h.top, [q[1], q[0]]); if (k < gd) { gd = k; gi = i; } });
+    const back = h.ty === 'out', m = back ? Math.ceil(n / 2) : n, P = [];
+    for (let k = 0, i = 0; k <= m; k++) { const at = tot * k / m; while (i < c.length - 2 && d[i + 1] < at) i++; const w = d[i + 1] > d[i] ? (at - d[i]) / (d[i + 1] - d[i]) : 0; P.push({ x: at / tot, e: c[i][2] + (c[i + 1][2] - c[i][2]) * clamp(w, 0, 1) }); }
+    const all = back ? P.map(q => ({ x: q.x / 2, e: q.e })).concat(P.slice(0, -1).reverse().map(q => ({ x: 1 - q.x / 2, e: q.e }))) : P;
+    const es = all.map(q => q.e);
+    return { pts: all, goal: { x: back ? d[gi] / tot / 2 : d[gi] / tot, e: c[gi][2] }, min: Math.min(...es), max: Math.max(...es), key: r.wk + '|' + (r.ts || '') + '|' + c.length, back };
+  },
+  cache: new Map(),
+  poster(h, big) {
+    const r = Routes.cached(h), key = h.id + (big ? '|b|' : '|s|') + (r ? r.wk + (r.ts || '') + r.c.length : '');
+    if (this.cache.has(key)) return this.cache.get(key);
+    const W = big ? 480 : 120, H = big ? 270 : 90, p = this.profile(h), bg = `<rect width="${W}" height="${H}" fill="#1B2A32"/>`;
+    let svg;
+    if (!p) svg = `<svg class="poster" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(h.n)}: no photo and no route line yet">${bg}<path d="M0 ${H}V${H * .72}H${W}V${H}Z" fill="#2C424E"/></svg>`;
+    else {
+      const span = Math.max(260, p.max - p.min), top = H * (big ? .2 : .2), base = H * (big ? .78 : .84), f = v => v.toFixed(1);
+      const X = x => x * W, Y = e => base - (e - p.min) / span * (base - top);
+      const line = p.pts.map((q, i) => (i ? 'L' : 'M') + f(X(q.x)) + ' ' + f(Y(q.e))).join(''), ridge = p.pts.map((q, i) => (i ? 'L' : 'M') + f(X(q.x)) + ' ' + f(Y(q.e) - H * .09)).join('');
+      const s = p.pts[0], k = big ? 1 : .42, inX = x => clamp(X(x), 12 * k, W - 12 * k), dot = (x, e, r2, col) => `<circle cx="${f(inX(x))}" cy="${f(Y(e))}" r="${f(r2 * k)}" fill="${col}"/>`;
+      const txt = (x, y, t, a) => `<text x="${f(x)}" y="${f(y)}" text-anchor="${a}" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="19" fill="#F3F5F1">${t}</text>`;
+      const gx = X(p.goal.x), anchor = gx < 70 ? 'start' : gx > W - 70 ? 'end' : 'middle';
+      svg = `<svg class="poster" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(h.n)}: poster drawn from the route’s elevation, ${nf.format(Math.round(p.min))} to ${nf.format(Math.round(p.max))} m${p.back ? ', there and back' : ''}">${bg}
+        <path d="${ridge}L${W} ${H}L0 ${H}Z" fill="#2C424E"/><path d="${line}L${W} ${H}L0 ${H}Z" fill="#38505C"/><path d="${line}" fill="none" stroke="#D9A441" stroke-width="${big ? 5 : 2.6}" stroke-linejoin="round" stroke-linecap="round"/>
+        ${dot(s.x, s.e, 11, '#4E9BB8')}${dot(p.goal.x, p.goal.e, 11, '#D97B96')}${big ? txt(16, H - 16, nf.format(Math.round(s.e)) + ' m', 'start') + txt(clamp(gx, 16, W - 16), Math.max(24, Y(p.goal.e) - 22), nf.format(Math.round(p.goal.e)) + ' m', anchor) : ''}</svg>`;
+    }
+    if (this.cache.size > 800) this.cache.clear();
+    this.cache.set(key, svg); return svg;
+  },
+
+  /* The small picture in the list, in a box of fixed size so nothing moves when it arrives. */
+  thumb(h) {
+    const p = this.photo(h);
+    return `<span class="thumb" data-pic="${esc(h.id)}">${p ? `<img src="${esc(this.src(p, false))}" width="72" height="54" crossorigin="anonymous" loading="lazy" decoding="async" alt="${esc(p.x)}">` : this.poster(h, false)}</span>`;
+  },
+  hero(h) {
+    const p = this.photo(h);
+    return `<figure class="hero"><div class="hero-box" data-pic="${esc(h.id)}" data-big="1">${p ? `<img src="${esc(this.src(p, true))}" width="${p.w}" height="${p.h}" crossorigin="anonymous" decoding="async" alt="${esc(p.x)}">` : this.poster(h, true)}</div>
+      <figcaption>${p ? this.credit(p) : this.note(h)}</figcaption></figure>`;
+  },
+  note(h) { const p = this.profile(h); return p ? `No checked photo of this goal yet. Poster drawn from the route’s own elevation${p.back ? ', there and back' : ''}.` : 'No checked photo of this goal yet, and no route line to draw a poster from.'; },
+  /* A picture that cannot be loaded (no signal, never opened before) makes room for the poster. */
+  /* Posters need the route line, which arrives after the list is drawn. */
+  redraw() { $$('[data-pic]').forEach(b => { const h = HBY[b.dataset.pic]; if (h && !b.querySelector('img')) b.innerHTML = this.poster(h, !!b.dataset.big); }); },
+  init() {
+    document.addEventListener('error', e => {
+      const box = e.target && e.target.tagName === 'IMG' && e.target.closest('[data-pic]'), h = box && HBY[box.dataset.pic]; if (!h) return;
+      box.innerHTML = this.poster(h, !!box.dataset.big);
+      const cap = box.parentElement.querySelector('figcaption'); if (cap) cap.textContent = 'The photo could not be loaded. Poster drawn from the route’s own elevation.';
+    }, true);
+  }
+};
+
+/* ───────────── This weekend: up to three picks above the list ─────────────
+   Plain arithmetic, shown on every card. Each input can only earn points; one that is missing earns nothing, is left out of the reasons
+   and is named. Hikes with the fewest things against them come first, then the most points, one hike per area. */
+const WEIGHT = { wx: 40, drive: 20, light: 10, snow: 10, season: 5, dog: 5, todo: 5, wish: 5 };   // adds up to 100
+const WX_MAX_AGE = 48, SNOW_MAX_AGE = 72;   // hours; an older forecast is not counted
+const Weekend = {
+  iso: d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10),
+  /* The days to choose for: the coming Saturday and Sunday, what is left of a weekend that has begun, or today. */
+  days(now = new Date(), mode = 'weekend') {
+    const plus = n => { const d = new Date(now); d.setDate(d.getDate() + n); return this.iso(d); }, wd = now.getDay();
+    if (mode === 'today') return [plus(0)];
+    if (wd === 6) return [plus(0), plus(1)];
+    if (wd === 0 && now.getHours() < 15) return [plus(0)];
+    return [plus(6 - wd), plus(7 - wd)];
+  },
+  context(now = new Date()) {
+    const d = S.home, def = DEFAULTS.home;
+    return { now, today: this.iso(now), wx: WX, snow: SNOW, dm: doneMap(), home: d.name || 'home', homeDefault: d.lat === def.lat && d.lon === def.lon };
+  },
+
+  /* One hike on one day. work: [what, points, of how many, where the input comes from]. */
+  assess(h, iso, C) {
+    const why = [], blockers = [], unknown = [], notes = [], work = []; let pts = 0, max = 0;
+    const count = (k, share, label, src) => { const p = Math.round(WEIGHT[k] * clamp(share, 0, 1) * 10) / 10; pts += p; max += WEIGHT[k]; work.push({ k, label, pts: p, max: WEIGHT[k], src }); };
+    const skip = (k, label) => work.push({ k, label, pts: null, max: WEIGHT[k], src: '' });
+    const hours = ts => (C.now.getTime() - ts) / 36e5;
+
+    /* weather at the top */
+    { const w = C.wx && C.wx.by ? C.wx.by[h.id] : null, i = C.wx && C.wx.days ? C.wx.days.indexOf(iso) : -1, p = dayParts(w, i); let miss = '';
+      if (!w) miss = 'no forecast'; else if (i < 0) miss = 'the forecast does not reach this day'; else if (hours(C.wx.ts) > WX_MAX_AGE) miss = 'the last forecast is too old (' + stampTime(C.wx.ts) + ')'; else if (p.score == null) miss = 'the forecast has no ' + p.missing.join(', ');
+      if (miss) { unknown.push('Weather: ' + miss); skip('wx', 'Weather: ' + miss); }
+      else {
+        const src = 'Open-Meteo, forecast of ' + stampTime(C.wx.ts), say = `Weather at the top ${p.score} of 100: ${wmo(w.code[i])[1].toLowerCase()}, ${deg(w.tx[i])}, ${Math.round(w.pp[i])} % chance of rain or snow`;
+        if (p.score < 35) blockers.push(say); else why.push(say);
+        count('wx', p.score / 100, `Day score ${p.score}${p.parts.length ? ' (100' + p.parts.map(x => ` − ${Math.round(-x[1])} ${x[0]}`).join('') + ')' : ''}`, src);
+      } }
+
+    /* the drive */
+    const known = DRIVE[h.id] != null, min = driveMin(h);
+    if (isFinite(min)) {
+      why.push(`${fmtDur(min)} drive from ${C.home}${known ? '' : ' (only an estimate)'}`);
+      count('drive', 1 - (min - 30) / 210, `${fmtDur(min)} drive: all points up to 30 min, none from 4 h`, known ? 'OSRM' + (driveTs ? ', ' + stampTime(driveTs) : ', date not kept') : 'estimated from the distance in a straight line');
+    } else { unknown.push('Drive time'); skip('drive', 'No drive time'); }
+
+    /* daylight, at your own pace */
+    { const need = yourTime(h), sun = sunTimes(iso, h.start[0], h.start[1]);
+      if (!(h.km > 0) || !(need > 0) || !sun) { unknown.push('Walking time, so no latest start'); skip('light', 'No distance or climb to work the time out from'); }
+      else {
+        const last = sun.set - DAY_MARGIN - need, nowMin = C.now.getHours() * 60 + C.now.getMinutes(), first = iso === C.today ? Math.max(sun.rise, nowMin + min) : sun.rise, slack = last - first;
+        if (last < sun.rise) blockers.push(`Not enough daylight: ${fmtDur(need)} of walking, sunrise ${hhmm(sun.rise)}, sunset ${hhmm(sun.set)}`);
+        else if (slack < 0) blockers.push(`Too late for today: you would have to leave the car by ${hhmm(last)}`);
+        else why.push(`Leave the car by ${hhmm(last)} to be back an hour before sunset (${hhmm(sun.set)})`);
+        count('light', slack / 240, `${slack < 0 ? 'No time' : fmtDur(slack)} to spare for ${fmtDur(need)} of walking: all points from 4 h`, 'sun times calculated for the start, your pace ' + pace().f.toFixed(2) + '×');
+      } }
+
+    /* snow lying at the top */
+    { const cm = C.snow && C.snow.by ? C.snow.by[h.id] : null;
+      if (cm == null || hours(C.snow.ts) > SNOW_MAX_AGE) { unknown.push('Snow at the top'); skip('snow', cm == null ? 'No snow estimate' : 'The last snow estimate is too old (' + stampTime(C.snow.ts) + ')'); }
+      else {
+        if (cm >= SNOW_MIN) blockers.push(`About ${cm} cm of snow at the top (model estimate)`); else why.push('No snow at the top (model estimate)');
+        count('snow', cm < SNOW_MIN ? 1 : 0, cm >= SNOW_MIN ? `${cm} cm of snow` : `Less than ${SNOW_MIN} cm of snow`, 'Open-Meteo snow model, as of ' + stampTime(C.snow.ts));
+      } }
+
+    /* season */
+    if (!h.seasonGiven) { unknown.push('Season'); skip('season', 'No season noted'); }
+    else {
+      const ok = inSeason(h, +iso.slice(5, 7)); if (ok) why.push(`In season (${seasonText(h).toLowerCase() === 'all year' ? 'all year' : seasonText(h)})`); else blockers.push(`Out of season (usually ${seasonText(h)}): huts and lifts may be closed`);
+      count('season', ok ? 1 : 0, ok ? 'In season' : 'Out of season', h.custom ? 'your hike' : 'catalogue');
+    }
+
+    /* the dog: the verdict always, points only if one is on the rope */
+    { const st = dogStatus(h), from = h.custom || h.edited ? 'your note' : h.d.src === 'rule' ? 'published rule' : 'general guidance, no published rule', leash = h.d.r === 'leash' && st.s !== 'no' ? ', on a leash' : '', named = !!dogName();
+      if (st.s === 'unknown') { unknown.push('Dog rule'); if (named) skip('dog', 'Dog rule not known'); }
+      else {
+        if (st.s === 'no' && named) blockers.push(`${st.label} (${from})`); else why.push(`${st.label}${leash} (${from})`);
+        if (named) count('dog', st.s === 'good' ? 1 : st.s === 'care' ? .4 : 0, st.label, from);
+      } }
+
+    /* yours */
+    { const d = C.dm[h.id]; count('todo', d ? 0 : 1, d ? 'Already done' : 'Not done yet', 'your logbook'); }
+    { const w = isWish(h.id); if (w) why.push('On your bucket list'); count('wish', w ? 1 : 0, w ? 'On your bucket list' : 'Not on your bucket list', 'your bucket list'); }
+
+    /* said, not scored */
+    if (h.ex == null) unknown.push('Exposure'); else notes.push(EXPOSURE[h.ex] + (h.exn ? ': ' + h.exn : ''));
+    { const c = (h.pk || [])[0];
+      if (!c) unknown.push('Parking: no car park researched');
+      else {
+        const t = (c.f || '') + ' ' + (c.x || ''), books = /\b(book|booking|reserv)/i.test(t);
+        if (books) notes.push('Parking, read before you go: ' + (c.x || c.f));
+        const gaps = [c.f ? '' : 'fee', books ? '' : 'whether it must be booked'].filter(Boolean); if (gaps.length) unknown.push('Parking: ' + gaps.join(', '));
+      } }
+    if (!h.custom && !h.ck) unknown.push('Figures not re-checked');
+    return { h, iso, pts: Math.round(pts), max, why, blockers, unknown, notes, work };
+  },
+  better: (a, b) => a.blockers.length - b.blockers.length || b.pts - a.pts || a.h.n.localeCompare(b.h.n) || a.iso.localeCompare(b.iso),
+  picks(list, days, C, n = 3) {
+    const best = list.map(h => days.map(d => this.assess(h, d, C)).sort(this.better)[0]).sort(this.better), out = [], areas = new Set();
+    for (const p of best) { if (areas.has(p.h.ar)) continue; areas.add(p.h.ar); out.push(p); if (out.length === n) break; }
+    return out;
+  },
+
+  /* ── On the page ── */
+  mode: 'weekend', open: new Set(), wxState: 'loading', waited: false,
+  card(p) {
+    const h = p.h, day = (p.iso === todayISO() ? 'Today, ' : '') + fmtDate(p.iso, { wd: true }), left = p.work.filter(w => w.pts == null);
+    return `<li class="pick" data-id="${esc(h.id)}" data-day="${p.iso}">${Media.thumb(h)}
+      <div class="pick-body">
+        <div class="pick-top"><span>${day}</span><span class="pick-pts" title="Points earned out of 100">${p.pts} points</span></div>
+        <button type="button" class="pick-name">${esc(h.n)}</button>
+        <div class="row-meta"><span><i class="gdot g-${h.g}"></i>${GL[h.g]}</span><span>${fmtKm(h.km)}</span><span>↑ ${fmtM(h.up)}</span><span>${fmtDur(yourTime(h))}</span></div>
+      </div>
+      <div class="pick-why">
+        ${p.blockers.length ? `<p class="pick-no"><b>Against it:</b> ${esc(p.blockers.join(' · '))}</p>` : ''}
+        <p><b>Why:</b> ${esc(p.why.join(' · '))}</p>
+        ${p.notes.length ? `<p>${esc(p.notes.join(' · '))}</p>` : ''}
+        ${p.unknown.length ? `<p class="pick-unk"><b>Not known:</b> ${esc(p.unknown.join(' · '))}</p>` : ''}
+        <details${this.open.has(h.id) ? ' open' : ''}><summary>How the ${p.pts} points add up</summary>
+          <table><tbody>${p.work.map(w => `<tr${w.pts == null ? ' class="out"' : ''}><td>${esc(w.label)}${w.src ? `<small>${esc(w.src)}</small>` : ''}</td><td>${w.pts == null ? 'not counted' : `${w.pts} of ${w.max}`}</td></tr>`).join('')}</tbody></table>
+          <p class="muted">${left.length ? `${left.reduce((t, w) => t + w.max, 0)} of the 100 points could not be counted and earn nothing. ` : ''}${dogName() ? '' : 'No dog is named in Settings, so its 5 points are not in play. '}Hikes with the fewest things against them come first, then the most points, one per area.</p></details>
+      </div></li>`;
+  },
+  html(now = new Date()) {
+    const C = this.context(now), wd = now.getDay(), mid = wd >= 1 && wd <= 5; if (!mid && this.mode === 'today') this.mode = 'weekend';
+    const days = this.days(now, this.mode), D = days.map(d => fmtDate(d, { wd: true })).join(' and '), says = [];
+    const has = C.wx && days.some(d => C.wx.days.includes(d)), old = C.wx && (now - C.wx.ts) / 36e5 > WX_MAX_AGE;
+    if (!has || old) says.push(this.wxState === 'loading' ? 'The forecast is still loading; these picks do without it for now.' : `Weather unavailable${old ? ` (the last forecast is from ${stampTime(C.wx.ts)})` : ''}: picked from the other inputs only.`);
+    else says.push(`Forecast of ${stampTime(C.wx.ts)}, Open-Meteo.`);
+    if (C.homeDefault) says.push(`Drives start in ${C.home}, the home base the app comes with. Set yours in Settings.`);
+    const P = this.picks(HK, days, C);
+    return `<div class="home-head"><h2>${this.mode === 'today' ? 'Today' : 'This weekend'}<small>${D}</small></h2>${mid ? `<div class="seg" role="group" aria-label="Pick for"><button type="button" data-m="weekend" aria-pressed="${this.mode === 'weekend'}">Weekend</button><button type="button" data-m="today" aria-pressed="${this.mode === 'today'}">Today</button></div>` : ''}<button type="button" class="btn ghost small" id="homeAll">All hikes</button></div>
+      <p class="muted home-say">${esc(says.join(' '))}</p><ol class="picks">${P.map(p => this.card(p)).join('')}</ol>`;
+  },
+  render() {
+    const box = $('#home'); if (!box) return;
+    box.hidden = !!(UI.state.q || '').trim(); if (box.hidden) return;   // while searching, the results come first
+    if (!WX && this.wxState === 'loading' && !this.waited) { box.innerHTML = `<div class="home-head"><h2>This weekend</h2></div><p class="muted home-say">Waiting for the forecast…</p><ol class="picks" aria-hidden="true">${'<li class="pick wait"></li>'.repeat(3)}</ol>`; return; }
+    box.innerHTML = this.html();
+    this.bind(box);
+  },
+  bind(box) {
+    $('#homeAll').onclick = () => { UI.toList(true); const r = $('#hikeList .hike-row'); if (r) r.focus({ preventScroll: true }); };
+    box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { this.mode = b.dataset.m; this.render(); box.querySelector(`[data-m="${this.mode}"]`)?.focus(); });
+    box.querySelectorAll('.pick').forEach(li => {
+      const id = li.dataset.id, go = () => UI.openHike(id, { day: li.dataset.day });
+      li.querySelector('.pick-name').onclick = e => { e.stopPropagation(); go(); };
+      li.querySelector('.thumb').onclick = go;
+      li.querySelector('details').ontoggle = e => { e.target.open ? this.open.add(id) : this.open.delete(id); };
+    });
+    UI.markLast(box);
+  }
+};
+
 /* ───────────── UI ───────────── */
-const F_DEFAULT = { grades: [], km: [0, 26], up: 2300, drive: 480, dog: 'any', status: 'all', countries: [], tags: [], season: false, loop: false, lift: false, wx: false, nosnow: false, area: '' };
+const F_DEFAULT = { grades: [], km: [0, 26], up: 2300, drive: 480, dog: 'any', status: 'all', countries: [], tags: [], season: false, loop: false, lift: false, wx: false, nosnow: false, ex: false, exKnown: false, area: '' };
 const UI = {
   state: Object.assign({ tab: 'hikes', q: '', sort: 'weather', inView: false, wxOnMap: false, dDay: null }, LS.get('ui', {})),
-  filtered: null, detailId: null,
-  save() { LS.set('ui', { ...this.state, dDay: null }); },
+  filtered: null, detailId: null, lastId: null, ctx: null, dDate: null,
+  save() { LS.set('ui', { ...this.state, dDay: null }); },   // dDay: kept so that what older copies stored still fits
   f() { return (this.state.f = Object.assign(structuredClone(F_DEFAULT), this.state.f || {})); },
 
   /* Filtering */
@@ -1831,6 +2365,8 @@ const UI = {
     if (f.lift && !h.lift) return false;
     if (f.area && h.ar !== f.area) return false;
     if (f.wx && WX) { const s = dayScore(wxOf(h), wxDay); if (s == null || s < 55) return false; }
+    if (f.ex && h.ex === 2) return false;                    // unknown stays in and says so…
+    if (f.ex && f.exKnown && h.ex == null) return false;     // …unless only known ones are wanted
     if (f.nosnow && SNOW) { const cm = snowCm(h); if (cm != null && cm >= SNOW_MIN) return false; }
     const q = norm(this.state.q).trim();
     if (q && !q.split(/\s+/).every(t => h.q.includes(t))) return false;
@@ -1848,7 +2384,7 @@ const UI = {
     return list.slice().sort(by);
   },
   refresh() {
-    this.compute(); this.renderList(); this.renderChips(); pushHikeData(); renderWxMarkers();
+    this.compute(); this.renderList(); this.renderChips(); Weekend.render(); Freshness.render(); pushHikeData(); renderWxMarkers();
     const n = this.filtered.length; $('#fShow').textContent = `Show ${n} hike${n === 1 ? '' : 's'}`;
     if (this.state.tab === 'weather') this.renderWeather();
     this.save(); Routes.background();
@@ -1857,13 +2393,14 @@ const UI = {
   /* Rows */
   row(h, dm, extra = '') {
     const w = wxOf(h), st = dogStatus(h), done = dm[h.id];
-    const wx = w ? (() => { const [i] = wmo(w.code[wxDay]); return `<span class="wx-mini" title="${esc(wmo(w.code[wxDay])[1])} at the top">${ic(i)}${Math.round(w.tx[wxDay])}°</span>`; })() : '';
+    const wx = w ? (() => { const [i] = wmo(w.code[wxDay]); return `<span class="wx-mini" title="${esc(wmo(w.code[wxDay])[1])} at the top">${ic(i)}${deg(w.tx[wxDay])}</span>`; })() : '';
+    const f = this.f(), cm = snowCm(h);
     return `<li class="hike-row" tabindex="0" data-id="${h.id}">
-      <span class="gdot g-${h.g}" title="${GL[h.g]}"></span>
+      ${Media.thumb(h)}
       <div class="row-main">
-        <div class="row-name">${esc(h.n)}${isNewHike(h) ? '<span class="badge-new">New</span>' : ''}${done ? `<span class="badge-done" title="Done ${done.length}×">${ic('i-check')}</span>` : isWish(h.id) ? `<span class="badge-wish" title="On the bucket list">${ic('i-star')}</span>` : ''}</div>
+        <div class="row-name"><span class="gdot g-${h.g}" role="img" aria-label="${GL[h.g]}" title="${GL[h.g]}"></span><span>${esc(h.n)}</span>${isNewHike(h) ? '<span class="badge-new">New</span>' : ''}${done ? `<span class="badge-done" title="Done ${done.length}×">${ic('i-check')}</span>` : isWish(h.id) ? `<span class="badge-wish" title="On the bucket list">${ic('i-star')}</span>` : ''}</div>
         <div class="row-meta"><span>${fmtKm(h.km)}</span><span>↑ ${fmtM(h.up)}</span><span>${fmtDur(yourTime(h))}</span><span>${ic('i-car')} ${fmtDur(driveMin(h))}</span></div>
-        <div class="row-area">${esc(h.ar)} · ${h.c}${!inSeason(h) ? ' · <em>out of season</em>' : ''}${snowCm(h) >= SNOW_MIN ? ` · <em title="Model estimate at the top">snow ${snowCm(h)} cm</em>` : ''}</div>
+        <div class="row-area">${esc(h.ar)} · ${h.c}${!inSeason(h) ? ' · <em>out of season</em>' : ''}${cm >= SNOW_MIN ? ` · <em title="Model estimate at the top">snow ${cm} cm</em>` : f.nosnow && cm == null ? ' · <em>snow not known</em>' : ''}${f.ex ? ` · <em>${h.ex == null ? 'exposure not known' : EXPOSURE[h.ex].toLowerCase()}</em>` : ''}</div>
       </div>
       <div class="row-side">${extra}${wx}<span class="dog-mini dog-${st.s}" title="${esc(st.label)}">${ic('i-paw')}</span></div>
     </li>`;
@@ -1871,9 +2408,15 @@ const UI = {
   bindRows(root) {
     root.querySelectorAll('.hike-row').forEach(li => {
       li.addEventListener('click', () => this.openHike(li.dataset.id));
-      li.addEventListener('keydown', e => { if (e.key === 'Enter') this.openHike(li.dataset.id); });
+      li.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openHike(li.dataset.id); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { let n = li; do n = e.key === 'ArrowDown' ? n.nextElementSibling : n.previousElementSibling; while (n && !n.matches('.hike-row')); if (n) { e.preventDefault(); n.focus(); } }
+      });
     });
+    this.markLast(root);
   },
+  /* The hike that was open last stays marked where you left it. */
+  markLast(root = document) { root.querySelectorAll('.hike-row,.pick').forEach(li => { const on = li.dataset.id === this.lastId; li.classList.toggle('last', on); on ? li.setAttribute('aria-current', 'true') : li.removeAttribute('aria-current'); }); },
   renderList() {
     if (!this.filtered) this.compute();
     let list = this.filtered;
@@ -1883,12 +2426,12 @@ const UI = {
     $('#countLabel').textContent = this.state.inView ? `${list.length} in view · ${this.filtered.length} match` : `${list.length} hike${list.length === 1 ? '' : 's'}`;
     const q = (this.state.q || '').trim();
     $('#hikeList').innerHTML = list.length ? list.map(h => this.row(h, dm)).join('') :
-      `<li class="empty"><strong>No hikes match</strong>Loosen a filter in Find, or add your own hike on the map.${q ? `<br><button type="button" class="btn ghost small" id="askEmpty">${ic('i-plus')}Ask for “${esc(q)}” in the weekly update</button>` : ''}</li>`;
+      `<li class="empty"><strong>No hikes match</strong>Loosen a filter in Find, or add your own hike on the map.${q ? `<br><button type="button" class="btn ghost small" id="askEmpty">${ic('i-plus')}Put “${esc(q)}” on the wish list</button>` : ''}</li>`;
     this.bindRows($('#hikeList'));
     const ask = $('#askEmpty'); if (ask) ask.onclick = () => Dlg.ask(q);
     this.renderNews();
   },
-  /* "New this week" strip above the list, until it is dismissed */
+  /* New hikes strip above the list, until it is dismissed */
   renderNews() {
     const box = $('#newsBar'); if (!box) return;
     const seen = LS.get('newsSeen', '');
@@ -1918,6 +2461,7 @@ const UI = {
     if (f.lift) add('Lift or boat', () => f.lift = false);
     if (f.wx) add('Good weather', () => f.wx = false);
     if (f.nosnow) add('Snow-free now', () => f.nosnow = false);
+    if (f.ex) add(f.exKnown ? 'No serious exposure, known only' : 'No serious exposure', () => { f.ex = false; f.exKnown = false; });
     if (f.area) add(f.area, () => f.area = '');
     const box = $('#activeFilters');
     box.innerHTML = chips.map((c, i) => `<span class="chip">${esc(c.label)}<button data-i="${i}" aria-label="Remove filter ${esc(c.label)}">${ic('i-close')}</button></span>`).join('');
@@ -1927,13 +2471,15 @@ const UI = {
   /* Tabs & sheet */
   setTab(tab) {
     if (this.detailId) this.closeDetail(true);
-    this.state.tab = tab;
+    const same = this.state.tab === tab; this.state.tab = tab;
     $$('.tabs [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
     $$('.views > .view').forEach(v => v.hidden = v.dataset.view !== tab);
     if (tab === 'weather') this.renderWeather();
     if (tab === 'log') this.renderLog();
     if (tab === 'photos') Album.render();
-    if (tab === 'hikes') this.renderList();
+    if (tab === 'hikes') { this.renderList(); Weekend.render(); }
+    if (same) { const c = this.ctx; if (c && c.tab === tab) this.restoreScroll(c); }
+    this.ctx = null;
     this.save();
   },
 
@@ -1958,11 +2504,13 @@ const UI = {
       this.syncFind(); this.refreshSoon();
     };
     ['#fKmMin', '#fKmMax', '#fUp', '#fDrive'].forEach(s => $(s).addEventListener('input', rng));
-    [['#fSeason', 'season'], ['#fLoop', 'loop'], ['#fLift', 'lift'], ['#fWx', 'wx'], ['#fSnow', 'nosnow']].forEach(([s, k]) => $(s).addEventListener('change', e => { this.f()[k] = e.target.checked; this.refresh(); }));
+    [['#fSeason', 'season'], ['#fLoop', 'loop'], ['#fLift', 'lift'], ['#fWx', 'wx'], ['#fSnow', 'nosnow'], ['#fEx', 'ex'], ['#fExKnown', 'exKnown']].forEach(([s, k]) => $(s).addEventListener('change', e => { this.f()[k] = e.target.checked; this.syncFind(); this.refresh(); }));
     $('#fReset').onclick = () => { this.state.f = structuredClone(F_DEFAULT); this.syncFind(); this.refresh(); };
-    $('#fShow').onclick = () => { this.setTab('hikes'); fitRegion(); };
+    $('#fShow').onclick = () => { this.setTab('hikes'); this.toList(); fitRegion(); };
     this.syncFind();
   },
+  /* straight to the list, past the picks */
+  toList(always) { const v = $('#view-hikes'), l = $('.list-head', v); if (isPhone()) Sheet.atLeast(1); v.scrollTop = always || $('#activeFilters').children.length ? l.offsetTop - 8 : 0; },
   refreshSoon: debounce(function () { UI.refresh(); }, 250),
   syncFind() {
     const f = this.f();
@@ -1977,6 +2525,7 @@ const UI = {
     $('#oUp').textContent = f.up < 2300 ? '≤ ' + fmtM(f.up) : 'Any';
     $('#oDrive').textContent = f.drive < 480 ? '≤ ' + fmtDur(f.drive) : 'Any';
     $('#fSeason').checked = f.season; $('#fLoop').checked = f.loop; $('#fLift').checked = f.lift; $('#fWx').checked = f.wx; $('#fSnow').checked = f.nosnow;
+    $('#fEx').checked = f.ex; $('#fExKnown').checked = f.exKnown; $('#fExKnown').disabled = !f.ex; $('#fExN').textContent = `known for ${HK.filter(h => h.ex != null).length} of ${HK.length} hikes`;
     $('#fWxDay').textContent = WX ? fmtDate(WX.days[wxDay], { wd: true }) : 'today';
     const n = this.filtered ? this.filtered.length : HK.length;
     $('#fShow').textContent = `Show ${n} hike${n === 1 ? '' : 's'}`;
@@ -1984,18 +2533,17 @@ const UI = {
 
   /* Weather tab */
   dayBar(box, onPick) {
-    if (!WX) { box.innerHTML = '<span class="muted">Loading forecast…</span>'; return; }
-    const avg = i => { const v = (this.filtered || HK).map(h => wxOf(h)).filter(Boolean); const c = {}; v.forEach(w => c[w.code[i]] = (c[w.code[i]] || 0) + 1); const code = +Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; return { code, tx: v.reduce((s, w) => s + (w.tx[i] || 0), 0) / Math.max(1, v.length) }; };
-    box.innerHTML = WX.days.map((d, i) => { const a = avg(i); return `<button class="day" data-i="${i}" aria-pressed="${i === wxDay}"><span>${i === 0 ? 'Today' : WD[new Date(d + 'T12:00').getDay()]}</span>${ic(wmo(a.code)[0])}<b>${Math.round(a.tx)}°</b></button>`; }).join('');
+    if (!WX) { box.innerHTML = `<span class="muted">${Weekend.wxState === 'failed' ? 'No forecast: the weather service cannot be reached.' : 'Loading forecast…'}</span>`; return; }
+    const avg = i => { const v = (this.filtered || HK).map(h => wxOf(h)).filter(Boolean); const c = {}; v.forEach(w => c[w.code[i]] = (c[w.code[i]] || 0) + 1); const code = +Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; return { code, tx: (t => t.length ? t.reduce((s, x) => s + x, 0) / t.length : null)(v.map(w => w.tx[i]).filter(x => x != null)) }; };
+    box.innerHTML = WX.days.map((d, i) => { const a = avg(i); return `<button class="day" data-i="${i}" aria-pressed="${i === wxDay}"><span>${dayLabel(d)}</span>${ic(wmo(a.code)[0])}<b>${deg(a.tx)}</b></button>`; }).join('');
     box.querySelectorAll('.day').forEach(b => b.onclick = () => { wxDay = +b.dataset.i; onPick(); });
   },
   renderWeather() {
     const pick = () => { this.syncFind(); this.refresh(); this.renderWeather(); this.renderMapDaybar(); };
     this.dayBar($('#wxDays'), pick);
     $('#wxOnMap').checked = this.state.wxOnMap;
-    if (!WX) { $('#wxBest').innerHTML = '<li class="empty">Forecast is loading…</li>'; return; }
-    const age = Math.round((Date.now() - WX.ts) / 6e4);
-    $('#wxUpdated').textContent = age < 2 ? 'Updated just now' : `Updated ${age} min ago`;
+    if (!WX) { $('#wxBest').innerHTML = `<li class="empty">${Weekend.wxState === 'failed' ? 'Weather unavailable right now.' : 'Forecast is loading…'}</li>`; $('#wxWeekend').innerHTML = ''; $('#wxAreas').innerHTML = ''; $('#wxUpdated').textContent = ''; return; }
+    $('#wxUpdated').textContent = `Forecast of ${stampTime(WX.ts)}`;
     this.renderWeekend();
     const list = (this.filtered || HK).map(h => ({ h, s: dayScore(wxOf(h), wxDay) })).filter(x => x.s != null)
       .sort((a, b) => (b.s - (inSeason(b.h) ? 0 : 40)) - (a.s - (inSeason(a.h) ? 0 : 40)));
@@ -2007,39 +2555,15 @@ const UI = {
     for (const x of list) (areas[x.h.ar] = areas[x.h.ar] || []).push(x);
     $('#wxAreas').innerHTML = Object.entries(areas).map(([a, xs]) => {
       const s = Math.round(xs.reduce((t, x) => t + x.s, 0) / xs.length), w = wxOf(xs[0].h);
-      return { a, s, html: `<div class="wx-area"><span>${esc(a)} <span class="muted">· ${xs.length}</span></span><span class="wx-mini">${ic(wmo(w.code[wxDay])[0])}${Math.round(w.tx[wxDay])}°</span><span class="score ${scoreCls(s)}">${s}</span></div>` };
+      return { a, s, html: `<div class="wx-area"><span>${esc(a)} <span class="muted">· ${xs.length}</span></span><span class="wx-mini">${ic(wmo(w.code[wxDay])[0])}${deg(w.tx[wxDay])}</span><span class="score ${scoreCls(s)}">${s}</span></div>` };
     }).sort((p, q) => q.s - p.s).map(x => x.html).join('');
   },
-  /* Weekend pick: three hikes for the coming Saturday or Sunday, weighing the forecast, the drive, snow,
-     season, the dog and what you have not done yet. One per area, so the three are real alternatives. */
+  /* The same three picks as above the hike list, from the same arithmetic. */
   renderWeekend() {
     const box = $('#wxWeekend'); if (!box) return;
-    if (!WX || !WX.days) { box.innerHTML = ''; return; }
-    const days = WX.days.map((t, i) => ({ i, wd: new Date(t + 'T12:00').getDay() })).filter(d => d.wd === 6 || d.wd === 0).slice(0, 2);
-    if (!days.length) { box.innerHTML = ''; return; }
-    const dm = doneMap(), withDog = !!dogName(), cand = [];
-    for (const h of HK) {
-      if (h.g === 'expert' && !isWish(h.id)) continue;
-      const cm = snowCm(h); if (cm != null && cm >= 30) continue;
-      if (withDog && dogStatus(h).s === 'no') continue;
-      let best = null;
-      for (const d of days) { const s = dayScore(wxOf(h), d.i); if (s != null && (!best || s > best.s)) best = { s, i: d.i }; }
-      if (!best || best.s < 55) continue;
-      const drive = driveMin(h), why = [];
-      let v = best.s - Math.max(0, drive - 60) / 6;
-      if (!inSeason(h)) v -= 25;
-      if (cm != null && cm >= SNOW_MIN) { v -= 15; why.push(`${cm} cm of snow at the top`); } else if (cm != null) why.push('snow-free');
-      if (dm[h.id]) v -= 12; else why.push('not done yet');
-      if (isWish(h.id)) { v += 8; why.push('on your bucket list'); }
-      if (withDog && dogStatus(h).s === 'good') { v += 4; why.push('good with ' + dogName()); }
-      cand.push({ h, v, s: best.s, i: best.i, drive, why });
-    }
-    cand.sort((a, b) => b.v - a.v);
-    const picks = [], seen = new Set();
-    for (const c of cand) { if (seen.has(c.h.ar)) continue; seen.add(c.h.ar); picks.push(c); if (picks.length === 3) break; }
-    if (!picks.length) { box.innerHTML = `<h3 class="sec-title">Weekend pick</h3><p class="muted" style="margin:0 0 14px">No hike has a good enough forecast for this weekend yet. Look again nearer the day.</p>`; return; }
-    box.innerHTML = `<h3 class="sec-title">Weekend pick <span class="muted">· ${days.map(d => fmtDate(WX.days[d.i], { wd: true })).join(' and ')}</span></h3><ol class="hike-list" id="wxPicks" style="margin-bottom:16px">${picks.map(c =>
-      `<li class="pick-why">${fmtDate(WX.days[c.i], { wd: true })} · ${fmtDur(c.drive)} drive · ${esc(c.why.join(' · '))}</li>` + this.row(c.h, dm, `<span class="score ${scoreCls(c.s)}" title="${scoreWord(c.s)} day">${c.s}</span>`)).join('')}</ol>`;
+    const now = new Date(), days = Weekend.days(now), P = Weekend.picks(HK, days, Weekend.context(now)), dm = doneMap();
+    box.innerHTML = `<h3 class="sec-title">This weekend <span class="muted">· ${days.map(d => fmtDate(d, { wd: true })).join(' and ')}</span></h3><ol class="hike-list" id="wxPicks">${P.map(p =>
+      `<li class="pick-line">${fmtDate(p.iso, { wd: true })} · ${p.pts} points${p.blockers.length ? ' · ' + esc(p.blockers.join(' · ')) : ''}</li>` + this.row(p.h, dm)).join('')}</ol><p class="muted pick-more">The reasons and the working are under Hikes, above the list.</p>`;
     this.bindRows($('#wxPicks'));
   },
   renderMapDaybar() {
@@ -2061,7 +2585,7 @@ const UI = {
     $('#logStats').innerHTML = [[ids.length, 'Hikes'], [Math.round(km), 'Kilometres'], [nf.format(Math.round(up)), 'Metres up'], [Math.round(hrs), 'Hours'], [top ? nf.format(top) : '–', 'Highest (m)'], [ctry + '/4', 'Countries']]
       .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
     const p = pace();
-    $('#paceCard').innerHTML = `Your pace: <b>${p.f.toFixed(2)}×</b> signposted time. ${p.auto ? `Learned from ${p.n} timed hikes.` : p.n ? `Using your setting until 3 timed hikes are logged (${p.n} so far).` : 'From what you told me (5–10 min faster per hour); it recalibrates after 3 timed hikes.'} A 3 h signpost is about <b>${fmtDur(180 * p.f)}</b> for you.`;
+    $('#paceCard').innerHTML = `Your pace: <b>${p.f.toFixed(2)}×</b> signposted time. ${p.auto ? `Learned from ${p.n} timed hikes.` : p.n ? `Using your setting until 3 timed hikes are logged (${p.n} so far).` : 'The factor set in Settings; it recalibrates after 3 timed hikes.'} A 3 h signpost is about <b>${fmtDur(180 * p.f)}</b> for you.`;
     const areas = {};
     for (const h of HK) { const a = areas[h.ar] = areas[h.ar] || { t: 0, d: 0, c: h.c }; a.t++; if (dm[h.id]) a.d++; }
     const ar = Object.entries(areas).sort((a, b) => b[1].d - a[1].d || b[1].t - a[1].t);
@@ -2090,25 +2614,49 @@ const UI = {
   /* Detail */
   openHike(id, opts = {}) {
     const h = HBY[id]; if (!h) return;
-    this.detailId = id;
+    const again = this.detailId === id;
+    if (!this.detailId && !this.ctx) this.keepContext(id);
+    this.detailId = this.lastId = id;
     $$('.views > .view').forEach(v => v.hidden = v.id !== 'view-detail');
-    const v = $('#view-detail'); v.scrollTop = 0;
-    this.state.dDay = wxDay;
+    const v = $('#view-detail'), at = again ? v.scrollTop : 0;
+    if (opts.day) this.dDate = opts.day; else if (!again || !this.dDate) this.dDate = WX ? WX.days[wxDay] : todayISO();
     v.innerHTML = this.detailHTML(h);
+    v.scrollTop = at;
     this.bindDetail(h);
     showSelected(h);
     if (!opts.noFly) flyToHike(h);
     if (isPhone()) Sheet.atLeast(1);
+    if (!again) { const t = $('#dTitle'); if (t && !$('#dlg').open) t.focus({ preventScroll: true }); }
     try { history.replaceState(null, '', '#hike-' + id); } catch (e) { }
-    Routes.get(h).then(r => { if (this.detailId !== id) return; showSelected(h); if (!opts.noFly) flyToHike(h); this.renderProfile(h, r); pushHikeData(); })
+    Routes.get(h).then(r => { if (this.detailId !== id) return; showSelected(h); if (!opts.noFly) flyToHike(h); this.renderProfile(h, r); pushHikeData(); const b = $('#view-detail .hero-box'); if (b && !Media.photo(h)) b.innerHTML = Media.poster(h, true); })
       .catch(e => { const p = $('#dProfile'); if (p) p.innerHTML = `<p class="muted">Couldn't trace the route right now (${esc(e.message)}). The waypoints are still shown on the map.</p>`; });
     this.loadDetailWeather(h);
+    Packs.render(h);
     Photos.load(h);
   },
-  closeDetail(silent) {
+  /* Where you were: the tab, how far down, where the row stood, and the map as it was. */
+  keepContext(id) {
+    const v = $(`.views > .view[data-view="${this.state.tab}"]`), row = v && v.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    let cam = null; try { if (map) { const c = map.getCenter(); cam = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }; } } catch (e) { }
+    this.ctx = { tab: this.state.tab, id, top: v ? v.scrollTop : 0, row: row ? row.getBoundingClientRect().top - v.getBoundingClientRect().top : null, pick: !!(row && row.matches('.pick')), cam };
+  },
+  restoreScroll(c) {
+    const v = $(`.views > .view[data-view="${c.tab}"]`); if (!v) return;
+    v.scrollTop = c.top;
+    const row = v.querySelector(`${c.pick ? '.pick' : '.hike-row'}[data-id="${CSS.escape(this.lastId || c.id)}"]`) || v.querySelector(`[data-id="${CSS.escape(c.id)}"]`);
+    if (row && c.row != null && (row.dataset.id === c.id)) v.scrollTop += row.getBoundingClientRect().top - v.getBoundingClientRect().top - c.row;   // the list may have changed above it
+    const btn = row && (row.matches('.pick') ? row.querySelector('.pick-name') : row); if (btn && !$('#dlg').open) btn.focus({ preventScroll: true });
+  },
+  closeDetail(silent, keepMap) {
+    const was = this.detailId, c = this.ctx; if (!was) return;
     this.detailId = null; showSelected(null);
-    if (!silent) { $$('.views > .view').forEach(v => v.hidden = v.dataset.view !== this.state.tab); }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    ringHike(HBY[this.lastId]);
+    this.markLast();
+    if (silent) return;
+    $$('.views > .view').forEach(v => v.hidden = v.dataset.view !== this.state.tab);
+    if (c) { this.restoreScroll(c); if (c.cam && !keepMap && map) { try { map.easeTo({ ...c.cam, padding: { top: 0, right: 0, bottom: 0, left: 0 }, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700 }); } catch (e) { } } }
+    this.ctx = null;
   },
   detailHTML(h) {
     const dm = doneMap(), done = dm[h.id] || [], st = dogStatus(h), p = pace();
@@ -2120,19 +2668,22 @@ const UI = {
     const m = new Date().getMonth() + 1;
     const winter = m >= 11 || m <= 5 || (h.mx > 1800 && (m === 10 || m === 6));
     const aval = { DE: ['Bavarian avalanche service', 'https://www.lawinenwarndienst-bayern.de/'], AT: h.rg === 'Tyrol' ? ['Euregio avalanche report', 'https://avalanche.report'] : h.rg === 'Salzburg' ? ['Salzburg avalanche service', 'https://lawine.salzburg.at/'] : h.rg === 'Vorarlberg' ? ['Vorarlberg avalanche service', 'https://www.vorarlberg.at/lawine'] : ['Upper Austria avalanche service', 'https://www.land-oberoesterreich.gv.at/lawinenwarndienst.htm'], CH: ['SLF avalanche bulletin', 'https://www.slf.ch/en/avalanche-bulletin-and-snow-situation.html'], IT: /South Tyrol|Trentino/.test(h.rg) ? ['Euregio avalanche report', 'https://avalanche.report'] : ['AINEVA bulletins', 'https://bollettini.aineva.it/'] }[h.c];
+    const wishOn = isWish(h.id);
     return `
     <div class="d-top" id="dTop">
       <button class="icon-btn" id="dBack" aria-label="Back to the list">${ic('i-back')}</button>
       <span class="t">${esc(h.n)}</span>
-      <button class="icon-btn" id="dWish" aria-label="Bucket list" aria-pressed="${isWish(h.id)}" style="${isWish(h.id) ? 'color:var(--gold)' : ''}">${ic('i-star')}</button>
+      <button class="icon-btn" id="dWish" aria-label="Bucket list" aria-pressed="${wishOn}" style="${wishOn ? 'color:var(--gold-ink)' : ''}">${ic('i-star')}</button>
       <button class="icon-btn" id="dEdit" aria-label="Edit hike">${ic('i-edit')}</button>
     </div>
+    ${Media.hero(h)}
     <div class="d-head">
-      <h2>${esc(h.n)}</h2>
+      <h2 id="dTitle" tabindex="-1">${esc(h.n)}</h2>
       <div class="d-sub">${esc(h.ar)}${where ? ' · ' + esc(where) : ''}${h.custom ? ' · added by you' : h.edited ? ' · edited' : ''}</div>
       <div class="d-chips">
         <span class="gchip g-${h.g}">${GL[h.g]}</span>
         ${h.sc ? `<span class="chip" title="${esc(SCALES[h.sc] || h.sc)}">${esc(SCALES[h.sc] || h.sc)}</span>` : ''}
+        <span class="chip${h.ex == null ? ' chip-unk' : h.ex === 2 ? ' chip-warn' : ''}">${exposureText(h)}</span>
         <span class="chip">${TYPE_LABEL[h.ty]}</span>
         ${isNewHike(h) ? `<span class="chip chip-new">New · added ${fmtDate(h.ad)}</span>` : ''}
         <span class="chip" ${inSeason(h) ? '' : 'style="border-color:var(--warn)"'}>${seasonText(h)}${inSeason(h) ? '' : ' · out of season'}</span>
@@ -2155,27 +2706,29 @@ const UI = {
       <button class="btn ghost" id="dGpx">${ic('i-upload')}GPX</button>
       <a class="btn ghost" id="dDir" href="${(() => { const b = Parking.best(h); return b ? Parking.nav(b, h).g : `https://www.google.com/maps/dir/?api=1&destination=${h.start[0]},${h.start[1]}`; })()}" target="_blank" rel="noopener">${ic('i-car')}Directions</a>
     </div>
+    <div class="d-sec" id="dOffSec"><h3>Offline</h3><div id="dOff"><p class="muted">Looking at what is saved on this device…</p></div></div>
     ${h.lf ? `<div class="note-box">${esc(h.lf)}</div>` : ''}
     <div id="dSimilar"></div>
     <div class="d-sec" id="dPark"><h3>${ic('i-car')} Parking <span class="r" id="dParkNote"></span></h3><div id="dParkList"><p class="muted">Looking for car parks near the start…</p></div></div>
     ${done.length ? `<div class="d-sec"><h3>Our visits</h3><ol class="log-list">${done.map(l => `<li class="log-item"><div class="log-date"><b>${+l.date.slice(8)}</b>${MONTHS[+l.date.slice(5, 7) - 1]} ${l.date.slice(0, 4)}</div><div><div class="log-meta">${l.dur ? fmtDur(l.dur) + ' (signposted ' + fmtDur(logDin(l)) + ')' : 'No time logged'}${l.km ? ' · ' + fmtKm(l.km) + (l.up != null ? ' · ↑ ' + fmtM(l.up) : '') : ''}${l.dog ? ' · with ' + esc(dogName() || 'the dog') : ''}${l.rating ? ' · ' + '★'.repeat(l.rating) : ''}</div>${l.note ? `<div class="log-note">${esc(l.note)}</div>` : ''}${Album.strip(l)}</div><button class="icon-btn" data-edit="${l.id}" aria-label="Edit entry">${ic('i-edit')}</button></li>`).join('')}</ol></div>` : ''}
     <div class="d-sec"><h3>Elevation profile <span class="r" id="dProfNote"></span></h3><div class="profile" id="dProfile"><p class="muted">Tracing the route on the trail network…</p></div></div>
     <div class="d-sec"><h3>Weather <span class="r">trailhead ${fmtM(h.lo)} · top ${fmtM(h.mx)}</span></h3><div id="dWx"><p class="muted">Loading the forecast…</p></div></div>
+    <div class="d-sec"><h3>Exposure <span class="r">separate from the grade</span></h3><p class="d-ex"><b>${exposureText(h)}</b>${h.ex == null ? '. Nobody has checked a source for drops and airy sections on this route yet; the grade does not say it either.' : `${h.exn ? '. ' + esc(h.exn) : ''}${h.exr ? ` <a href="${esc(h.exr)}" target="_blank" rel="noopener">Source</a>` : ''}`}</p></div>
     <div class="d-sec"><h3>${ic('i-paw')} Dog</h3>
       <div class="dogbox"><div class="dog-head dog-${st.s}">${ic('i-paw')}<span>${esc(st.label)}</span></div>
       ${h.d.n ? `<p style="margin:8px 0 0;font-size:13.5px">${esc(h.d.n)}</p>` : ''}
       <ul class="dog-list">${dogReasons(h).map(([c, t]) => `<li class="${c ? 'dog-' + (c === 'bad' ? 'no' : c === 'warn' ? 'care' : 'good') : ''}"><span style="color:var(--ink-2)">${esc(t)}</span></li>`).join('')}</ul>
-      <p class="src-tag">${h.d.src === 'rule' ? 'Based on a published rule for this area.' : 'General guidance from the terrain and area. Check signs at the trailhead.'}</p>
+      <p class="src-tag">${!h.dogRule ? 'Nothing recorded.' : h.d.src === 'rule' ? 'Based on a published rule for this area.' : h.custom || h.edited ? 'As entered by you. Check signs at the trailhead.' : 'General guidance from the terrain and area. Check signs at the trailhead.'}</p>
       <button class="btn ghost small" id="dOsm">Check parks and dog tags on OpenStreetMap</button>
       <div id="dOsmOut"></div></div></div>
-    <div class="d-sec"><h3>${ic('i-camera')} Photos <span class="r">Wikimedia Commons, near the top</span></h3><div class="photos" id="dPhotos"><span class="muted">Looking for photos…</span></div>
+    <div class="d-sec"><h3>${ic('i-camera')} More photos <span class="r">Wikimedia Commons, near the top</span></h3><div class="photos" id="dPhotos"><span class="muted">Looking for photos…</span></div>
       <div class="links">${links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div></div>
     <div class="d-sec"><h3>Plan</h3><dl class="kv-list">
       <dt>${h.sn ? 'Start' : 'Trailhead'}</dt><dd>${h.sn ? '<b>' + esc(h.sn) + '</b> · ' : ''}${h.start[0].toFixed(4)}, ${h.start[1].toFixed(4)} · <a href="https://maps.apple.com/?daddr=${h.start[0]},${h.start[1]}" target="_blank" rel="noopener">Apple Maps</a> · <a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${h.start[0]},${h.start[1]}" target="_blank" rel="noopener">by train or bus</a></dd>
       ${h.ty === 'trav' ? (() => { const f = h.p[h.p.length - 1]; return `<dt>Finish</dt><dd>${h.fn ? '<b>' + esc(h.fn) + '</b> · ' : ''}${f[0].toFixed(4)}, ${f[1].toFixed(4)} · <a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${f[0]},${f[1]}&destination=${h.start[0]},${h.start[1]}" target="_blank" rel="noopener">getting back by train or bus</a></dd>`; })() : ''}
       ${winter && aval ? `<dt>Snow</dt><dd><a href="${aval[1]}" target="_blank" rel="noopener">${aval[0]}</a></dd>` : ''}
       ${h.tk === 'hut' && h.tn ? `<dt>Hut</dt><dd><a href="https://www.google.com/search?q=${encodeURIComponent(h.tn + ' opening times')}" target="_blank" rel="noopener">${esc(h.tn)}: opening times</a></dd>` : ''}
-      ${Array.isArray(h.ref) && h.ref.length ? `<dt>Sources</dt><dd>${h.ref.map(u => { let t = u; try { t = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { } return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`; }).join(' · ')}</dd>` : ''}
+      <dt>Sources</dt><dd>${Array.isArray(h.ref) && h.ref.length ? `${h.ref.map(u => { let t = u; try { t = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { } return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`; }).join(' · ')}<br>` : ''}<span class="ck${h.ck && !h.custom ? '' : ' ck-no'}">${esc(Freshness.hike(h))}</span></dd>
       <dt>Trail map</dt><dd><a href="https://hiking.waymarkedtrails.org/#?map=14/${h.top[0].toFixed(4)}/${h.top[1].toFixed(4)}" target="_blank" rel="noopener">Waymarked Trails</a> · <a href="https://www.openstreetmap.org/#map=15/${h.top[0].toFixed(4)}/${h.top[1].toFixed(4)}" target="_blank" rel="noopener">OpenStreetMap</a></dd>
     </dl>
     ${h.custom ? `<button class="btn ghost small" id="dRoute">${ic('i-draw')}Edit the route on the map</button>` : ''}
@@ -2184,7 +2737,7 @@ const UI = {
   bindDetail(h) {
     const v = $('#view-detail');
     $('#dBack').onclick = () => this.closeDetail();
-    $('#dWish').onclick = () => { toggleWish(h.id); const on = isWish(h.id); $('#dWish').setAttribute('aria-pressed', on); $('#dWish').style.color = on ? 'var(--gold)' : ''; toast(on ? 'Added to the bucket list' : 'Removed from the bucket list'); pushHikeData(); };
+    $('#dWish').onclick = () => { toggleWish(h.id); const on = isWish(h.id); $('#dWish').setAttribute('aria-pressed', on); $('#dWish').style.color = on ? 'var(--gold-ink)' : ''; toast(on ? 'Added to the bucket list' : 'Removed from the bucket list'); pushHikeData(); };
     $('#dEdit').onclick = () => Dlg.hike(h);
     const dr = $('#dRoute'); if (dr) dr.onclick = () => Builder.start(h);
     $('#dDone').onclick = () => Dlg.log(h);
@@ -2246,20 +2799,20 @@ const UI = {
   async loadDetailWeather(h) {
     const box = $('#dWx'); if (!box) return;
     try { const d = await loadDetailWx(h); if (this.detailId === h.id) this.renderDetailWx(h, d); }
-    catch (e) { box.innerHTML = `<p class="muted">Forecast unavailable right now (${esc(e.message)}). <button class="btn ghost small" id="dWxRetry">Try again</button></p>`; box.querySelector('#dWxRetry').onclick = () => this.loadDetailWeather(h); }
+    catch (e) { if (this.detailId !== h.id) return; box.innerHTML = `<p class="muted">Forecast unavailable right now (${esc(e.message)}). <button class="btn ghost small" id="dWxRetry">Try again</button></p>`; box.querySelector('#dWxRetry').onclick = () => this.loadDetailWeather(h); }
   },
   renderDetailWx(h, d) {
     const box = $('#dWx'); if (!box) return;
-    const T = d.top.daily, B = d.th.daily, i = clamp(this.state.dDay ?? 0, 0, T.time.length - 1);
+    const T = d.top.daily, B = d.th.daily, i = Math.max(0, [this.dDate, todayISO()].map(x => T.time.indexOf(x)).find(x => x >= 0) ?? 0);
     const ov = { code: T.weather_code, tx: T.temperature_2m_max, tn: T.temperature_2m_min, ps: T.precipitation_sum, pp: T.precipitation_probability_max, sun: T.sunshine_duration, gust: T.wind_gusts_10m_max };
-    const days = T.time.map((t, k) => { const s = dayScore(ov, k); return `<button class="day" data-i="${k}" aria-pressed="${k === i}"><span>${k === 0 ? 'Today' : WD[new Date(t + 'T12:00').getDay()]}</span>${ic(wmo(T.weather_code[k])[0])}<b>${Math.round(T.temperature_2m_max[k])}°</b><span class="score ${scoreCls(s)}" style="height:16px;font-size:11px">${s ?? ''}</span></button>`; }).join('');
+    const days = T.time.map((t, k) => { const s = dayScore(ov, k); return `<button class="day" data-i="${k}" aria-pressed="${k === i}"><span>${dayLabel(t)}</span>${ic(wmo(T.weather_code[k])[0])}<b>${deg(T.temperature_2m_max[k])}</b><span class="score ${scoreCls(s)}">${s ?? '–'}</span></button>`; }).join('');
     const hours = (res) => res.hourly.time.map((t, k) => ({ t, h: +t.slice(11, 13), k })).filter(x => x.t.startsWith(T.time[i]));
     const H = hours(d.top), HB = hours(d.th), hv = (res, key, k) => res.hourly[key] ? res.hourly[key][k] : null;
     const day = H.filter(x => x.h >= 8 && x.h <= 18);
     const fz = day.map(x => hv(d.top, 'freezing_level_height', x.k)).filter(v => v != null);
     const fzMin = fz.length ? Math.min(...fz) : null;
     const storm = day.some(x => (hv(d.top, 'weather_code', x.k) >= 95) || ((hv(d.top, 'cape', x.k) || 0) > 700 && (hv(d.top, 'precipitation_probability', x.k) || 0) >= 35));
-    const sc = dayScore(ov, i);
+    const parts = dayParts(ov, i), sc = parts.score, past = T.time[i] < todayISO();
     const flags = [];
     if (sc != null && sc >= 75) flags.push(['good', 'Great day for it']);
     if (storm) flags.push(['bad', 'Thunderstorm risk in the afternoon: start early, be down by 14:00']);
@@ -2268,21 +2821,24 @@ const UI = {
     if ((B.temperature_2m_max[i] || 0) >= 28) flags.push(['warn', `Hot at the start (${Math.round(B.temperature_2m_max[i])}°): go early, mind hot ground for paws`]);
     if (!inSeason(h)) flags.push(['warn', `Outside the usual season (${seasonText(h)}): huts and lifts may be closed`]);
     const cm = snowCm(h);
-    if (i <= 1 && cm != null) flags.push(cm >= 30 ? ['bad', `About ${cm} cm of snow at the top now (model estimate): a winter tour, check the avalanche bulletin`] : cm >= SNOW_MIN ? ['warn', `About ${cm} cm of snow at the top now (model estimate): expect snow or ice on the upper path`] : ['good', 'No snow cover at the top now (model estimate)']);
+    if (T.time[i] <= Weekend.iso(new Date(Date.now() + 864e5)) && cm != null) flags.push(cm >= 30 ? ['bad', `About ${cm} cm of snow at the top now (model estimate): a winter tour, check the avalanche bulletin`] : cm >= SNOW_MIN ? ['warn', `About ${cm} cm of snow at the top now (model estimate): expect snow or ice on the upper path`] : ['good', 'No snow cover at the top now (model estimate)']);
     const ls = B.sunset[i] ? latestStart(B.sunset[i].slice(11), yourTime(h)) : null, srMin = B.sunrise[i] ? +B.sunrise[i].slice(11, 13) * 60 + +B.sunrise[i].slice(14, 16) : 0;
     if (ls) flags.push(ls.min < srMin ? ['bad', `Not enough daylight: ${fmtDur(yourTime(h))} of walking does not fit between sunrise and an hour before sunset`] : [ls.min < srMin + 120 ? 'warn' : '', `Leave the car by ${ls.text} to be back an hour before sunset (${B.sunset[i].slice(11)})`]);
+    const or = (v, f) => v == null ? '–' : f(v);
     const col = (title, D, elev, extra) => { const [icn, lbl] = wmo(D.weather_code[i]); return `<div class="wx-col"><h4>${title} · ${fmtM(elev)}</h4>
-      <div class="wx-big">${ic(icn)}<div><b>${Math.round(D.temperature_2m_max[i])}°</b><span>${lbl} · low ${Math.round(D.temperature_2m_min[i])}°</span></div></div>
-      <dl class="wx-kv"><dt>Rain</dt><dd>${(D.precipitation_sum[i] ?? 0).toFixed(1)} mm · ${D.precipitation_probability_max[i] ?? 0}%</dd><dt>Gusts</dt><dd>${Math.round(D.wind_gusts_10m_max[i] ?? 0)} km/h</dd><dt>Sun</dt><dd>${((D.sunshine_duration[i] ?? 0) / 3600).toFixed(1)} h</dd>${extra}</dl></div>`; };
+      <div class="wx-big">${ic(icn)}<div><b>${deg(D.temperature_2m_max[i])}</b><span>${lbl} · low ${deg(D.temperature_2m_min[i])}</span></div></div>
+      <dl class="wx-kv"><dt>Rain</dt><dd>${or(D.precipitation_sum[i], v => v.toFixed(1))} mm · ${or(D.precipitation_probability_max[i], v => v)}%</dd><dt>Gusts</dt><dd>${or(D.wind_gusts_10m_max[i], Math.round)} km/h</dd><dt>Sun</dt><dd>${or(D.sunshine_duration[i], v => (v / 3600).toFixed(1))} h</dd>${extra}</dl></div>`; };
     const sr = B.sunrise[i] ? B.sunrise[i].slice(11) : '–', ss = B.sunset[i] ? B.sunset[i].slice(11) : '–';
     box.innerHTML = `<div class="wx-days">${days}</div>
       <div class="wx-pair">${col('Trailhead', B, h.lo, `<dt>Sunrise</dt><dd>${sr}</dd><dt>Sunset</dt><dd>${ss}</dd>`)}${col(h.tk === 'lake' || h.tk === 'fall' ? 'Highest point' : 'Top', T, h.mx, `<dt>Freezing lvl</dt><dd>${fzMin != null ? nf.format(Math.round(fzMin / 50) * 50) + ' m' : '–'}</dd><dt>UV max</dt><dd>${T.uv_index_max[i] != null ? Math.round(T.uv_index_max[i]) : '–'}</dd>`)}</div>
-      <div class="wx-flags">${sc != null ? `<span class="flag ${sc >= 55 ? 'good' : sc >= 35 ? 'warn' : 'bad'}">Day score ${sc}/100 · ${scoreWord(sc)}</span>` : ''}${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join('')}</div>
-      <div class="hourly">${this.hourlySvg(d.top, H)}</div>`;
-    box.querySelectorAll('.wx-days .day').forEach(b => b.onclick = () => { this.state.dDay = +b.dataset.i; this.renderDetailWx(h, d); });
+      <div class="wx-flags">${sc != null ? `<span class="flag ${sc >= 55 ? 'good' : sc >= 35 ? 'warn' : 'bad'}">Day score ${sc}/100 · ${scoreWord(sc)}</span>` : `<span class="flag">No day score: the forecast gives no ${esc(parts.missing.join(', '))}</span>`}${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join('')}</div>
+      ${sc != null ? `<p class="wx-work">${parts.parts.length ? 'Day score: 100' + parts.parts.map(x => ` − ${Math.round(-x[1])} (${esc(x[0])})`).join('') : 'Day score: nothing taken off 100'}${parts.parts.length ? ` = ${sc}, rounded` : ''}.</p>` : ''}
+      <div class="hourly">${this.hourlySvg(d.top, H)}</div>
+      <p class="wx-work${d.pack || Date.now() - d.ts > 6 * 36e5 ? ' old' : ''}">${d.pack ? 'No signal: this is the forecast saved with “Prepare offline”. ' : ''}Open-Meteo, forecast of ${esc(stampTime(d.ts))}${past ? '. This day has passed' : ''}.</p>`;
+    box.querySelectorAll('.wx-days .day').forEach(b => b.onclick = () => { this.dDate = T.time[+b.dataset.i]; this.renderDetailWx(h, d); box.querySelector('.wx-days [aria-pressed="true"]')?.focus({ preventScroll: true }); });
   },
   hourlySvg(res, H) {
-    const hs = H.filter(x => x.h >= 6 && x.h <= 21); if (!hs.length) return '';
+    const hs = H.filter(x => x.h >= 6 && x.h <= 21 && res.hourly.temperature_2m[x.k] != null); if (hs.length < 2) return '';
     const W = 360, Hh = 92, pl = 26, pr = 14, pt = 14, pb = 18;
     const t = hs.map(x => res.hourly.temperature_2m[x.k]), pp = hs.map(x => res.hourly.precipitation_probability[x.k] ?? 0);
     const tmin = Math.floor(Math.min(...t) - 1), tmax = Math.ceil(Math.max(...t) + 1);
@@ -2297,7 +2853,7 @@ const UI = {
   }
 };
 
-/* A badge once earned stays earned, even when the weekly update adds hikes to an area. */
+/* A badge once earned stays earned, even when hikes are added to an area. */
 function keepBadges(list) {
   const it = ITEMS['cfg:badges'], had = new Set(it && !it.x && it.d && Array.isArray(it.d.earned) ? it.d.earned : []);
   const now = list.filter(b => b.on).map(b => b.t), fresh = now.filter(t => !had.has(t));
@@ -3263,8 +3819,9 @@ const Parking = {
     const A = this.anchors(h), key = A.map(a => a.p[0].toFixed(3) + ',' + a.p[1].toFixed(3) + '/' + a.r).join(';');
     const all = LS.get('parking', {}), hit = all[h.id];
     if (hit && hit.k === key && Date.now() - hit.t < this.TTL) return hit.o;
+    if (navigator.onLine === false) { const p = await Packs.parking(h); if (p) return p; }
     const q = `[out:json][timeout:20];(${A.map(a => `nwr["amenity"="parking"](around:${a.r},${a.p[0]},${a.p[1]});`).join('')});out center tags 80;`;
-    const j = await overpass(q, 22000);
+    let j; try { j = await overpass(q, 22000); } catch (e) { const p = await Packs.parking(h); if (p) return p; throw e; }   // saved with "Prepare offline"
     const o = [];
     for (const e of j.elements || []) {
       const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);
@@ -3377,6 +3934,156 @@ const Parking = {
     }
     const dir = $('#dDir'), b = this.best(h);
     if (dir && b) { dir.href = this.nav(b, h).g; dir.title = 'Directions to ' + b.n; }
+  }
+};
+
+/* ───────────── Prepare offline: everything one hike needs without signal ─────────────
+   The map around the route in the default Cordée style and the 3D terrain (the two sources whose terms allow copies), the traced line,
+   the GPX file, the car parks, the forecast with its time, and the daylight times. Map tiles go into a browser cache of their own per
+   hike, which the service worker never trims; the rest goes into a small database, not into the logbook's storage. */
+const PACK_NET = { vector: [5, 14], dem: [6, 13] };   // zoom levels kept
+const PACK_KB = { vector: { 5: 300, 6: 300, 7: 300, 8: 320, 9: 220, 10: 140, 11: 80, 12: 45, 13: 25, 14: 14 }, dem: 135, glyph: 52 };   // usual sizes, measured January 2027; only for the estimate before
+const GLYPH_RANGES = ['0-255', '256-511'];
+const Packs = {
+  busy: null, memo: {},
+  name: () => window.Cloud && Cloud.db ? Cloud.db('cordee-packs') : 'cordee-packs',   // each account its own
+  cacheName(id) { return 'cordee-pack-1:' + this.name() + ':' + id; },
+  db() {
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('This browser keeps nothing for offline use'));
+      const r = indexedDB.open(window.Cloud && Cloud.db ? Cloud.db('cordee-packs') : 'cordee-packs', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('packs', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  },
+  async store(mode, f) {
+    const db = await this.db();
+    try { return await new Promise((res, rej) => { const t = db.transaction('packs', mode), q = f(t.objectStore('packs')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error('Storage refused')); }); }
+    finally { db.close(); }
+  },
+  async get(id) { if (!(id in this.memo)) this.memo[id] = await this.store('readonly', s => s.get(id)).then(r => r || null, () => null); return this.memo[id]; },
+
+  /* ── What to save ── */
+  /* The rectangle around the line, the route points and the listed car parks, with about a kilometre to spare. */
+  box(h) {
+    const r = Routes.cached(h), P = (r && r.c ? r.c.map(c => [c[1], c[0]]) : []).concat(h.p, (h.pk || []).filter(c => c.p && hav(c.p, h.start) < 10).map(c => c.p));
+    const la = P.map(p => p[0]), lo = P.map(p => p[1]), dy = 1.1 / 111.2, dx = dy / Math.cos(la[0] * Math.PI / 180);
+    return { s: Math.min(...la) - dy, n: Math.max(...la) + dy, w: Math.min(...lo) - dx, e: Math.max(...lo) + dx };
+  },
+  cells(b, z, ring = 0) {
+    const n = 2 ** z, X = lo => Math.floor((lo + 180) / 360 * n), Y = la => Math.floor((1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * n), out = [];
+    for (let x = X(b.w) - ring; x <= X(b.e) + ring; x++) for (let y = Y(b.n) - ring; y <= Y(b.s) + ring; y++) out.push([z, x, y]);
+    return out;
+  },
+  /* One ring more around the lower zooms, so the surroundings draw when you zoom out. */
+  plan(h) {
+    const b = this.box(h), V = [], D = [];
+    for (let z = PACK_NET.vector[0]; z <= PACK_NET.vector[1]; z++) V.push(...this.cells(b, z, z <= 11 ? 1 : 0));
+    for (let z = PACK_NET.dem[0]; z <= PACK_NET.dem[1]; z++) D.push(...this.cells(b, z, z <= 11 ? 1 : 0));
+    const glyphs = [F_REG, F_BOLD, F_IT].flatMap(f => GLYPH_RANGES.map(r => GLYPHS.replace('{fontstack}', encodeURIComponent(f[0])).replace('{range}', r)));
+    const kb = V.reduce((t, c) => t + PACK_KB.vector[c[0]], 0) + D.length * PACK_KB.dem + glyphs.length * PACK_KB.glyph;
+    return { V, D, glyphs, n: V.length + D.length + glyphs.length, mb: kb / 1000 };
+  },
+  size: bytes => (bytes / 1e6 < 10 ? (bytes / 1e6).toFixed(1) : Math.round(bytes / 1e6)) + ' MB',
+
+  /* ── Saving ── */
+  async prepare(h, tell = () => { }) {
+    if (this.busy) throw new Error('Another hike is being prepared'); const job = this.busy = { id: h.id, stop: false };
+    try {
+      const before = await this.get(h.id), undo = async () => { if (!before) await this.remove(h.id); };   // stopping a refresh leaves what was there
+      const line = await Routes.get(h).catch(() => Routes.cached(h));
+      const tj = await fetchT(OFM, {}, 20000).catch(() => null); if (!tj || !tj.ok) throw new Error('The map service cannot be reached. Try again with signal');
+      const tjText = await tj.text(), tpl = JSON.parse(tjText).tiles[0], plan = this.plan(h), cache = await caches.open(this.cacheName(h.id));
+      const put = (t, c) => t.replace('{z}', c[0]).replace('{x}', c[1]).replace('{y}', c[2]);
+      const list = [...plan.V.map(c => ({ u: put(tpl, c), k: put('https://tiles.openfreemap.org/planet/any/{z}/{x}/{y}.pbf', c) })), ...plan.D.map(c => ({ u: put(TERRARIUM, c) })), ...plan.glyphs.map(u => ({ u }))];
+      let bytes = 0, done = 0, full = false; const keys = list.map(t => t.k || t.u), miss = [];
+      const keep = async (key, body, type) => { await cache.put(key, new Response(body, { headers: { 'content-type': type || 'application/octet-stream' } })); };
+      await keep(OFM, tjText, 'application/json');
+      const next = async () => {
+        while (list.length && !job.stop && !full) {
+          const t = list.shift(), key = t.k || t.u;
+          try {
+            let r = await cache.match(key);
+            if (!r) { r = await fetchT(t.u, {}, 30000); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(); bytes += b.byteLength; try { await keep(key, b, r.headers.get('content-type')); } catch (e) { full = true; throw e; } }
+            else bytes += (await r.arrayBuffer()).byteLength;
+          } catch (e) { miss.push(key); }
+          tell(++done, keys.length);
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, next));
+      if (job.stop) { await undo(); return null; }
+      if (full) { await undo(); throw new Error('This device has no room left for it'); }
+      const old = new Set([OFM, ...keys].map(k => new URL(k).href)); for (const r of await cache.keys()) if (!old.has(r.url)) await cache.delete(r);   // left over from an earlier route
+      const wx = await loadDetailWx(h).catch(() => null), osm = await Parking.osm(h).catch(() => null), today = todayISO(), sun = [];
+      for (let i = 0; i < 14; i++) { const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + i); const iso = d.toISOString().slice(0, 10), s = sunTimes(iso, h.start[0], h.start[1]); sun.push({ d: iso, rise: s.rise, set: s.set }); }
+      const pic = Media.photo(h); if (pic) await fetchT(Media.src(pic, true), {}, 15000).then(r => r.blob(), () => 0);   // passes through the service worker, which keeps it
+      const pack = { id: h.id, v: 1, ts: Date.now(), wk: Routes.key(h), line: line && line.c ? { c: line.c, src: line.src } : null, gpx: line && line.c ? GpxOut.text(h) : null, pk: h.pk || [], osm, wx: wx ? { ts: wx.ts, th: wx.th, top: wx.top } : null, sun, keys, bytes };
+      await this.store('readwrite', s => s.put(pack)); this.memo[h.id] = pack;
+      return pack;
+    } finally { this.busy = null; }
+  },
+  cancel() { if (this.busy) this.busy.stop = true; },
+  async remove(id) { await caches.delete(this.cacheName(id)); await this.store('readwrite', s => s.delete(id)).catch(() => { }); this.memo[id] = null; },
+
+  /* ── What is really there, looked up each time rather than remembered ── */
+  async state(h, now = Date.now()) {
+    const p = await this.get(h.id); if (!p) return { s: 'none', missing: [] };
+    const missing = []; let have = new Set();
+    try { if (await caches.has(this.cacheName(h.id))) have = new Set((await (await caches.open(this.cacheName(h.id))).keys()).map(r => r.url)); } catch (e) { }
+    const gone = p.keys.filter(k => !have.has(new URL(k).href)).length, shell = await this.shell();
+    return { s: 'x', p, ...this.judge(h, p, { gone, toc: have.has(OFM), shell, now, missing }) };
+  },
+  /* Pure: what a pack lacks, in plain words. */
+  judge(h, p, { gone, toc, shell, now, missing = [] }) {
+    const last = p.wx && p.wx.top && p.wx.top.daily ? p.wx.top.daily.time.slice(-1)[0] : null, today = new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    if (!shell) missing.push('the app itself (close Cordée and open it once more with signal)');
+    if (gone || !toc) missing.push(`${gone || 'some'} of ${p.keys.length} map tiles`);
+    if (!p.line) missing.push('the traced line and its GPX file'); else if (p.wk !== Routes.key(h)) missing.push('the new route (it changed after you prepared this)');
+    if (!p.wx) missing.push('the forecast'); else if (!last || last < today) missing.push('a forecast for today (the saved one has run out)');
+    if (!p.osm) missing.push('car parks from OpenStreetMap' + (p.pk.length ? ' (the listed ones are saved)' : ''));
+    return { s: missing.length ? 'partial' : 'ready', missing };
+  },
+  /* Does the app open without signal? Only if the service worker runs this page and has the page, the catalogue and the map library. */
+  async shell() {
+    try { if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return false; const has = await Promise.all(['./', 'data/hikes.json', 'data/routes.json', 'vendor/maplibre-gl.js', 'cloud.js'].map(u => caches.match(new URL(u, location.href.split('#')[0]).href))); return has.every(Boolean); } catch (e) { return false; }
+  },
+
+  /* ── Used when the network does not answer ── */
+  async weather(h) { const p = await this.get(h.id); return p && p.wx && p.wx.top && p.wx.top.daily.time.some(d => d >= todayISO()) ? { ...p.wx, pack: true } : null; },
+  async parking(h) { const p = await this.get(h.id); return p && p.osm ? p.osm : null; },
+  async line(h) { const p = await this.get(h.id); return p && p.line && p.wk === Routes.key(h) ? p.line : null; },
+
+  /* ── The section in a hike ── */
+  async render(h) {
+    const box = $('#dOff'); if (!box || UI.detailId !== h.id) return;
+    if (this.busy && this.busy.id === h.id) return;
+    const can = window.caches && window.indexedDB && navigator.serviceWorker && window.isSecureContext;
+    if (!can) { box.innerHTML = '<p class="muted">This browser, or this way of opening the app, cannot keep a hike for offline use.</p>'; return; }
+    const st = await this.state(h); if (UI.detailId !== h.id || !$('#dOff')) return;
+    const limits = 'For the Cordée relief map and 3D terrain only. Satellite, topo, swisstopo and the trails overlay always need signal.', p = st.p;
+    const sun = p && p.sun.find(x => x.d === todayISO()), what = 'the map around the route, the line, its GPX file, the car parks, the forecast and the daylight times';
+    const head = { none: ['off-none', 'Not prepared'], partial: ['off-part', 'Partly ready'], ready: ['off-ok', 'Ready offline'] }[st.s];
+    box.innerHTML = `<div class="off ${head[0]}"><div class="off-head"><i aria-hidden="true"></i><b>${head[1]}</b>${p ? `<span class="muted">${this.size(p.bytes)} · saved ${esc(stampTime(p.ts))}</span>` : ''}</div>
+      ${st.s === 'none' ? `<p>Saves ${what} on this device: about ${Math.max(1, Math.round(this.plan(h).mb))} MB.</p>` : ''}
+      ${st.s === 'partial' ? `<p><b>Missing:</b> ${esc(st.missing.join('; '))}.</p>` : ''}
+      ${p && p.wx ? `<p>Forecast of ${esc(stampTime(p.wx.ts))}, up to ${fmtDate(p.wx.top.daily.time.slice(-1)[0], { wd: true })}.${sun ? ` Today: sunrise ${hhmm(sun.rise)}, sunset ${hhmm(sun.set)}.` : ''}</p>` : ''}
+      <p class="muted">${limits}${S.base !== 'cordee' ? ' You are looking at another map style now.' : ''}</p>
+      <div class="off-acts"><button type="button" class="btn ${st.s === 'ready' ? 'ghost' : 'primary'} small" id="offGo">${st.s === 'none' ? 'Prepare offline' : st.s === 'partial' ? 'Get what is missing' : 'Refresh'}</button>${p ? '<button type="button" class="btn ghost small" id="offRm">Remove</button>' : ''}${S.base !== 'cordee' ? '<button type="button" class="btn ghost small" id="offBase">Use the Cordée map</button>' : ''}</div></div>`;
+    $('#offGo').onclick = () => this.go(h);
+    const rm = $('#offRm'); if (rm) Dlg.confirmBtn(rm, 'Tap again to remove', async () => { await this.remove(h.id); toast('Removed from this device'); this.render(h); });
+    const bs = $('#offBase'); if (bs) bs.onclick = () => { setBase('cordee'); this.render(h); };
+  },
+  async go(h) {
+    const box = $('#dOff'); if (!box) return;
+    if (this.busy) return toast('Another hike is being prepared');
+    box.innerHTML = '<div class="off off-busy"><div class="off-head"><i aria-hidden="true"></i><b>Saving…</b><span class="muted" id="offN" role="status"></span></div><div class="fly-bar"><i id="offBar"></i></div><div class="off-acts"><button type="button" class="btn ghost small" id="offStop">Stop</button></div></div>';
+    $('#offStop').onclick = () => this.cancel();
+    delete WXD[h.id + JSON.stringify(h.p) + h.mx];   // a fresh forecast, not the one from half an hour ago
+    try {
+      const p = await this.prepare(h, (n, of) => { if (UI.detailId === h.id && $('#offN')) { $('#offN').textContent = `${n} of ${of} map tiles`; $('#offBar').style.width = Math.round(n / of * 100) + '%'; } });
+      toast(p ? h.n + ': saved on this device' : 'Stopped');
+    } catch (e) { toast('Not saved: ' + e.message, 5000); }
+    this.render(h);
   }
 };
 
@@ -3530,7 +4237,7 @@ const Dlg = {
         <div class="row2"><label class="field">Highest point m<input name="mx" type="number" step="10" value="${h.mx || ''}" placeholder="auto"></label><label class="field">Trailhead m<input name="lo" type="number" step="10" value="${h.lo || ''}" placeholder="auto"></label></div>
         <div class="row2"><label class="field">Season from<select name="s0">${MONTHS.map((m, i) => opt(i + 1, (h.ss || [1, 12])[0], m)).join('')}</select></label><label class="field">to<select name="s1">${MONTHS.map((m, i) => opt(i + 1, (h.ss || [1, 12])[1], m)).join('')}</select></label></div>
         <div class="field">Features<div class="seg-chips" id="eTags">${TAGS.map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="${tags.has(k)}">${v}</button>`).join('')}</div></div>
-        <div class="row2"><label class="field">Dogs<select name="dr">${opt('free', h.d?.r, 'Allowed')}${opt('leash', h.d?.r, 'Leash required')}${opt('banned', h.d?.r, 'Banned')}</select></label><label class="field">Terrain for the dog<select name="dt">${opt('ok', h.d?.t, 'Fine')}${opt('care', h.d?.t, 'With care')}${opt('no', h.d?.t, 'Not suitable')}</select></label></div>
+        <div class="row2"><label class="field">Dogs<select name="dr">${h.dogRule ? '' : opt('', '', 'Not known')}${opt('free', h.dogRule && h.d.r, 'Allowed')}${opt('leash', h.dogRule && h.d.r, 'Leash required')}${opt('banned', h.dogRule && h.d.r, 'Banned')}</select></label><label class="field">Terrain for the dog<select name="dt">${h.dogTerrain ? '' : opt('', '', 'Not known')}${opt('ok', h.dogTerrain && h.d.t, 'Fine')}${opt('care', h.dogTerrain && h.d.t, 'With care')}${opt('no', h.dogTerrain && h.d.t, 'Not suitable')}</select></label></div>
         <div class="row2"><label class="chk"><input type="checkbox" name="cow" ${h.d?.cow ? 'checked' : ''}> Cattle pastures</label><label class="chk"><input type="checkbox" name="h2o" ${h.d?.h2o ? 'checked' : ''}> Water on the way</label></div>
         <label class="field">Dog note<input name="dn2" value="${esc(h.d?.n || '')}"></label>
         <label class="field">Lift, boat or access note<input name="lf" value="${esc(h.lf || '')}"></label>
@@ -3552,7 +4259,7 @@ const Dlg = {
           n: fd.get('n').trim(), ar: fd.get('ar').trim() || 'My hikes', c: fd.get('c'), g: fd.get('g'), sc: fd.get('sc'), ty: fd.get('ty'),
           km: num('km') || 0, up: num('up') || 0, dn: fd.get('ty') === 'trav' ? num('dn') : null, mx: num('mx') || 0, lo: num('lo') || 0,
           ss: [+fd.get('s0'), +fd.get('s1')], tg: [...tags],
-          d: { r: fd.get('dr'), t: fd.get('dt'), cow: fd.get('cow') ? 1 : 0, h2o: fd.get('h2o') ? 1 : 0, n: fd.get('dn2').trim(), src: h.d?.src === 'rule' && fd.get('dr') === h.d.r ? 'rule' : 'gen' },
+          d: { ...(fd.get('dr') ? { r: fd.get('dr') } : {}), ...(fd.get('dt') ? { t: fd.get('dt') } : {}), cow: fd.get('cow') ? 1 : 0, h2o: fd.get('h2o') ? 1 : 0, n: fd.get('dn2').trim(), src: h.d?.src === 'rule' && fd.get('dr') === h.d.r ? 'rule' : 'gen' },
           lf: fd.get('lf').trim(), b: fd.get('b').trim(), links: fd.get('links').split('\n').map(s => s.trim()).filter(s => /^https?:\/\//.test(s))
         };
         if (!patch.rg && !HIKES.some(b => b.id === h.id)) patch.rg = h.rg || '';
@@ -3593,7 +4300,7 @@ const Dlg = {
       }
     });
   },
-  /* Ask for a hike: one line for data/requests.md, which the weekly update reads first. */
+  /* Ask for a hike: one line for data/requests.md, the wish list. Nothing is promised about when. */
   ask(prefill = '') {
     const line = (what, note) => `- [ ] ${what.trim() || '…'}${note.trim() ? ' — ' + note.trim() : ''} (asked${hasNames() ? ' by ' + personName(0) : ''} on ${fmtDate(todayISO(), { y: true })})`;
     const editUrl = repoUrl('/edit/main/data/requests.md');
@@ -3602,7 +4309,7 @@ const Dlg = {
       body: `<label class="field">Hike, lake, summit or hut<input name="what" value="${esc(prefill)}" placeholder="e.g. Schrecksee from Hinterstein" required></label>
         <label class="field">Anything specific <small>optional</small><input name="note" placeholder="a start point, a variant, good with the dog…"></label>
         <div class="field">Line for the wish list<div class="ask-line" id="askLine"></div></div>
-        <ol class="steps"><li>Copy the line.</li><li>Open the wish list on GitHub (signed in) and paste it under <b>Waiting</b>.</li><li>Press <b>Commit changes</b>. It is added in the next Monday update, checked against OpenStreetMap.</li></ol>`,
+        <ol class="steps"><li>Copy the line.</li><li>Open the wish list on GitHub (signed in) and paste it under <b>Waiting</b>.</li><li>Press <b>Commit changes</b>. It then waits on the list until somebody researches it. Nothing happens by itself, and there is no fixed day.</li></ol>`,
       foot: `<button type="button" class="btn ghost" id="askCopy">Copy the line</button><a class="btn primary" id="askOpen" href="${esc(editUrl)}" target="_blank" rel="noopener">Open the wish list</a>`,
       onOpen: f => {
         const upd = () => { $('#askLine').textContent = line(f.what.value, f.note.value); };
@@ -3620,14 +4327,24 @@ const Dlg = {
     });
   },
   settings() {
-    const sql = SYNC_SQL;
+    const sql = SYNC_SQL, sg = S.sync, cat = Freshness.info(HIKES);
     this.open({
       title: 'Settings',
       body: `<div class="set-sec" style="border:0;padding:0"><h3>The two of you</h3><div class="row2"><label class="field">First name<input name="n0" value="${esc(S.names[0])}" placeholder="Hiker 1"></label><label class="field">Second name<input name="n1" value="${esc(S.names[1])}" placeholder="Hiker 2"></label></div></div>
-        <div class="set-sec"><h3>Dog</h3><div class="row2"><label class="field">Name<input name="dog" value="${esc(S.dogName)}" placeholder="When you know it"></label><label class="field">Size<select name="dogSize">${['small', 'medium', 'large'].map(s => `<option ${S.dogSize === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div><small class="muted">Medium Goldendoodle: ladders, chains and scrambles count as no-go.</small></div>
-        <div class="set-sec"><h3>Home base</h3><div class="row3"><label class="field">Name<input name="hn" value="${esc(S.home.name)}"></label><label class="field">Latitude<input name="hlat" type="number" step="0.0001" value="${S.home.lat}"></label><label class="field">Longitude<input name="hlon" type="number" step="0.0001" value="${S.home.lon}"></label></div><button type="button" class="btn ghost small" id="sPickHome">Pick home on the map</button></div>
-        <div class="set-sec"><h3>Pace</h3><div class="row2"><label class="field">Mode<select name="pm"><option value="auto" ${S.pace.mode === 'auto' ? 'selected' : ''}>Learn from our logged times</option><option value="manual" ${S.pace.mode === 'manual' ? 'selected' : ''}>Fixed factor</option></select></label><label class="field">Factor <small>1.00 = signposted</small><input name="pf" type="number" min="0.5" max="1.5" step="0.01" value="${S.pace.manual}"></label></div></div>
-        <div class="set-sec"><h3>Map</h3><div class="row2"><label class="field">Theme<select name="theme">${[['system', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${S.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Terrain exaggeration <small>${S.exag.toFixed(2)}×</small><input name="exag" type="range" min="1" max="2" step="0.05" value="${S.exag}"></label></div>
+        <div class="set-sec"><h3>Dog</h3><div class="row2"><label class="field">Name<input name="dog" value="${esc(S.dogName)}" placeholder="When you know it"></label><label class="field">Size<select name="dogSize">${['small', 'medium', 'large'].map(s => `<option ${S.dogSize === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div><small class="muted">Ladders, chains and scrambles count as not suitable for any dog.</small></div>
+        <div class="set-sec"><h3>Home base</h3><div class="home-row"><label class="field">Name<input name="hn" value="${esc(S.home.name)}"></label><button type="button" class="btn ghost" id="sPickHome">${ic('i-home')}Pick home on the map</button></div><small class="muted">Drive times start here.</small></div>
+        <div class="set-sec"><h3>Pace and theme</h3><div class="row2"><label class="field">Pace<select name="pm"><option value="auto" ${S.pace.mode === 'auto' ? 'selected' : ''}>Learn from our logged times</option><option value="manual" ${S.pace.mode === 'manual' ? 'selected' : ''}>Fixed factor</option></select></label><label class="field">Theme<select name="theme">${[['system', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${S.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></div>
+        <div class="set-sec"><h3>Sync</h3><div class="sync-row"><span id="syncLine">${esc(Sync.msg || (Sync.configured() ? 'Not signed in' : 'Not set up'))}</span><button type="button" class="btn ghost small" id="sSyncGo">Sign-in and sync</button></div></div>
+        <details class="set-sec set-more"><summary><h3>How difficulty is graded</h3></summary><div class="tablewrap"><table class="grade-table"><thead><tr><th>Cordée</th><th>Switzerland (SAC)</th><th>Austria / Bavaria</th><th>Italy (CAI)</th></tr></thead><tbody>
+          <tr><td><span class="gchip g-easy">Easy</span></td><td>T1 · yellow trail</td><td>valley and blue trails</td><td>T</td></tr>
+          <tr><td><span class="gchip g-moderate">Moderate</span></td><td>T2 · red-white</td><td>red mountain trails</td><td>E</td></tr>
+          <tr><td><span class="gchip g-hard">Hard</span></td><td>T3 · red-white, demanding</td><td>red to black, sure-footed</td><td>EE</td></tr>
+          <tr><td><span class="gchip g-expert">Expert</span></td><td>T4–T6 · blue-white</td><td>black, alpine routes</td><td>EE+ / EEA (via ferrata)</td></tr></tbody></table></div>
+          <small class="muted">Graded by the hardest section. The country columns are an approximate match, not an official equivalence. Distance and climbing show up separately as time.</small></details>
+        <details class="set-sec set-more" id="sAdv"><summary><h3>Advanced</h3><small class="muted">Coordinates, pace factor, map, sync, backup, data sources</small></summary>
+        <div class="set-sec"><h3>Home base, exact position</h3><div class="row2"><label class="field">Latitude<input name="hlat" type="number" step="0.0001" value="${S.home.lat}"></label><label class="field">Longitude<input name="hlon" type="number" step="0.0001" value="${S.home.lon}"></label></div></div>
+        <div class="set-sec"><h3>Pace factor</h3><label class="field">Used with “Fixed factor” <small>1.00 = signposted time</small><input name="pf" type="number" min="0.5" max="1.5" step="0.01" value="${S.pace.manual}"></label></div>
+        <div class="set-sec"><h3>Map</h3><label class="field">Terrain exaggeration <small>${S.exag.toFixed(2)}×</small><input name="exag" type="range" min="1" max="2" step="0.05" value="${S.exag}"></label>
         <label class="chk"><input type="checkbox" name="autoTrace" ${S.autoTrace ? 'checked' : ''}> Trace all hike routes in the background (once, then cached)</label></div>
         ${Sync.shared() ? `<div class="set-sec"><h3>Sync between your devices</h3>
           <small class="muted">Sign in once on each device with your shared account. The logbook, bucket list, your names, the dog and the home base then stay the same everywhere, automatically.</small>
@@ -3643,15 +4360,14 @@ const Dlg = {
           <p class="muted" id="sPhStat" style="margin:6px 0 4px;font-size:13px">Counting…</p>
           <details><summary class="muted" style="cursor:pointer">SQL for photo storage (run once in the Supabase SQL editor)</summary><div class="codebox" id="phSqlBox">${esc(ALBUM_SQL)}</div><button type="button" class="btn ghost small" id="phSqlCopy" style="margin-top:6px">Copy SQL</button></details></div>
         <div class="set-sec"><h3>Backup</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost small" id="sExport">${ic('i-upload')}Export our data</button><button type="button" class="btn ghost small" id="sImport">Import a backup</button></div><small class="muted">The backup file holds the logbook and settings. Photos are not in it; they stay on your devices and in your account.</small></div>
-        <div class="set-sec"><h3>How difficulty is graded</h3><div class="tablewrap"><table class="grade-table"><thead><tr><th>Cordée</th><th>Switzerland (SAC)</th><th>Austria / Bavaria</th><th>Italy (CAI)</th></tr></thead><tbody>
-          <tr><td><span class="gchip g-easy">Easy</span></td><td>T1 · yellow trail</td><td>valley and blue trails</td><td>T</td></tr>
-          <tr><td><span class="gchip g-moderate">Moderate</span></td><td>T2 · red-white</td><td>red mountain trails</td><td>E</td></tr>
-          <tr><td><span class="gchip g-hard">Hard</span></td><td>T3 · red-white, demanding</td><td>red to black, sure-footed</td><td>EE</td></tr>
-          <tr><td><span class="gchip g-expert">Expert</span></td><td>T4–T6 · blue-white</td><td>black, alpine routes</td><td>EE+ / EEA (via ferrata)</td></tr></tbody></table></div>
-          <small class="muted">Graded by the hardest section. The country columns are an approximate match, not an official equivalence. Distance and climbing show up separately as time.</small></div>
-        <div class="set-sec"><h3>Data sources</h3><small class="muted">Map data © OpenStreetMap contributors (ODbL) via OpenFreeMap and OpenMapTiles · terrain from Mapzen/AWS terrain tiles · topo map © OpenTopoMap · satellite © Esri · swisstopo · weather and elevation by Open-Meteo (CC BY 4.0) using DWD, MeteoSwiss and GeoSphere models · routing by BRouter and FOSSGIS OSRM · drive times by OSRM · photos from Wikimedia Commons (credited per photo) · trails overlay by Waymarked Trails · OSM queries via Overpass API. Grades and conditions are indicative; always check local information.</small></div>`,
+        <div class="set-sec"><h3>Data sources</h3><small class="muted">Map data © OpenStreetMap contributors (ODbL) via OpenFreeMap and OpenMapTiles · terrain from Mapzen/AWS terrain tiles · topo map © OpenTopoMap · satellite © Esri · swisstopo · weather and elevation by Open-Meteo (CC BY 4.0) using DWD, MeteoSwiss and GeoSphere models · routing by BRouter and FOSSGIS OSRM · drive times by OSRM · photos from Wikimedia Commons (credited per photo, and listed below) · trails overlay by Waymarked Trails · OSM queries via Overpass API. Grades and conditions are indicative; always check local information.</small>
+        <details><summary class="muted" style="cursor:pointer">Photo credits</summary><ul class="credits">${HIKES.filter(h => PHOTOS[h.id]).map(h => `<li>${esc(h.n)}. ${Media.credit(PHOTOS[h.id])}</li>`).join('')}</ul></details></div>
+        </details>
+        <p class="set-ver">Cordée version <b id="appVersion">${esc(VERSION)}</b><span id="verState"></span><br>${esc(Freshness.line(cat))}</p>`,
       foot: `<button type="button" class="btn ghost" data-close>Close</button><button class="btn primary" type="submit">Save settings</button>`,
       onOpen: f => {
+        $('#sSyncGo').onclick = () => { const d = $('#sAdv'); d.open = true; f.se.scrollIntoView({ block: 'center' }); f.se.focus({ preventScroll: true }); };
+        Update.show(Update.on);
         $('#sPickHome').onclick = () => { $('#dlg').close(); Pick.start('home'); };
         const saveSync = () => { S.sync.url = f.su.value.trim(); S.sync.key = f.sk.value.trim(); S.sync.email = f.se.value.trim(); saveSettings(); Sync.sb = null; };
         $('#sConnect').onclick = async () => { saveSync(); try { $('#syncStatus').textContent = 'Signing in…'; await Sync.signIn(f.se.value.trim(), f.sp.value); Sync.start(); } catch (e) { $('#syncStatus').textContent = e.message; } };
@@ -3801,7 +4517,7 @@ const Gpx = {
           const hiI = t.c.reduce((bi, p, i, a) => (p[2] ?? -1e9) > (a[bi][2] ?? -1e9) ? i : bi, 0);
           const hiP = t.c[hiI], near = [...HK].sort((a, b) => hav(a.start, [s[1], s[0]]) - hav(b.start, [s[1], s[0]]))[0];
           const id = 'my-' + uid(), p = [[s[1], s[0]], [hiP[1], hiP[0]]]; if (!loop) p.push([e[1], e[0]]);
-          const data = { n: f.gn.value.trim() || 'New hike', ar: near && hav(near.start, [s[1], s[0]]) < 25 ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(t.km * 10) / 10, up: t.asc, dn: t.desc, mx: t.mx || 0, lo: Math.round(s[2] ?? t.mn ?? 0), g: f.gg.value, sc: '', tg: [], ss: [5, 10], d: { r: 'free', t: f.gg.value === 'expert' ? 'no' : 'ok' }, b: 'Added from our GPX track.' };
+          const data = { n: f.gn.value.trim() || 'New hike', ar: near && hav(near.start, [s[1], s[0]]) < 25 ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(t.km * 10) / 10, up: t.asc, dn: t.desc, mx: t.mx || 0, lo: Math.round(s[2] ?? t.mn ?? 0), g: f.gg.value, sc: '', tg: [], ss: [5, 10], d: f.gg.value === 'expert' ? { t: 'no' } : {}, b: 'Added from our GPX track.' };
           putItem('hike:' + id, 'hike', data); rebuildHikes(); h = HBY[id];
           putItem('route:' + id, 'route', { c: simplify(t.c, 4).map(q => [Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5, q[2] != null ? Math.round(q[2]) : null]), wk: Routes.key(h), src: 'gpx', ts: Date.now() });
         } else h = HBY[pick];
@@ -3813,14 +4529,15 @@ const Gpx = {
 };
 
 /* ───────────── Read distance, climb and time from a watch or app screenshot ─────────────
-   Text recognition runs in the browser (tesseract.js), so the image never leaves the device. */
+   Text recognition runs in the browser (tesseract.js 5.1.1, in vendor/), so the image never leaves the device. Its engine and the
+   language file are fetched by the library itself, from the CDN below, at fixed versions. */
 const Shot = {
   cdn: 'https://cdn.jsdelivr.net/npm/',
   async read(file, prog) {
-    if (!window.Tesseract) await loadScript(this.cdn + 'tesseract.js@5.1.1/dist/tesseract.min.js');
+    if (!window.Tesseract) await loadScript('vendor/tesseract.min.js');
     const img = await this.prep(file);
     const w = await Tesseract.createWorker('eng', 1, {
-      workerPath: this.cdn + 'tesseract.js@5.1.1/dist/worker.min.js', corePath: this.cdn + 'tesseract.js-core@5.1.1',
+      workerPath: new URL('vendor/tesseract-worker.min.js', location.href).href, corePath: this.cdn + 'tesseract.js-core@5.1.1',
       langPath: this.cdn + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
       logger: m => { if (prog && m.status === 'recognizing text') prog(Math.round(m.progress * 100)); }
     });
@@ -3930,7 +4647,7 @@ const Pick = {
     this.marks.push(new maplibregl.Marker({ element: el }).setLngLat([p[1], p[0]]).addTo(map));
     if (this.pts.length === 1) return this.msg('Now tap the summit, lake or end point.');
     const near = [...HK].sort((a, b) => hav(a.start, p) - hav(b.start, p))[0];
-    const h = enrich({ id: 'my-' + uid(), n: '', ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: this.pts.slice(), ty: 'out', g: 'moderate', sc: 'T2', tg: [], ss: [5, 10], d: { r: 'free', t: 'ok' }, km: 0, up: 0, mx: 0, lo: 0, auto: true, custom: true });
+    const h = enrich({ id: 'my-' + uid(), n: '', ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: this.pts.slice(), ty: 'out', g: 'moderate', sc: 'T2', tg: [], ss: [5, 10], d: {}, km: 0, up: 0, mx: 0, lo: 0, auto: true, custom: true });
     this.stop();
     Dlg.hike(h, true);
   }
@@ -4047,7 +4764,7 @@ const Explore = {
     const loop = havLL(c[0], c[c.length - 1]) < 0.35, p = f.properties;
     const near = [...HK].sort((a, b) => havLL([a.start[1], a.start[0]], c[0]) - havLL([b.start[1], b.start[0]], c[0]))[0];
     const id = 'osm-' + rid, pts = [[c[0][1], c[0][0]], [c[hiI][1], c[hiI][0]]]; if (!loop) pts.push([c[c.length - 1][1], c[c.length - 1][0]]);
-    putItem('hike:' + id, 'hike', { n: p.name, ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: pts, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(st.km * 10) / 10, up: st.asc, dn: st.desc, mx: st.mx || 0, lo: c[0][2] || 0, g: p.g === 'unknown' ? 'moderate' : p.g, sc: p.sac ? 'T' + p.sac : '', tg: [], ss: [5, 10], d: { r: 'free', t: p.sac >= 4 ? 'no' : p.sac === 3 ? 'care' : 'ok' }, b: `Marked route from OpenStreetMap (relation ${rid}).`, links: [`https://hiking.waymarkedtrails.org/#route?id=${rid}`] });
+    putItem('hike:' + id, 'hike', { n: p.name, ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: pts, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(st.km * 10) / 10, up: st.asc, dn: st.desc, mx: st.mx || 0, lo: c[0][2] || 0, g: p.g === 'unknown' ? 'moderate' : p.g, sc: p.sac ? 'T' + p.sac : '', tg: [], ss: [5, 10], d: p.sac >= 4 ? { t: 'no' } : p.sac === 3 ? { t: 'care' } : {}, b: `Marked route from OpenStreetMap (relation ${rid}).`, links: [`https://hiking.waymarkedtrails.org/#route?id=${rid}`] });
     rebuildHikes();
     putItem('route:' + id, 'route', { c: c.map(q => [Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5, q[2]]), wk: Routes.key(HBY[id]), src: 'gpx', ts: Date.now() });
     UI.refresh(); UI.openHike(id); toast('Added to your hikes');
@@ -4410,7 +5127,7 @@ function applyCloudSettings() {
 }
 
 /* ───────────── Sync (Supabase, optional) ───────────── */
-const SUPA_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
+const SUPA_JS = 'vendor/supabase.js';   // 2.117.3
 const SYNC_SQL = `create table if not exists public.cordee_items (
   id text primary key,
   kind text not null,
@@ -4514,7 +5231,7 @@ const Sync = {
   setStatus(s, msg) {
     this.status = s; this.msg = msg;
     const b = $('#btnSync'); if (b) { b.hidden = !this.configured(); b.className = 'icon-btn' + (s === 'ok' ? ' ok' : s === 'err' ? ' err' : ''); b.title = msg; b.setAttribute('aria-label', 'Sync: ' + msg); }
-    const el = $('#syncStatus'); if (el) el.textContent = msg;
+    for (const el of [$('#syncStatus'), $('#syncLine')]) if (el) el.textContent = msg;
   },
   start() {
     if (!this.configured()) { this.setStatus('off', 'Not set up'); return; }
@@ -4573,9 +5290,19 @@ function bindControls() {
   addEventListener('hashchange', () => { const m = location.hash.match(/^#hike-(.+)$/); if (m && HBY[m[1]] && UI.detailId !== m[1] && !Builder.on) UI.openHike(m[1]); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'system') { restyle(); if (UI.detailId) UI.openHike(UI.detailId, { noFly: true }); } });
 }
+/* What a map button does, in words: on hover, on keyboard focus, and when it is held down on a touch screen. */
+function bindTips() {
+  $$('#mapCtrls .ctrl').forEach(b => {
+    let t = 0, held = false; const off = () => { clearTimeout(t); setTimeout(() => b.classList.remove('tip'), held ? 1200 : 0); };
+    b.addEventListener('pointerdown', e => { held = false; if (e.pointerType === 'mouse') return; t = setTimeout(() => { held = true; b.classList.add('tip'); }, 450); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, off);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('click', e => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  });
+}
 function boot() {
   applyTheme(); rebuildHikes(); brandLine();
-  UI.buildFind(); bindControls(); Sheet.init();
+  Media.init(); UI.buildFind(); bindControls(); bindTips(); Sheet.init();
   UI.compute();
   UI.setTab(['hikes', 'find', 'weather', 'log', 'photos'].includes(UI.state.tab) ? UI.state.tab : 'hikes');
   if (window.maplibregl) initMap();
@@ -4583,16 +5310,19 @@ function boot() {
   UI.refresh();
   if (UI.state.wxOnMap) UI.setWxOnMap(true);
   const m = location.hash.match(/^#hike-(.+)$/); if (m && HBY[m[1]]) setTimeout(() => UI.openHike(m[1]), 700);
-  const wx = () => loadOverview().then(() => { UI.syncFind(); UI.refresh(); UI.renderMapDaybar(); }).catch(e => toast('Weather unavailable: ' + e.message, 4000));
+  /* the picks wait a moment for the forecast, then do without it and say so */
+  setTimeout(() => { if (!Weekend.waited) { Weekend.waited = true; Weekend.render(); } }, 4000);
+  const wx = () => loadOverview().then(() => { Weekend.wxState = 'ok'; }, e => { Weekend.wxState = 'failed'; if (!WX) toast('Weather unavailable: ' + e.message, 4000); }).then(() => { Weekend.waited = true; UI.syncFind(); UI.refresh(); UI.renderMapDaybar(); if (UI.state.tab === 'weather') UI.renderWeather(); });
   wx(); setInterval(wx, 30 * 6e4);
   loadDrive().then(() => UI.refresh());
   const snow = () => loadSnow().then(() => { UI.refresh(); if (UI.detailId && HBY[UI.detailId]) UI.loadDetailWeather(HBY[UI.detailId]); }).catch(e => console.warn('snow', e.message));
   snow(); setInterval(snow, 3 * 3600e3);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  Update.start();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   Sync.start();
   setTimeout(() => Album.upload(), 6000);
   loadShippedRoutes().then(got => {
+    Media.redraw();
     if (got) { pushHikeData(); if (UI.detailId && HBY[UI.detailId]) UI.openHike(UI.detailId, { noFly: true }); }
   }).finally(() => setTimeout(() => Routes.background(), 3500));
   loadCatalogue().then(changed => {

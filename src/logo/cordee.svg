@@ -1,0 +1,13 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Rope over ridge. Coordinates and colours are final: change nothing here without changing the app icons (python3 tools/build.py draws them from this file).
+       The rope and its knots are drawn at 80 % around the centre, so that every knot stays inside the circle a phone may cut out of the icon. -->
+  <rect width="512" height="512" fill="#1B2A32"/>
+  <polygon points="0,512 0,360 170,210 260,300 380,150 512,300 512,512" fill="#2C424E"/>
+  <polygon points="0,512 170,210 260,300 380,150 512,512" fill="#38505C"/>
+  <g transform="translate(51.2 51.2) scale(.8)">
+    <path d="M92 392 C170 300 220 330 272 258 C320 192 360 196 404 140" fill="none" stroke="#D9A441" stroke-width="26" stroke-linecap="round"/>
+    <circle cx="92" cy="392" r="40" fill="#4E9BB8"/>
+    <circle cx="272" cy="258" r="40" fill="#D97B96"/>
+    <circle cx="404" cy="140" r="34" fill="#F3F5F1"/>
+  </g>
+</svg>

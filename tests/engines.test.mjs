@@ -8,7 +8,7 @@ const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const scripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 
 /* ---------- Safety Net Score ---------- */
-const sn = (() => { const s = scripts(read('safety-net/index.html')).filter(x => /NETSCORE/.test(x)); const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(s[0], ctx); vm.runInContext(s[1], ctx); return ctx.NETSCORE; })();
+const sn = (() => { const s = scripts(read('safety-net/index.html')).filter(x => /NETSCORE/.test(x)); const ctx = { Date }; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(s[0], ctx); vm.runInContext(s[1], ctx); return ctx.NETSCORE; })();
 const EX = { grossAnnual: 55000, netMonthly: 3000, essential: 2000, otherIncome: 0, savings: 8000, monthlySaving: 500, age: 35, years: 10, children: 0, deTaxClass: '1', dkMemberYears: 1, seMemberMonths: 12, beCategory: 'isole', taxOverride: null, netBenefitOverride: null };
 const top = code => { const cur = sn.DATA.C[code].cur; return sn.compute(code, sn.convertProfile({ ...EX, grossAnnual: 300000, netMonthly: 14000 }, 'EUR', cur), {}); };
 

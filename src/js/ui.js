@@ -1,9 +1,9 @@
 /* ───────────── UI ───────────── */
-const F_DEFAULT = { grades: [], km: [0, 26], up: 2300, drive: 480, dog: 'any', status: 'all', countries: [], tags: [], season: false, loop: false, lift: false, wx: false, nosnow: false, area: '' };
+const F_DEFAULT = { grades: [], km: [0, 26], up: 2300, drive: 480, dog: 'any', status: 'all', countries: [], tags: [], season: false, loop: false, lift: false, wx: false, nosnow: false, ex: false, exKnown: false, area: '' };
 const UI = {
   state: Object.assign({ tab: 'hikes', q: '', sort: 'weather', inView: false, wxOnMap: false, dDay: null }, LS.get('ui', {})),
-  filtered: null, detailId: null,
-  save() { LS.set('ui', { ...this.state, dDay: null }); },
+  filtered: null, detailId: null, lastId: null, ctx: null, dDate: null,
+  save() { LS.set('ui', { ...this.state, dDay: null }); },   // dDay: kept so that what older copies stored still fits
   f() { return (this.state.f = Object.assign(structuredClone(F_DEFAULT), this.state.f || {})); },
 
   /* Filtering */
@@ -25,6 +25,8 @@ const UI = {
     if (f.lift && !h.lift) return false;
     if (f.area && h.ar !== f.area) return false;
     if (f.wx && WX) { const s = dayScore(wxOf(h), wxDay); if (s == null || s < 55) return false; }
+    if (f.ex && h.ex === 2) return false;                    // unknown stays in and says so…
+    if (f.ex && f.exKnown && h.ex == null) return false;     // …unless only known ones are wanted
     if (f.nosnow && SNOW) { const cm = snowCm(h); if (cm != null && cm >= SNOW_MIN) return false; }
     const q = norm(this.state.q).trim();
     if (q && !q.split(/\s+/).every(t => h.q.includes(t))) return false;
@@ -42,7 +44,7 @@ const UI = {
     return list.slice().sort(by);
   },
   refresh() {
-    this.compute(); this.renderList(); this.renderChips(); pushHikeData(); renderWxMarkers();
+    this.compute(); this.renderList(); this.renderChips(); Weekend.render(); Freshness.render(); pushHikeData(); renderWxMarkers();
     const n = this.filtered.length; $('#fShow').textContent = `Show ${n} hike${n === 1 ? '' : 's'}`;
     if (this.state.tab === 'weather') this.renderWeather();
     this.save(); Routes.background();
@@ -51,13 +53,14 @@ const UI = {
   /* Rows */
   row(h, dm, extra = '') {
     const w = wxOf(h), st = dogStatus(h), done = dm[h.id];
-    const wx = w ? (() => { const [i] = wmo(w.code[wxDay]); return `<span class="wx-mini" title="${esc(wmo(w.code[wxDay])[1])} at the top">${ic(i)}${Math.round(w.tx[wxDay])}°</span>`; })() : '';
+    const wx = w ? (() => { const [i] = wmo(w.code[wxDay]); return `<span class="wx-mini" title="${esc(wmo(w.code[wxDay])[1])} at the top">${ic(i)}${deg(w.tx[wxDay])}</span>`; })() : '';
+    const f = this.f(), cm = snowCm(h);
     return `<li class="hike-row" tabindex="0" data-id="${h.id}">
-      <span class="gdot g-${h.g}" title="${GL[h.g]}"></span>
+      ${Media.thumb(h)}
       <div class="row-main">
-        <div class="row-name">${esc(h.n)}${isNewHike(h) ? '<span class="badge-new">New</span>' : ''}${done ? `<span class="badge-done" title="Done ${done.length}×">${ic('i-check')}</span>` : isWish(h.id) ? `<span class="badge-wish" title="On the bucket list">${ic('i-star')}</span>` : ''}</div>
+        <div class="row-name"><span class="gdot g-${h.g}" role="img" aria-label="${GL[h.g]}" title="${GL[h.g]}"></span><span>${esc(h.n)}</span>${isNewHike(h) ? '<span class="badge-new">New</span>' : ''}${done ? `<span class="badge-done" title="Done ${done.length}×">${ic('i-check')}</span>` : isWish(h.id) ? `<span class="badge-wish" title="On the bucket list">${ic('i-star')}</span>` : ''}</div>
         <div class="row-meta"><span>${fmtKm(h.km)}</span><span>↑ ${fmtM(h.up)}</span><span>${fmtDur(yourTime(h))}</span><span>${ic('i-car')} ${fmtDur(driveMin(h))}</span></div>
-        <div class="row-area">${esc(h.ar)} · ${h.c}${!inSeason(h) ? ' · <em>out of season</em>' : ''}${snowCm(h) >= SNOW_MIN ? ` · <em title="Model estimate at the top">snow ${snowCm(h)} cm</em>` : ''}</div>
+        <div class="row-area">${esc(h.ar)} · ${h.c}${!inSeason(h) ? ' · <em>out of season</em>' : ''}${cm >= SNOW_MIN ? ` · <em title="Model estimate at the top">snow ${cm} cm</em>` : f.nosnow && cm == null ? ' · <em>snow not known</em>' : ''}${f.ex ? ` · <em>${h.ex == null ? 'exposure not known' : EXPOSURE[h.ex].toLowerCase()}</em>` : ''}</div>
       </div>
       <div class="row-side">${extra}${wx}<span class="dog-mini dog-${st.s}" title="${esc(st.label)}">${ic('i-paw')}</span></div>
     </li>`;
@@ -65,9 +68,15 @@ const UI = {
   bindRows(root) {
     root.querySelectorAll('.hike-row').forEach(li => {
       li.addEventListener('click', () => this.openHike(li.dataset.id));
-      li.addEventListener('keydown', e => { if (e.key === 'Enter') this.openHike(li.dataset.id); });
+      li.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openHike(li.dataset.id); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { let n = li; do n = e.key === 'ArrowDown' ? n.nextElementSibling : n.previousElementSibling; while (n && !n.matches('.hike-row')); if (n) { e.preventDefault(); n.focus(); } }
+      });
     });
+    this.markLast(root);
   },
+  /* The hike that was open last stays marked where you left it. */
+  markLast(root = document) { root.querySelectorAll('.hike-row,.pick').forEach(li => { const on = li.dataset.id === this.lastId; li.classList.toggle('last', on); on ? li.setAttribute('aria-current', 'true') : li.removeAttribute('aria-current'); }); },
   renderList() {
     if (!this.filtered) this.compute();
     let list = this.filtered;
@@ -77,12 +86,12 @@ const UI = {
     $('#countLabel').textContent = this.state.inView ? `${list.length} in view · ${this.filtered.length} match` : `${list.length} hike${list.length === 1 ? '' : 's'}`;
     const q = (this.state.q || '').trim();
     $('#hikeList').innerHTML = list.length ? list.map(h => this.row(h, dm)).join('') :
-      `<li class="empty"><strong>No hikes match</strong>Loosen a filter in Find, or add your own hike on the map.${q ? `<br><button type="button" class="btn ghost small" id="askEmpty">${ic('i-plus')}Ask for “${esc(q)}” in the weekly update</button>` : ''}</li>`;
+      `<li class="empty"><strong>No hikes match</strong>Loosen a filter in Find, or add your own hike on the map.${q ? `<br><button type="button" class="btn ghost small" id="askEmpty">${ic('i-plus')}Put “${esc(q)}” on the wish list</button>` : ''}</li>`;
     this.bindRows($('#hikeList'));
     const ask = $('#askEmpty'); if (ask) ask.onclick = () => Dlg.ask(q);
     this.renderNews();
   },
-  /* "New this week" strip above the list, until it is dismissed */
+  /* New hikes strip above the list, until it is dismissed */
   renderNews() {
     const box = $('#newsBar'); if (!box) return;
     const seen = LS.get('newsSeen', '');
@@ -112,6 +121,7 @@ const UI = {
     if (f.lift) add('Lift or boat', () => f.lift = false);
     if (f.wx) add('Good weather', () => f.wx = false);
     if (f.nosnow) add('Snow-free now', () => f.nosnow = false);
+    if (f.ex) add(f.exKnown ? 'No serious exposure, known only' : 'No serious exposure', () => { f.ex = false; f.exKnown = false; });
     if (f.area) add(f.area, () => f.area = '');
     const box = $('#activeFilters');
     box.innerHTML = chips.map((c, i) => `<span class="chip">${esc(c.label)}<button data-i="${i}" aria-label="Remove filter ${esc(c.label)}">${ic('i-close')}</button></span>`).join('');
@@ -121,13 +131,15 @@ const UI = {
   /* Tabs & sheet */
   setTab(tab) {
     if (this.detailId) this.closeDetail(true);
-    this.state.tab = tab;
+    const same = this.state.tab === tab; this.state.tab = tab;
     $$('.tabs [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
     $$('.views > .view').forEach(v => v.hidden = v.dataset.view !== tab);
     if (tab === 'weather') this.renderWeather();
     if (tab === 'log') this.renderLog();
     if (tab === 'photos') Album.render();
-    if (tab === 'hikes') this.renderList();
+    if (tab === 'hikes') { this.renderList(); Weekend.render(); }
+    if (same) { const c = this.ctx; if (c && c.tab === tab) this.restoreScroll(c); }
+    this.ctx = null;
     this.save();
   },
 
@@ -152,11 +164,13 @@ const UI = {
       this.syncFind(); this.refreshSoon();
     };
     ['#fKmMin', '#fKmMax', '#fUp', '#fDrive'].forEach(s => $(s).addEventListener('input', rng));
-    [['#fSeason', 'season'], ['#fLoop', 'loop'], ['#fLift', 'lift'], ['#fWx', 'wx'], ['#fSnow', 'nosnow']].forEach(([s, k]) => $(s).addEventListener('change', e => { this.f()[k] = e.target.checked; this.refresh(); }));
+    [['#fSeason', 'season'], ['#fLoop', 'loop'], ['#fLift', 'lift'], ['#fWx', 'wx'], ['#fSnow', 'nosnow'], ['#fEx', 'ex'], ['#fExKnown', 'exKnown']].forEach(([s, k]) => $(s).addEventListener('change', e => { this.f()[k] = e.target.checked; this.syncFind(); this.refresh(); }));
     $('#fReset').onclick = () => { this.state.f = structuredClone(F_DEFAULT); this.syncFind(); this.refresh(); };
-    $('#fShow').onclick = () => { this.setTab('hikes'); fitRegion(); };
+    $('#fShow').onclick = () => { this.setTab('hikes'); this.toList(); fitRegion(); };
     this.syncFind();
   },
+  /* straight to the list, past the picks */
+  toList(always) { const v = $('#view-hikes'), l = $('.list-head', v); if (isPhone()) Sheet.atLeast(1); v.scrollTop = always || $('#activeFilters').children.length ? l.offsetTop - 8 : 0; },
   refreshSoon: debounce(function () { UI.refresh(); }, 250),
   syncFind() {
     const f = this.f();
@@ -171,6 +185,7 @@ const UI = {
     $('#oUp').textContent = f.up < 2300 ? '≤ ' + fmtM(f.up) : 'Any';
     $('#oDrive').textContent = f.drive < 480 ? '≤ ' + fmtDur(f.drive) : 'Any';
     $('#fSeason').checked = f.season; $('#fLoop').checked = f.loop; $('#fLift').checked = f.lift; $('#fWx').checked = f.wx; $('#fSnow').checked = f.nosnow;
+    $('#fEx').checked = f.ex; $('#fExKnown').checked = f.exKnown; $('#fExKnown').disabled = !f.ex; $('#fExN').textContent = `known for ${HK.filter(h => h.ex != null).length} of ${HK.length} hikes`;
     $('#fWxDay').textContent = WX ? fmtDate(WX.days[wxDay], { wd: true }) : 'today';
     const n = this.filtered ? this.filtered.length : HK.length;
     $('#fShow').textContent = `Show ${n} hike${n === 1 ? '' : 's'}`;
@@ -178,18 +193,17 @@ const UI = {
 
   /* Weather tab */
   dayBar(box, onPick) {
-    if (!WX) { box.innerHTML = '<span class="muted">Loading forecast…</span>'; return; }
-    const avg = i => { const v = (this.filtered || HK).map(h => wxOf(h)).filter(Boolean); const c = {}; v.forEach(w => c[w.code[i]] = (c[w.code[i]] || 0) + 1); const code = +Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; return { code, tx: v.reduce((s, w) => s + (w.tx[i] || 0), 0) / Math.max(1, v.length) }; };
-    box.innerHTML = WX.days.map((d, i) => { const a = avg(i); return `<button class="day" data-i="${i}" aria-pressed="${i === wxDay}"><span>${i === 0 ? 'Today' : WD[new Date(d + 'T12:00').getDay()]}</span>${ic(wmo(a.code)[0])}<b>${Math.round(a.tx)}°</b></button>`; }).join('');
+    if (!WX) { box.innerHTML = `<span class="muted">${Weekend.wxState === 'failed' ? 'No forecast: the weather service cannot be reached.' : 'Loading forecast…'}</span>`; return; }
+    const avg = i => { const v = (this.filtered || HK).map(h => wxOf(h)).filter(Boolean); const c = {}; v.forEach(w => c[w.code[i]] = (c[w.code[i]] || 0) + 1); const code = +Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; return { code, tx: (t => t.length ? t.reduce((s, x) => s + x, 0) / t.length : null)(v.map(w => w.tx[i]).filter(x => x != null)) }; };
+    box.innerHTML = WX.days.map((d, i) => { const a = avg(i); return `<button class="day" data-i="${i}" aria-pressed="${i === wxDay}"><span>${dayLabel(d)}</span>${ic(wmo(a.code)[0])}<b>${deg(a.tx)}</b></button>`; }).join('');
     box.querySelectorAll('.day').forEach(b => b.onclick = () => { wxDay = +b.dataset.i; onPick(); });
   },
   renderWeather() {
     const pick = () => { this.syncFind(); this.refresh(); this.renderWeather(); this.renderMapDaybar(); };
     this.dayBar($('#wxDays'), pick);
     $('#wxOnMap').checked = this.state.wxOnMap;
-    if (!WX) { $('#wxBest').innerHTML = '<li class="empty">Forecast is loading…</li>'; return; }
-    const age = Math.round((Date.now() - WX.ts) / 6e4);
-    $('#wxUpdated').textContent = age < 2 ? 'Updated just now' : `Updated ${age} min ago`;
+    if (!WX) { $('#wxBest').innerHTML = `<li class="empty">${Weekend.wxState === 'failed' ? 'Weather unavailable right now.' : 'Forecast is loading…'}</li>`; $('#wxWeekend').innerHTML = ''; $('#wxAreas').innerHTML = ''; $('#wxUpdated').textContent = ''; return; }
+    $('#wxUpdated').textContent = `Forecast of ${stampTime(WX.ts)}`;
     this.renderWeekend();
     const list = (this.filtered || HK).map(h => ({ h, s: dayScore(wxOf(h), wxDay) })).filter(x => x.s != null)
       .sort((a, b) => (b.s - (inSeason(b.h) ? 0 : 40)) - (a.s - (inSeason(a.h) ? 0 : 40)));
@@ -201,39 +215,15 @@ const UI = {
     for (const x of list) (areas[x.h.ar] = areas[x.h.ar] || []).push(x);
     $('#wxAreas').innerHTML = Object.entries(areas).map(([a, xs]) => {
       const s = Math.round(xs.reduce((t, x) => t + x.s, 0) / xs.length), w = wxOf(xs[0].h);
-      return { a, s, html: `<div class="wx-area"><span>${esc(a)} <span class="muted">· ${xs.length}</span></span><span class="wx-mini">${ic(wmo(w.code[wxDay])[0])}${Math.round(w.tx[wxDay])}°</span><span class="score ${scoreCls(s)}">${s}</span></div>` };
+      return { a, s, html: `<div class="wx-area"><span>${esc(a)} <span class="muted">· ${xs.length}</span></span><span class="wx-mini">${ic(wmo(w.code[wxDay])[0])}${deg(w.tx[wxDay])}</span><span class="score ${scoreCls(s)}">${s}</span></div>` };
     }).sort((p, q) => q.s - p.s).map(x => x.html).join('');
   },
-  /* Weekend pick: three hikes for the coming Saturday or Sunday, weighing the forecast, the drive, snow,
-     season, the dog and what you have not done yet. One per area, so the three are real alternatives. */
+  /* The same three picks as above the hike list, from the same arithmetic. */
   renderWeekend() {
     const box = $('#wxWeekend'); if (!box) return;
-    if (!WX || !WX.days) { box.innerHTML = ''; return; }
-    const days = WX.days.map((t, i) => ({ i, wd: new Date(t + 'T12:00').getDay() })).filter(d => d.wd === 6 || d.wd === 0).slice(0, 2);
-    if (!days.length) { box.innerHTML = ''; return; }
-    const dm = doneMap(), withDog = !!dogName(), cand = [];
-    for (const h of HK) {
-      if (h.g === 'expert' && !isWish(h.id)) continue;
-      const cm = snowCm(h); if (cm != null && cm >= 30) continue;
-      if (withDog && dogStatus(h).s === 'no') continue;
-      let best = null;
-      for (const d of days) { const s = dayScore(wxOf(h), d.i); if (s != null && (!best || s > best.s)) best = { s, i: d.i }; }
-      if (!best || best.s < 55) continue;
-      const drive = driveMin(h), why = [];
-      let v = best.s - Math.max(0, drive - 60) / 6;
-      if (!inSeason(h)) v -= 25;
-      if (cm != null && cm >= SNOW_MIN) { v -= 15; why.push(`${cm} cm of snow at the top`); } else if (cm != null) why.push('snow-free');
-      if (dm[h.id]) v -= 12; else why.push('not done yet');
-      if (isWish(h.id)) { v += 8; why.push('on your bucket list'); }
-      if (withDog && dogStatus(h).s === 'good') { v += 4; why.push('good with ' + dogName()); }
-      cand.push({ h, v, s: best.s, i: best.i, drive, why });
-    }
-    cand.sort((a, b) => b.v - a.v);
-    const picks = [], seen = new Set();
-    for (const c of cand) { if (seen.has(c.h.ar)) continue; seen.add(c.h.ar); picks.push(c); if (picks.length === 3) break; }
-    if (!picks.length) { box.innerHTML = `<h3 class="sec-title">Weekend pick</h3><p class="muted" style="margin:0 0 14px">No hike has a good enough forecast for this weekend yet. Look again nearer the day.</p>`; return; }
-    box.innerHTML = `<h3 class="sec-title">Weekend pick <span class="muted">· ${days.map(d => fmtDate(WX.days[d.i], { wd: true })).join(' and ')}</span></h3><ol class="hike-list" id="wxPicks" style="margin-bottom:16px">${picks.map(c =>
-      `<li class="pick-why">${fmtDate(WX.days[c.i], { wd: true })} · ${fmtDur(c.drive)} drive · ${esc(c.why.join(' · '))}</li>` + this.row(c.h, dm, `<span class="score ${scoreCls(c.s)}" title="${scoreWord(c.s)} day">${c.s}</span>`)).join('')}</ol>`;
+    const now = new Date(), days = Weekend.days(now), P = Weekend.picks(HK, days, Weekend.context(now)), dm = doneMap();
+    box.innerHTML = `<h3 class="sec-title">This weekend <span class="muted">· ${days.map(d => fmtDate(d, { wd: true })).join(' and ')}</span></h3><ol class="hike-list" id="wxPicks">${P.map(p =>
+      `<li class="pick-line">${fmtDate(p.iso, { wd: true })} · ${p.pts} points${p.blockers.length ? ' · ' + esc(p.blockers.join(' · ')) : ''}</li>` + this.row(p.h, dm)).join('')}</ol><p class="muted pick-more">The reasons and the working are under Hikes, above the list.</p>`;
     this.bindRows($('#wxPicks'));
   },
   renderMapDaybar() {
@@ -255,7 +245,7 @@ const UI = {
     $('#logStats').innerHTML = [[ids.length, 'Hikes'], [Math.round(km), 'Kilometres'], [nf.format(Math.round(up)), 'Metres up'], [Math.round(hrs), 'Hours'], [top ? nf.format(top) : '–', 'Highest (m)'], [ctry + '/4', 'Countries']]
       .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
     const p = pace();
-    $('#paceCard').innerHTML = `Your pace: <b>${p.f.toFixed(2)}×</b> signposted time. ${p.auto ? `Learned from ${p.n} timed hikes.` : p.n ? `Using your setting until 3 timed hikes are logged (${p.n} so far).` : 'From what you told me (5–10 min faster per hour); it recalibrates after 3 timed hikes.'} A 3 h signpost is about <b>${fmtDur(180 * p.f)}</b> for you.`;
+    $('#paceCard').innerHTML = `Your pace: <b>${p.f.toFixed(2)}×</b> signposted time. ${p.auto ? `Learned from ${p.n} timed hikes.` : p.n ? `Using your setting until 3 timed hikes are logged (${p.n} so far).` : 'The factor set in Settings; it recalibrates after 3 timed hikes.'} A 3 h signpost is about <b>${fmtDur(180 * p.f)}</b> for you.`;
     const areas = {};
     for (const h of HK) { const a = areas[h.ar] = areas[h.ar] || { t: 0, d: 0, c: h.c }; a.t++; if (dm[h.id]) a.d++; }
     const ar = Object.entries(areas).sort((a, b) => b[1].d - a[1].d || b[1].t - a[1].t);
@@ -284,25 +274,49 @@ const UI = {
   /* Detail */
   openHike(id, opts = {}) {
     const h = HBY[id]; if (!h) return;
-    this.detailId = id;
+    const again = this.detailId === id;
+    if (!this.detailId && !this.ctx) this.keepContext(id);
+    this.detailId = this.lastId = id;
     $$('.views > .view').forEach(v => v.hidden = v.id !== 'view-detail');
-    const v = $('#view-detail'); v.scrollTop = 0;
-    this.state.dDay = wxDay;
+    const v = $('#view-detail'), at = again ? v.scrollTop : 0;
+    if (opts.day) this.dDate = opts.day; else if (!again || !this.dDate) this.dDate = WX ? WX.days[wxDay] : todayISO();
     v.innerHTML = this.detailHTML(h);
+    v.scrollTop = at;
     this.bindDetail(h);
     showSelected(h);
     if (!opts.noFly) flyToHike(h);
     if (isPhone()) Sheet.atLeast(1);
+    if (!again) { const t = $('#dTitle'); if (t && !$('#dlg').open) t.focus({ preventScroll: true }); }
     try { history.replaceState(null, '', '#hike-' + id); } catch (e) { }
-    Routes.get(h).then(r => { if (this.detailId !== id) return; showSelected(h); if (!opts.noFly) flyToHike(h); this.renderProfile(h, r); pushHikeData(); })
+    Routes.get(h).then(r => { if (this.detailId !== id) return; showSelected(h); if (!opts.noFly) flyToHike(h); this.renderProfile(h, r); pushHikeData(); const b = $('#view-detail .hero-box'); if (b && !Media.photo(h)) b.innerHTML = Media.poster(h, true); })
       .catch(e => { const p = $('#dProfile'); if (p) p.innerHTML = `<p class="muted">Couldn't trace the route right now (${esc(e.message)}). The waypoints are still shown on the map.</p>`; });
     this.loadDetailWeather(h);
+    Packs.render(h);
     Photos.load(h);
   },
-  closeDetail(silent) {
+  /* Where you were: the tab, how far down, where the row stood, and the map as it was. */
+  keepContext(id) {
+    const v = $(`.views > .view[data-view="${this.state.tab}"]`), row = v && v.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    let cam = null; try { if (map) { const c = map.getCenter(); cam = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }; } } catch (e) { }
+    this.ctx = { tab: this.state.tab, id, top: v ? v.scrollTop : 0, row: row ? row.getBoundingClientRect().top - v.getBoundingClientRect().top : null, pick: !!(row && row.matches('.pick')), cam };
+  },
+  restoreScroll(c) {
+    const v = $(`.views > .view[data-view="${c.tab}"]`); if (!v) return;
+    v.scrollTop = c.top;
+    const row = v.querySelector(`${c.pick ? '.pick' : '.hike-row'}[data-id="${CSS.escape(this.lastId || c.id)}"]`) || v.querySelector(`[data-id="${CSS.escape(c.id)}"]`);
+    if (row && c.row != null && (row.dataset.id === c.id)) v.scrollTop += row.getBoundingClientRect().top - v.getBoundingClientRect().top - c.row;   // the list may have changed above it
+    const btn = row && (row.matches('.pick') ? row.querySelector('.pick-name') : row); if (btn && !$('#dlg').open) btn.focus({ preventScroll: true });
+  },
+  closeDetail(silent, keepMap) {
+    const was = this.detailId, c = this.ctx; if (!was) return;
     this.detailId = null; showSelected(null);
-    if (!silent) { $$('.views > .view').forEach(v => v.hidden = v.dataset.view !== this.state.tab); }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    ringHike(HBY[this.lastId]);
+    this.markLast();
+    if (silent) return;
+    $$('.views > .view').forEach(v => v.hidden = v.dataset.view !== this.state.tab);
+    if (c) { this.restoreScroll(c); if (c.cam && !keepMap && map) { try { map.easeTo({ ...c.cam, padding: { top: 0, right: 0, bottom: 0, left: 0 }, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700 }); } catch (e) { } } }
+    this.ctx = null;
   },
   detailHTML(h) {
     const dm = doneMap(), done = dm[h.id] || [], st = dogStatus(h), p = pace();
@@ -314,19 +328,22 @@ const UI = {
     const m = new Date().getMonth() + 1;
     const winter = m >= 11 || m <= 5 || (h.mx > 1800 && (m === 10 || m === 6));
     const aval = { DE: ['Bavarian avalanche service', 'https://www.lawinenwarndienst-bayern.de/'], AT: h.rg === 'Tyrol' ? ['Euregio avalanche report', 'https://avalanche.report'] : h.rg === 'Salzburg' ? ['Salzburg avalanche service', 'https://lawine.salzburg.at/'] : h.rg === 'Vorarlberg' ? ['Vorarlberg avalanche service', 'https://www.vorarlberg.at/lawine'] : ['Upper Austria avalanche service', 'https://www.land-oberoesterreich.gv.at/lawinenwarndienst.htm'], CH: ['SLF avalanche bulletin', 'https://www.slf.ch/en/avalanche-bulletin-and-snow-situation.html'], IT: /South Tyrol|Trentino/.test(h.rg) ? ['Euregio avalanche report', 'https://avalanche.report'] : ['AINEVA bulletins', 'https://bollettini.aineva.it/'] }[h.c];
+    const wishOn = isWish(h.id);
     return `
     <div class="d-top" id="dTop">
       <button class="icon-btn" id="dBack" aria-label="Back to the list">${ic('i-back')}</button>
       <span class="t">${esc(h.n)}</span>
-      <button class="icon-btn" id="dWish" aria-label="Bucket list" aria-pressed="${isWish(h.id)}" style="${isWish(h.id) ? 'color:var(--gold)' : ''}">${ic('i-star')}</button>
+      <button class="icon-btn" id="dWish" aria-label="Bucket list" aria-pressed="${wishOn}" style="${wishOn ? 'color:var(--gold-ink)' : ''}">${ic('i-star')}</button>
       <button class="icon-btn" id="dEdit" aria-label="Edit hike">${ic('i-edit')}</button>
     </div>
+    ${Media.hero(h)}
     <div class="d-head">
-      <h2>${esc(h.n)}</h2>
+      <h2 id="dTitle" tabindex="-1">${esc(h.n)}</h2>
       <div class="d-sub">${esc(h.ar)}${where ? ' · ' + esc(where) : ''}${h.custom ? ' · added by you' : h.edited ? ' · edited' : ''}</div>
       <div class="d-chips">
         <span class="gchip g-${h.g}">${GL[h.g]}</span>
         ${h.sc ? `<span class="chip" title="${esc(SCALES[h.sc] || h.sc)}">${esc(SCALES[h.sc] || h.sc)}</span>` : ''}
+        <span class="chip${h.ex == null ? ' chip-unk' : h.ex === 2 ? ' chip-warn' : ''}">${exposureText(h)}</span>
         <span class="chip">${TYPE_LABEL[h.ty]}</span>
         ${isNewHike(h) ? `<span class="chip chip-new">New · added ${fmtDate(h.ad)}</span>` : ''}
         <span class="chip" ${inSeason(h) ? '' : 'style="border-color:var(--warn)"'}>${seasonText(h)}${inSeason(h) ? '' : ' · out of season'}</span>
@@ -349,27 +366,29 @@ const UI = {
       <button class="btn ghost" id="dGpx">${ic('i-upload')}GPX</button>
       <a class="btn ghost" id="dDir" href="${(() => { const b = Parking.best(h); return b ? Parking.nav(b, h).g : `https://www.google.com/maps/dir/?api=1&destination=${h.start[0]},${h.start[1]}`; })()}" target="_blank" rel="noopener">${ic('i-car')}Directions</a>
     </div>
+    <div class="d-sec" id="dOffSec"><h3>Offline</h3><div id="dOff"><p class="muted">Looking at what is saved on this device…</p></div></div>
     ${h.lf ? `<div class="note-box">${esc(h.lf)}</div>` : ''}
     <div id="dSimilar"></div>
     <div class="d-sec" id="dPark"><h3>${ic('i-car')} Parking <span class="r" id="dParkNote"></span></h3><div id="dParkList"><p class="muted">Looking for car parks near the start…</p></div></div>
     ${done.length ? `<div class="d-sec"><h3>Our visits</h3><ol class="log-list">${done.map(l => `<li class="log-item"><div class="log-date"><b>${+l.date.slice(8)}</b>${MONTHS[+l.date.slice(5, 7) - 1]} ${l.date.slice(0, 4)}</div><div><div class="log-meta">${l.dur ? fmtDur(l.dur) + ' (signposted ' + fmtDur(logDin(l)) + ')' : 'No time logged'}${l.km ? ' · ' + fmtKm(l.km) + (l.up != null ? ' · ↑ ' + fmtM(l.up) : '') : ''}${l.dog ? ' · with ' + esc(dogName() || 'the dog') : ''}${l.rating ? ' · ' + '★'.repeat(l.rating) : ''}</div>${l.note ? `<div class="log-note">${esc(l.note)}</div>` : ''}${Album.strip(l)}</div><button class="icon-btn" data-edit="${l.id}" aria-label="Edit entry">${ic('i-edit')}</button></li>`).join('')}</ol></div>` : ''}
     <div class="d-sec"><h3>Elevation profile <span class="r" id="dProfNote"></span></h3><div class="profile" id="dProfile"><p class="muted">Tracing the route on the trail network…</p></div></div>
     <div class="d-sec"><h3>Weather <span class="r">trailhead ${fmtM(h.lo)} · top ${fmtM(h.mx)}</span></h3><div id="dWx"><p class="muted">Loading the forecast…</p></div></div>
+    <div class="d-sec"><h3>Exposure <span class="r">separate from the grade</span></h3><p class="d-ex"><b>${exposureText(h)}</b>${h.ex == null ? '. Nobody has checked a source for drops and airy sections on this route yet; the grade does not say it either.' : `${h.exn ? '. ' + esc(h.exn) : ''}${h.exr ? ` <a href="${esc(h.exr)}" target="_blank" rel="noopener">Source</a>` : ''}`}</p></div>
     <div class="d-sec"><h3>${ic('i-paw')} Dog</h3>
       <div class="dogbox"><div class="dog-head dog-${st.s}">${ic('i-paw')}<span>${esc(st.label)}</span></div>
       ${h.d.n ? `<p style="margin:8px 0 0;font-size:13.5px">${esc(h.d.n)}</p>` : ''}
       <ul class="dog-list">${dogReasons(h).map(([c, t]) => `<li class="${c ? 'dog-' + (c === 'bad' ? 'no' : c === 'warn' ? 'care' : 'good') : ''}"><span style="color:var(--ink-2)">${esc(t)}</span></li>`).join('')}</ul>
-      <p class="src-tag">${h.d.src === 'rule' ? 'Based on a published rule for this area.' : 'General guidance from the terrain and area. Check signs at the trailhead.'}</p>
+      <p class="src-tag">${!h.dogRule ? 'Nothing recorded.' : h.d.src === 'rule' ? 'Based on a published rule for this area.' : h.custom || h.edited ? 'As entered by you. Check signs at the trailhead.' : 'General guidance from the terrain and area. Check signs at the trailhead.'}</p>
       <button class="btn ghost small" id="dOsm">Check parks and dog tags on OpenStreetMap</button>
       <div id="dOsmOut"></div></div></div>
-    <div class="d-sec"><h3>${ic('i-camera')} Photos <span class="r">Wikimedia Commons, near the top</span></h3><div class="photos" id="dPhotos"><span class="muted">Looking for photos…</span></div>
+    <div class="d-sec"><h3>${ic('i-camera')} More photos <span class="r">Wikimedia Commons, near the top</span></h3><div class="photos" id="dPhotos"><span class="muted">Looking for photos…</span></div>
       <div class="links">${links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div></div>
     <div class="d-sec"><h3>Plan</h3><dl class="kv-list">
       <dt>${h.sn ? 'Start' : 'Trailhead'}</dt><dd>${h.sn ? '<b>' + esc(h.sn) + '</b> · ' : ''}${h.start[0].toFixed(4)}, ${h.start[1].toFixed(4)} · <a href="https://maps.apple.com/?daddr=${h.start[0]},${h.start[1]}" target="_blank" rel="noopener">Apple Maps</a> · <a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${h.start[0]},${h.start[1]}" target="_blank" rel="noopener">by train or bus</a></dd>
       ${h.ty === 'trav' ? (() => { const f = h.p[h.p.length - 1]; return `<dt>Finish</dt><dd>${h.fn ? '<b>' + esc(h.fn) + '</b> · ' : ''}${f[0].toFixed(4)}, ${f[1].toFixed(4)} · <a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${f[0]},${f[1]}&destination=${h.start[0]},${h.start[1]}" target="_blank" rel="noopener">getting back by train or bus</a></dd>`; })() : ''}
       ${winter && aval ? `<dt>Snow</dt><dd><a href="${aval[1]}" target="_blank" rel="noopener">${aval[0]}</a></dd>` : ''}
       ${h.tk === 'hut' && h.tn ? `<dt>Hut</dt><dd><a href="https://www.google.com/search?q=${encodeURIComponent(h.tn + ' opening times')}" target="_blank" rel="noopener">${esc(h.tn)}: opening times</a></dd>` : ''}
-      ${Array.isArray(h.ref) && h.ref.length ? `<dt>Sources</dt><dd>${h.ref.map(u => { let t = u; try { t = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { } return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`; }).join(' · ')}</dd>` : ''}
+      <dt>Sources</dt><dd>${Array.isArray(h.ref) && h.ref.length ? `${h.ref.map(u => { let t = u; try { t = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { } return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`; }).join(' · ')}<br>` : ''}<span class="ck${h.ck && !h.custom ? '' : ' ck-no'}">${esc(Freshness.hike(h))}</span></dd>
       <dt>Trail map</dt><dd><a href="https://hiking.waymarkedtrails.org/#?map=14/${h.top[0].toFixed(4)}/${h.top[1].toFixed(4)}" target="_blank" rel="noopener">Waymarked Trails</a> · <a href="https://www.openstreetmap.org/#map=15/${h.top[0].toFixed(4)}/${h.top[1].toFixed(4)}" target="_blank" rel="noopener">OpenStreetMap</a></dd>
     </dl>
     ${h.custom ? `<button class="btn ghost small" id="dRoute">${ic('i-draw')}Edit the route on the map</button>` : ''}
@@ -378,7 +397,7 @@ const UI = {
   bindDetail(h) {
     const v = $('#view-detail');
     $('#dBack').onclick = () => this.closeDetail();
-    $('#dWish').onclick = () => { toggleWish(h.id); const on = isWish(h.id); $('#dWish').setAttribute('aria-pressed', on); $('#dWish').style.color = on ? 'var(--gold)' : ''; toast(on ? 'Added to the bucket list' : 'Removed from the bucket list'); pushHikeData(); };
+    $('#dWish').onclick = () => { toggleWish(h.id); const on = isWish(h.id); $('#dWish').setAttribute('aria-pressed', on); $('#dWish').style.color = on ? 'var(--gold-ink)' : ''; toast(on ? 'Added to the bucket list' : 'Removed from the bucket list'); pushHikeData(); };
     $('#dEdit').onclick = () => Dlg.hike(h);
     const dr = $('#dRoute'); if (dr) dr.onclick = () => Builder.start(h);
     $('#dDone').onclick = () => Dlg.log(h);
@@ -440,20 +459,20 @@ const UI = {
   async loadDetailWeather(h) {
     const box = $('#dWx'); if (!box) return;
     try { const d = await loadDetailWx(h); if (this.detailId === h.id) this.renderDetailWx(h, d); }
-    catch (e) { box.innerHTML = `<p class="muted">Forecast unavailable right now (${esc(e.message)}). <button class="btn ghost small" id="dWxRetry">Try again</button></p>`; box.querySelector('#dWxRetry').onclick = () => this.loadDetailWeather(h); }
+    catch (e) { if (this.detailId !== h.id) return; box.innerHTML = `<p class="muted">Forecast unavailable right now (${esc(e.message)}). <button class="btn ghost small" id="dWxRetry">Try again</button></p>`; box.querySelector('#dWxRetry').onclick = () => this.loadDetailWeather(h); }
   },
   renderDetailWx(h, d) {
     const box = $('#dWx'); if (!box) return;
-    const T = d.top.daily, B = d.th.daily, i = clamp(this.state.dDay ?? 0, 0, T.time.length - 1);
+    const T = d.top.daily, B = d.th.daily, i = Math.max(0, [this.dDate, todayISO()].map(x => T.time.indexOf(x)).find(x => x >= 0) ?? 0);
     const ov = { code: T.weather_code, tx: T.temperature_2m_max, tn: T.temperature_2m_min, ps: T.precipitation_sum, pp: T.precipitation_probability_max, sun: T.sunshine_duration, gust: T.wind_gusts_10m_max };
-    const days = T.time.map((t, k) => { const s = dayScore(ov, k); return `<button class="day" data-i="${k}" aria-pressed="${k === i}"><span>${k === 0 ? 'Today' : WD[new Date(t + 'T12:00').getDay()]}</span>${ic(wmo(T.weather_code[k])[0])}<b>${Math.round(T.temperature_2m_max[k])}°</b><span class="score ${scoreCls(s)}" style="height:16px;font-size:11px">${s ?? ''}</span></button>`; }).join('');
+    const days = T.time.map((t, k) => { const s = dayScore(ov, k); return `<button class="day" data-i="${k}" aria-pressed="${k === i}"><span>${dayLabel(t)}</span>${ic(wmo(T.weather_code[k])[0])}<b>${deg(T.temperature_2m_max[k])}</b><span class="score ${scoreCls(s)}">${s ?? '–'}</span></button>`; }).join('');
     const hours = (res) => res.hourly.time.map((t, k) => ({ t, h: +t.slice(11, 13), k })).filter(x => x.t.startsWith(T.time[i]));
     const H = hours(d.top), HB = hours(d.th), hv = (res, key, k) => res.hourly[key] ? res.hourly[key][k] : null;
     const day = H.filter(x => x.h >= 8 && x.h <= 18);
     const fz = day.map(x => hv(d.top, 'freezing_level_height', x.k)).filter(v => v != null);
     const fzMin = fz.length ? Math.min(...fz) : null;
     const storm = day.some(x => (hv(d.top, 'weather_code', x.k) >= 95) || ((hv(d.top, 'cape', x.k) || 0) > 700 && (hv(d.top, 'precipitation_probability', x.k) || 0) >= 35));
-    const sc = dayScore(ov, i);
+    const parts = dayParts(ov, i), sc = parts.score, past = T.time[i] < todayISO();
     const flags = [];
     if (sc != null && sc >= 75) flags.push(['good', 'Great day for it']);
     if (storm) flags.push(['bad', 'Thunderstorm risk in the afternoon: start early, be down by 14:00']);
@@ -462,21 +481,24 @@ const UI = {
     if ((B.temperature_2m_max[i] || 0) >= 28) flags.push(['warn', `Hot at the start (${Math.round(B.temperature_2m_max[i])}°): go early, mind hot ground for paws`]);
     if (!inSeason(h)) flags.push(['warn', `Outside the usual season (${seasonText(h)}): huts and lifts may be closed`]);
     const cm = snowCm(h);
-    if (i <= 1 && cm != null) flags.push(cm >= 30 ? ['bad', `About ${cm} cm of snow at the top now (model estimate): a winter tour, check the avalanche bulletin`] : cm >= SNOW_MIN ? ['warn', `About ${cm} cm of snow at the top now (model estimate): expect snow or ice on the upper path`] : ['good', 'No snow cover at the top now (model estimate)']);
+    if (T.time[i] <= Weekend.iso(new Date(Date.now() + 864e5)) && cm != null) flags.push(cm >= 30 ? ['bad', `About ${cm} cm of snow at the top now (model estimate): a winter tour, check the avalanche bulletin`] : cm >= SNOW_MIN ? ['warn', `About ${cm} cm of snow at the top now (model estimate): expect snow or ice on the upper path`] : ['good', 'No snow cover at the top now (model estimate)']);
     const ls = B.sunset[i] ? latestStart(B.sunset[i].slice(11), yourTime(h)) : null, srMin = B.sunrise[i] ? +B.sunrise[i].slice(11, 13) * 60 + +B.sunrise[i].slice(14, 16) : 0;
     if (ls) flags.push(ls.min < srMin ? ['bad', `Not enough daylight: ${fmtDur(yourTime(h))} of walking does not fit between sunrise and an hour before sunset`] : [ls.min < srMin + 120 ? 'warn' : '', `Leave the car by ${ls.text} to be back an hour before sunset (${B.sunset[i].slice(11)})`]);
+    const or = (v, f) => v == null ? '–' : f(v);
     const col = (title, D, elev, extra) => { const [icn, lbl] = wmo(D.weather_code[i]); return `<div class="wx-col"><h4>${title} · ${fmtM(elev)}</h4>
-      <div class="wx-big">${ic(icn)}<div><b>${Math.round(D.temperature_2m_max[i])}°</b><span>${lbl} · low ${Math.round(D.temperature_2m_min[i])}°</span></div></div>
-      <dl class="wx-kv"><dt>Rain</dt><dd>${(D.precipitation_sum[i] ?? 0).toFixed(1)} mm · ${D.precipitation_probability_max[i] ?? 0}%</dd><dt>Gusts</dt><dd>${Math.round(D.wind_gusts_10m_max[i] ?? 0)} km/h</dd><dt>Sun</dt><dd>${((D.sunshine_duration[i] ?? 0) / 3600).toFixed(1)} h</dd>${extra}</dl></div>`; };
+      <div class="wx-big">${ic(icn)}<div><b>${deg(D.temperature_2m_max[i])}</b><span>${lbl} · low ${deg(D.temperature_2m_min[i])}</span></div></div>
+      <dl class="wx-kv"><dt>Rain</dt><dd>${or(D.precipitation_sum[i], v => v.toFixed(1))} mm · ${or(D.precipitation_probability_max[i], v => v)}%</dd><dt>Gusts</dt><dd>${or(D.wind_gusts_10m_max[i], Math.round)} km/h</dd><dt>Sun</dt><dd>${or(D.sunshine_duration[i], v => (v / 3600).toFixed(1))} h</dd>${extra}</dl></div>`; };
     const sr = B.sunrise[i] ? B.sunrise[i].slice(11) : '–', ss = B.sunset[i] ? B.sunset[i].slice(11) : '–';
     box.innerHTML = `<div class="wx-days">${days}</div>
       <div class="wx-pair">${col('Trailhead', B, h.lo, `<dt>Sunrise</dt><dd>${sr}</dd><dt>Sunset</dt><dd>${ss}</dd>`)}${col(h.tk === 'lake' || h.tk === 'fall' ? 'Highest point' : 'Top', T, h.mx, `<dt>Freezing lvl</dt><dd>${fzMin != null ? nf.format(Math.round(fzMin / 50) * 50) + ' m' : '–'}</dd><dt>UV max</dt><dd>${T.uv_index_max[i] != null ? Math.round(T.uv_index_max[i]) : '–'}</dd>`)}</div>
-      <div class="wx-flags">${sc != null ? `<span class="flag ${sc >= 55 ? 'good' : sc >= 35 ? 'warn' : 'bad'}">Day score ${sc}/100 · ${scoreWord(sc)}</span>` : ''}${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join('')}</div>
-      <div class="hourly">${this.hourlySvg(d.top, H)}</div>`;
-    box.querySelectorAll('.wx-days .day').forEach(b => b.onclick = () => { this.state.dDay = +b.dataset.i; this.renderDetailWx(h, d); });
+      <div class="wx-flags">${sc != null ? `<span class="flag ${sc >= 55 ? 'good' : sc >= 35 ? 'warn' : 'bad'}">Day score ${sc}/100 · ${scoreWord(sc)}</span>` : `<span class="flag">No day score: the forecast gives no ${esc(parts.missing.join(', '))}</span>`}${flags.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join('')}</div>
+      ${sc != null ? `<p class="wx-work">${parts.parts.length ? 'Day score: 100' + parts.parts.map(x => ` − ${Math.round(-x[1])} (${esc(x[0])})`).join('') : 'Day score: nothing taken off 100'}${parts.parts.length ? ` = ${sc}, rounded` : ''}.</p>` : ''}
+      <div class="hourly">${this.hourlySvg(d.top, H)}</div>
+      <p class="wx-work${d.pack || Date.now() - d.ts > 6 * 36e5 ? ' old' : ''}">${d.pack ? 'No signal: this is the forecast saved with “Prepare offline”. ' : ''}Open-Meteo, forecast of ${esc(stampTime(d.ts))}${past ? '. This day has passed' : ''}.</p>`;
+    box.querySelectorAll('.wx-days .day').forEach(b => b.onclick = () => { this.dDate = T.time[+b.dataset.i]; this.renderDetailWx(h, d); box.querySelector('.wx-days [aria-pressed="true"]')?.focus({ preventScroll: true }); });
   },
   hourlySvg(res, H) {
-    const hs = H.filter(x => x.h >= 6 && x.h <= 21); if (!hs.length) return '';
+    const hs = H.filter(x => x.h >= 6 && x.h <= 21 && res.hourly.temperature_2m[x.k] != null); if (hs.length < 2) return '';
     const W = 360, Hh = 92, pl = 26, pr = 14, pt = 14, pb = 18;
     const t = hs.map(x => res.hourly.temperature_2m[x.k]), pp = hs.map(x => res.hourly.precipitation_probability[x.k] ?? 0);
     const tmin = Math.floor(Math.min(...t) - 1), tmax = Math.ceil(Math.max(...t) + 1);
@@ -491,7 +513,7 @@ const UI = {
   }
 };
 
-/* A badge once earned stays earned, even when the weekly update adds hikes to an area. */
+/* A badge once earned stays earned, even when hikes are added to an area. */
 function keepBadges(list) {
   const it = ITEMS['cfg:badges'], had = new Set(it && !it.x && it.d && Array.isArray(it.d.earned) ? it.d.earned : []);
   const now = list.filter(b => b.on).map(b => b.t), fresh = now.filter(t => !had.has(t));

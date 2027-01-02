@@ -1,6 +1,6 @@
 # Inbox: what's already handled
 
-We drop trail-sign photos, route screenshots and a spreadsheet of hikes we'd like into our "Cordée hikes inbox" folder on Google Drive. A daily check reads anything not listed below, adds the hikes, and lists it here. Only file names and hike names are kept; the photos and spreadsheets never go into this repository.
+We drop trail-sign photos, route screenshots and a spreadsheet of hikes we'd like into our "Cordée hikes inbox" folder on Google Drive. When the folder is next gone through, anything not listed below is read, its hikes are added, and it is listed here. Only file names and hike names are kept; the photos and spreadsheets never go into this repository.
 
 ## Files
 

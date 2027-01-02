@@ -106,11 +106,14 @@ function hikeLayers(C) {
     { id: 'sel-case', type: 'line', source: 'sel', layout: lj, paint: { 'line-color': C.case, 'line-width': zi(7, 5, 14, 11) } },
     { id: 'sel-line', type: 'line', source: 'sel', layout: lj, paint: { 'line-color': gradeExpr(C), 'line-width': zi(7, 3, 14, 6.5) } },
     { id: 'sel-prog', type: 'line', source: 'prog', layout: lj, paint: { 'line-color': C.glow, 'line-width': zi(7, 3, 14, 6.5) } },
+    /* far out, hikes that would sit on top of each other share one badge with their number */
+    { id: 'hk-cl', type: 'circle', source: 'hikes', filter: ['has', 'point_count'], paint: { 'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 25, 20], 'circle-color': '#1B2A32', 'circle-stroke-color': '#D9A441', 'circle-stroke-width': 2 } },
+    { id: 'hk-cl-n', type: 'symbol', source: 'hikes', filter: ['has', 'point_count'], layout: { 'text-field': ['to-string', ['get', 'point_count']], 'text-font': F_BOLD, 'text-size': 12.5, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#F3F5F1' } },
     { id: 'hk-glow', type: 'circle', source: 'hikes', filter: ['==', ['get', 'done'], 1], paint: { 'circle-radius': zi(5, 7, 12, 14), 'circle-color': C.glow, 'circle-blur': 0.6, 'circle-opacity': 0.85 } },
     { id: 'hk-wish', type: 'circle', source: 'hikes', filter: ['==', ['get', 'wish'], 1], paint: { 'circle-radius': zi(5, 6, 12, 11), 'circle-opacity': 0, 'circle-stroke-color': C.gold, 'circle-stroke-width': 2 } },
-    { id: 'hk-pt', type: 'circle', source: 'hikes', paint: { 'circle-radius': zi(5, 3.6, 9, 5.5, 13, 7.5), 'circle-color': gradeExpr(C), 'circle-stroke-color': C.case, 'circle-stroke-width': ['case', ['==', ['get', 'g'], 'expert'], 2, 1.5] } },
-    { id: 'hk-sel', type: 'circle', source: 'hikes', filter: ['==', ['get', 'id'], selectedId || ''], paint: { 'circle-radius': zi(5, 8, 13, 13), 'circle-opacity': 0, 'circle-stroke-color': C.ink, 'circle-stroke-width': 2.5 } },
-    { id: 'hk-lbl', type: 'symbol', source: 'hikes', minzoom: 9.5, layout: { 'text-field': ['get', 'name'], 'text-font': F_BOLD, 'text-size': zi(9.5, 10.5, 14, 12.5), 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': C.ink, 'text-halo-color': C.halo, 'text-halo-width': 1.6 } },
+    { id: 'hk-pt', type: 'circle', source: 'hikes', filter: ['!', ['has', 'point_count']], paint: { 'circle-radius': zi(5, 3.6, 9, 5.5, 13, 7.5), 'circle-color': gradeExpr(C), 'circle-stroke-color': C.case, 'circle-stroke-width': ['case', ['==', ['get', 'g'], 'expert'], 2, 1.5] } },
+    { id: 'hk-sel', type: 'circle', source: 'selpt', paint: { 'circle-radius': zi(5, 8, 13, 13), 'circle-opacity': 0, 'circle-stroke-color': C.ink, 'circle-stroke-width': 2.5 } },
+    { id: 'hk-lbl', type: 'symbol', source: 'hikes', minzoom: 9.5, filter: ['!', ['has', 'point_count']], layout: { 'text-field': ['get', 'name'], 'text-font': F_BOLD, 'text-size': zi(9.5, 10.5, 14, 12.5), 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': C.ink, 'text-halo-color': C.halo, 'text-halo-width': 1.6 } },
     { id: 'home-pt', type: 'circle', source: 'home', paint: { 'circle-radius': 6, 'circle-color': C.lake, 'circle-stroke-color': C.case, 'circle-stroke-width': 2 } },
     { id: 'home-lbl', type: 'symbol', source: 'home', layout: { 'text-field': ['get', 'name'], 'text-font': F_BOLD, 'text-size': 11, 'text-offset': [0, 1], 'text-anchor': 'top' }, paint: { 'text-color': C.lake, 'text-halo-color': C.halo, 'text-halo-width': 1.5 } },
     { id: 'my-case', type: 'line', source: 'mytrack', layout: lj, paint: { 'line-color': '#ffffff', 'line-width': zi(7, 3, 14, 7.5), 'line-opacity': 0.85 } },
@@ -124,7 +127,7 @@ function hikeLayers(C) {
 }
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
-const GEO = { hikes: EMPTY, 'hike-lines': EMPTY, sel: EMPTY, prog: EMPTY, pos: EMPTY, me: EMPTY, mytrack: EMPTY, explore: EMPTY, huts: EMPTY, edit: EMPTY, home: EMPTY, build: EMPTY, 'build-pre': EMPTY };
+const GEO = { hikes: EMPTY, selpt: EMPTY, 'hike-lines': EMPTY, sel: EMPTY, prog: EMPTY, pos: EMPTY, me: EMPTY, mytrack: EMPTY, explore: EMPTY, huts: EMPTY, edit: EMPTY, home: EMPTY, build: EMPTY, 'build-pre': EMPTY };
 
 function buildStyle() {
   setupDem();
@@ -160,6 +163,7 @@ function buildStyle() {
     layers.push({ id: 'wmt', type: 'raster', source: 'wmt', paint: { 'raster-opacity': 0.85 } });
   }
   for (const k in GEO) sources[k] = { type: 'geojson', data: GEO[k] };
+  Object.assign(sources.hikes, { cluster: true, clusterRadius: 34, clusterMaxZoom: 8 });
   sources.hikes.attribution = 'Weather: <a href="https://open-meteo.com" target="_blank">Open-Meteo</a> · Routes: BRouter';
   layers.push(...hikeLayers(C));
   const style = { version: 8, glyphs: GLYPHS, sources, layers, sky: C.sky };
@@ -184,6 +188,8 @@ function initMap() {
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: !isPhone() }), 'bottom-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+  /* The credits stand open when the map appears and fold into the "i" after a few seconds; a tap opens them again. */
+  map.once('load', () => setTimeout(() => { const a = $('#map .maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } }, 6000));
   map.on('load', () => { mapReady = true; pushHikeData(); pushHome(); if (!Builder.on && !UI.detailId && !Trail.on) fitRegion(false); });
   map.on('style.load', () => { pushHikeData(); });
   map.on('error', e => { if (e && e.error) console.warn('map:', e.error.message || e.error); });
@@ -191,7 +197,7 @@ function initMap() {
   map.on('mousemove', e => {
     if (Builder.on) { map.getCanvas().style.cursor = queryAt(e.point, ['build-line', 'build-free']).length ? 'copy' : 'crosshair'; return; }
     if (Pick.on || Edit.on) { map.getCanvas().style.cursor = 'crosshair'; return; }
-    const f = queryAt(e.point, ['hk-pt', 'hl-line', 'ex-line', 'hut-pt']);
+    const f = queryAt(e.point, ['hk-cl', 'hk-pt', 'hl-line', 'ex-line', 'hut-pt']);
     map.getCanvas().style.cursor = f.length ? 'pointer' : '';
   });
   map.on('moveend', debounce(() => { if (UI.state.inView) UI.renderList(); renderWxMarkers(); }, 200));
@@ -213,9 +219,13 @@ function onMapClick(e) {
   if (Builder.on) return Builder.click(e);
   if (Pick.on) return Pick.click(e);
   if (Edit.on) return Edit.click(e);
-  const f = queryAt(e.point, ['hk-pt', 'sel-line', 'hl-line', 'hut-pt', 'ex-line']);
+  const f = queryAt(e.point, ['hk-cl', 'hk-pt', 'sel-line', 'hl-line', 'hut-pt', 'ex-line']);
   if (!f.length) return;
-  const top = f[0];
+  const top = f.find(x => x.layer.id === 'hk-pt') || f[0];
+  if (top.layer.id === 'hk-cl') {
+    map.getSource('hikes').getClusterExpansionZoom(top.properties.cluster_id).then(z => map.easeTo({ center: top.geometry.coordinates, zoom: Math.min(z + 0.4, 12), padding: mapPadding(), duration: 700 })).catch(() => { });
+    return;
+  }
   if (top.layer.id === 'hut-pt') return Explore.hutPopup(top, e.lngLat);
   if (top.layer.id === 'ex-line') return Explore.routePopup(top, e.lngLat);
   UI.openHike(top.properties.id);
@@ -228,13 +238,13 @@ function pushHikeData() {
   const lines = [];
   for (const h of list) { const r = Routes.cached(h); if (r) lines.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.c.map(c => [c[0], c[1]]) }, properties: { id: h.id, g: h.g, done: dm[h.id] ? 1 : 0 } }); }
   setSrc('hike-lines', { type: 'FeatureCollection', features: lines });
-  selFilter();
 }
 function pushHome() { setSrc('home', { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [S.home.lon, S.home.lat] }, properties: { name: S.home.name || 'Home' } }] }); }
-function selFilter() { try { if (map && map.isStyleLoaded() && map.getLayer('hk-sel')) map.setFilter('hk-sel', ['==', ['get', 'id'], selectedId || '']); } catch (e) { } }
+/* A ring around one hike's start: the open hike, and after going back the one that was open last. */
+function ringHike(h) { setSrc('selpt', h ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [h.start[1], h.start[0]] }, properties: { id: h.id } }] } : EMPTY); }
 function showSelected(h) {
   selectedId = h ? h.id : null;
-  selFilter();
+  ringHike(h);
   const r = h && Routes.cached(h);
   setSrc('sel', r ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: r.c.map(c => [c[0], c[1]]) }, properties: { g: h.g } }] } : EMPTY);
   setSrc('prog', EMPTY); setSrc('pos', EMPTY);
@@ -270,8 +280,8 @@ function renderWxMarkers() {
     placed.push(p); if (placed.length > 80) break;
     const [icn] = wmo(w.code[wxDay]);
     const el = document.createElement('button');
-    el.className = 'wxm'; el.title = h.n + ' · ' + scoreWord(s) + ' day at the top';
-    el.innerHTML = ic(icn) + Math.round(w.tx[wxDay]) + '°<i class="' + scoreCls(s) + '"></i>';
+    el.className = 'wxm'; el.title = h.n + ' · ' + (s == null ? 'no day score' : scoreWord(s) + ' day at the top');
+    el.innerHTML = ic(icn) + deg(w.tx[wxDay]) + '<i class="' + scoreCls(s) + '"></i>';
     el.addEventListener('click', ev => { ev.stopPropagation(); UI.openHike(h.id); });
     wxMarkers.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat([h.top[1], h.top[0]]).addTo(map));
   }
@@ -431,6 +441,7 @@ const Routes = {
   },
   get(h, force = false, bg = false) {
     if (!force && this.fresh(h)) return Promise.resolve(this.cached(h));
+    if (!force && navigator.onLine === false) return Packs.line(h).then(l => { if (l) return { ...l, wk: this.key(h), ...lineStats(l.c) }; throw new Error('no signal'); });
     if (this.inflight[h.id]) return this.inflight[h.id];
     return (this.inflight[h.id] = (async () => {
       try {

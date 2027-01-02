@@ -148,7 +148,7 @@ const Dlg = {
         <div class="row2"><label class="field">Highest point m<input name="mx" type="number" step="10" value="${h.mx || ''}" placeholder="auto"></label><label class="field">Trailhead m<input name="lo" type="number" step="10" value="${h.lo || ''}" placeholder="auto"></label></div>
         <div class="row2"><label class="field">Season from<select name="s0">${MONTHS.map((m, i) => opt(i + 1, (h.ss || [1, 12])[0], m)).join('')}</select></label><label class="field">to<select name="s1">${MONTHS.map((m, i) => opt(i + 1, (h.ss || [1, 12])[1], m)).join('')}</select></label></div>
         <div class="field">Features<div class="seg-chips" id="eTags">${TAGS.map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="${tags.has(k)}">${v}</button>`).join('')}</div></div>
-        <div class="row2"><label class="field">Dogs<select name="dr">${opt('free', h.d?.r, 'Allowed')}${opt('leash', h.d?.r, 'Leash required')}${opt('banned', h.d?.r, 'Banned')}</select></label><label class="field">Terrain for the dog<select name="dt">${opt('ok', h.d?.t, 'Fine')}${opt('care', h.d?.t, 'With care')}${opt('no', h.d?.t, 'Not suitable')}</select></label></div>
+        <div class="row2"><label class="field">Dogs<select name="dr">${h.dogRule ? '' : opt('', '', 'Not known')}${opt('free', h.dogRule && h.d.r, 'Allowed')}${opt('leash', h.dogRule && h.d.r, 'Leash required')}${opt('banned', h.dogRule && h.d.r, 'Banned')}</select></label><label class="field">Terrain for the dog<select name="dt">${h.dogTerrain ? '' : opt('', '', 'Not known')}${opt('ok', h.dogTerrain && h.d.t, 'Fine')}${opt('care', h.dogTerrain && h.d.t, 'With care')}${opt('no', h.dogTerrain && h.d.t, 'Not suitable')}</select></label></div>
         <div class="row2"><label class="chk"><input type="checkbox" name="cow" ${h.d?.cow ? 'checked' : ''}> Cattle pastures</label><label class="chk"><input type="checkbox" name="h2o" ${h.d?.h2o ? 'checked' : ''}> Water on the way</label></div>
         <label class="field">Dog note<input name="dn2" value="${esc(h.d?.n || '')}"></label>
         <label class="field">Lift, boat or access note<input name="lf" value="${esc(h.lf || '')}"></label>
@@ -170,7 +170,7 @@ const Dlg = {
           n: fd.get('n').trim(), ar: fd.get('ar').trim() || 'My hikes', c: fd.get('c'), g: fd.get('g'), sc: fd.get('sc'), ty: fd.get('ty'),
           km: num('km') || 0, up: num('up') || 0, dn: fd.get('ty') === 'trav' ? num('dn') : null, mx: num('mx') || 0, lo: num('lo') || 0,
           ss: [+fd.get('s0'), +fd.get('s1')], tg: [...tags],
-          d: { r: fd.get('dr'), t: fd.get('dt'), cow: fd.get('cow') ? 1 : 0, h2o: fd.get('h2o') ? 1 : 0, n: fd.get('dn2').trim(), src: h.d?.src === 'rule' && fd.get('dr') === h.d.r ? 'rule' : 'gen' },
+          d: { ...(fd.get('dr') ? { r: fd.get('dr') } : {}), ...(fd.get('dt') ? { t: fd.get('dt') } : {}), cow: fd.get('cow') ? 1 : 0, h2o: fd.get('h2o') ? 1 : 0, n: fd.get('dn2').trim(), src: h.d?.src === 'rule' && fd.get('dr') === h.d.r ? 'rule' : 'gen' },
           lf: fd.get('lf').trim(), b: fd.get('b').trim(), links: fd.get('links').split('\n').map(s => s.trim()).filter(s => /^https?:\/\//.test(s))
         };
         if (!patch.rg && !HIKES.some(b => b.id === h.id)) patch.rg = h.rg || '';
@@ -211,7 +211,7 @@ const Dlg = {
       }
     });
   },
-  /* Ask for a hike: one line for data/requests.md, which the weekly update reads first. */
+  /* Ask for a hike: one line for data/requests.md, the wish list. Nothing is promised about when. */
   ask(prefill = '') {
     const line = (what, note) => `- [ ] ${what.trim() || '…'}${note.trim() ? ' — ' + note.trim() : ''} (asked${hasNames() ? ' by ' + personName(0) : ''} on ${fmtDate(todayISO(), { y: true })})`;
     const editUrl = repoUrl('/edit/main/data/requests.md');
@@ -220,7 +220,7 @@ const Dlg = {
       body: `<label class="field">Hike, lake, summit or hut<input name="what" value="${esc(prefill)}" placeholder="e.g. Schrecksee from Hinterstein" required></label>
         <label class="field">Anything specific <small>optional</small><input name="note" placeholder="a start point, a variant, good with the dog…"></label>
         <div class="field">Line for the wish list<div class="ask-line" id="askLine"></div></div>
-        <ol class="steps"><li>Copy the line.</li><li>Open the wish list on GitHub (signed in) and paste it under <b>Waiting</b>.</li><li>Press <b>Commit changes</b>. It is added in the next Monday update, checked against OpenStreetMap.</li></ol>`,
+        <ol class="steps"><li>Copy the line.</li><li>Open the wish list on GitHub (signed in) and paste it under <b>Waiting</b>.</li><li>Press <b>Commit changes</b>. It then waits on the list until somebody researches it. Nothing happens by itself, and there is no fixed day.</li></ol>`,
       foot: `<button type="button" class="btn ghost" id="askCopy">Copy the line</button><a class="btn primary" id="askOpen" href="${esc(editUrl)}" target="_blank" rel="noopener">Open the wish list</a>`,
       onOpen: f => {
         const upd = () => { $('#askLine').textContent = line(f.what.value, f.note.value); };
@@ -238,14 +238,24 @@ const Dlg = {
     });
   },
   settings() {
-    const sql = SYNC_SQL;
+    const sql = SYNC_SQL, sg = S.sync, cat = Freshness.info(HIKES);
     this.open({
       title: 'Settings',
       body: `<div class="set-sec" style="border:0;padding:0"><h3>The two of you</h3><div class="row2"><label class="field">First name<input name="n0" value="${esc(S.names[0])}" placeholder="Hiker 1"></label><label class="field">Second name<input name="n1" value="${esc(S.names[1])}" placeholder="Hiker 2"></label></div></div>
-        <div class="set-sec"><h3>Dog</h3><div class="row2"><label class="field">Name<input name="dog" value="${esc(S.dogName)}" placeholder="When you know it"></label><label class="field">Size<select name="dogSize">${['small', 'medium', 'large'].map(s => `<option ${S.dogSize === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div><small class="muted">Medium Goldendoodle: ladders, chains and scrambles count as no-go.</small></div>
-        <div class="set-sec"><h3>Home base</h3><div class="row3"><label class="field">Name<input name="hn" value="${esc(S.home.name)}"></label><label class="field">Latitude<input name="hlat" type="number" step="0.0001" value="${S.home.lat}"></label><label class="field">Longitude<input name="hlon" type="number" step="0.0001" value="${S.home.lon}"></label></div><button type="button" class="btn ghost small" id="sPickHome">Pick home on the map</button></div>
-        <div class="set-sec"><h3>Pace</h3><div class="row2"><label class="field">Mode<select name="pm"><option value="auto" ${S.pace.mode === 'auto' ? 'selected' : ''}>Learn from our logged times</option><option value="manual" ${S.pace.mode === 'manual' ? 'selected' : ''}>Fixed factor</option></select></label><label class="field">Factor <small>1.00 = signposted</small><input name="pf" type="number" min="0.5" max="1.5" step="0.01" value="${S.pace.manual}"></label></div></div>
-        <div class="set-sec"><h3>Map</h3><div class="row2"><label class="field">Theme<select name="theme">${[['system', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${S.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Terrain exaggeration <small>${S.exag.toFixed(2)}×</small><input name="exag" type="range" min="1" max="2" step="0.05" value="${S.exag}"></label></div>
+        <div class="set-sec"><h3>Dog</h3><div class="row2"><label class="field">Name<input name="dog" value="${esc(S.dogName)}" placeholder="When you know it"></label><label class="field">Size<select name="dogSize">${['small', 'medium', 'large'].map(s => `<option ${S.dogSize === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div><small class="muted">Ladders, chains and scrambles count as not suitable for any dog.</small></div>
+        <div class="set-sec"><h3>Home base</h3><div class="home-row"><label class="field">Name<input name="hn" value="${esc(S.home.name)}"></label><button type="button" class="btn ghost" id="sPickHome">${ic('i-home')}Pick home on the map</button></div><small class="muted">Drive times start here.</small></div>
+        <div class="set-sec"><h3>Pace and theme</h3><div class="row2"><label class="field">Pace<select name="pm"><option value="auto" ${S.pace.mode === 'auto' ? 'selected' : ''}>Learn from our logged times</option><option value="manual" ${S.pace.mode === 'manual' ? 'selected' : ''}>Fixed factor</option></select></label><label class="field">Theme<select name="theme">${[['system', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${S.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></div>
+        <div class="set-sec"><h3>Sync</h3><div class="sync-row"><span id="syncLine">${esc(Sync.msg || (Sync.configured() ? 'Not signed in' : 'Not set up'))}</span><button type="button" class="btn ghost small" id="sSyncGo">Sign-in and sync</button></div></div>
+        <details class="set-sec set-more"><summary><h3>How difficulty is graded</h3></summary><div class="tablewrap"><table class="grade-table"><thead><tr><th>Cordée</th><th>Switzerland (SAC)</th><th>Austria / Bavaria</th><th>Italy (CAI)</th></tr></thead><tbody>
+          <tr><td><span class="gchip g-easy">Easy</span></td><td>T1 · yellow trail</td><td>valley and blue trails</td><td>T</td></tr>
+          <tr><td><span class="gchip g-moderate">Moderate</span></td><td>T2 · red-white</td><td>red mountain trails</td><td>E</td></tr>
+          <tr><td><span class="gchip g-hard">Hard</span></td><td>T3 · red-white, demanding</td><td>red to black, sure-footed</td><td>EE</td></tr>
+          <tr><td><span class="gchip g-expert">Expert</span></td><td>T4–T6 · blue-white</td><td>black, alpine routes</td><td>EE+ / EEA (via ferrata)</td></tr></tbody></table></div>
+          <small class="muted">Graded by the hardest section. The country columns are an approximate match, not an official equivalence. Distance and climbing show up separately as time.</small></details>
+        <details class="set-sec set-more" id="sAdv"><summary><h3>Advanced</h3><small class="muted">Coordinates, pace factor, map, sync, backup, data sources</small></summary>
+        <div class="set-sec"><h3>Home base, exact position</h3><div class="row2"><label class="field">Latitude<input name="hlat" type="number" step="0.0001" value="${S.home.lat}"></label><label class="field">Longitude<input name="hlon" type="number" step="0.0001" value="${S.home.lon}"></label></div></div>
+        <div class="set-sec"><h3>Pace factor</h3><label class="field">Used with “Fixed factor” <small>1.00 = signposted time</small><input name="pf" type="number" min="0.5" max="1.5" step="0.01" value="${S.pace.manual}"></label></div>
+        <div class="set-sec"><h3>Map</h3><label class="field">Terrain exaggeration <small>${S.exag.toFixed(2)}×</small><input name="exag" type="range" min="1" max="2" step="0.05" value="${S.exag}"></label>
         <label class="chk"><input type="checkbox" name="autoTrace" ${S.autoTrace ? 'checked' : ''}> Trace all hike routes in the background (once, then cached)</label></div>
         ${Sync.shared() ? `<div class="set-sec"><h3>Sync between your devices</h3>
           <small class="muted">Sign in once on each device with your shared account. The logbook, bucket list, your names, the dog and the home base then stay the same everywhere, automatically.</small>
@@ -261,15 +271,14 @@ const Dlg = {
           <p class="muted" id="sPhStat" style="margin:6px 0 4px;font-size:13px">Counting…</p>
           <details><summary class="muted" style="cursor:pointer">SQL for photo storage (run once in the Supabase SQL editor)</summary><div class="codebox" id="phSqlBox">${esc(ALBUM_SQL)}</div><button type="button" class="btn ghost small" id="phSqlCopy" style="margin-top:6px">Copy SQL</button></details></div>
         <div class="set-sec"><h3>Backup</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost small" id="sExport">${ic('i-upload')}Export our data</button><button type="button" class="btn ghost small" id="sImport">Import a backup</button></div><small class="muted">The backup file holds the logbook and settings. Photos are not in it; they stay on your devices and in your account.</small></div>
-        <div class="set-sec"><h3>How difficulty is graded</h3><div class="tablewrap"><table class="grade-table"><thead><tr><th>Cordée</th><th>Switzerland (SAC)</th><th>Austria / Bavaria</th><th>Italy (CAI)</th></tr></thead><tbody>
-          <tr><td><span class="gchip g-easy">Easy</span></td><td>T1 · yellow trail</td><td>valley and blue trails</td><td>T</td></tr>
-          <tr><td><span class="gchip g-moderate">Moderate</span></td><td>T2 · red-white</td><td>red mountain trails</td><td>E</td></tr>
-          <tr><td><span class="gchip g-hard">Hard</span></td><td>T3 · red-white, demanding</td><td>red to black, sure-footed</td><td>EE</td></tr>
-          <tr><td><span class="gchip g-expert">Expert</span></td><td>T4–T6 · blue-white</td><td>black, alpine routes</td><td>EE+ / EEA (via ferrata)</td></tr></tbody></table></div>
-          <small class="muted">Graded by the hardest section. The country columns are an approximate match, not an official equivalence. Distance and climbing show up separately as time.</small></div>
-        <div class="set-sec"><h3>Data sources</h3><small class="muted">Map data © OpenStreetMap contributors (ODbL) via OpenFreeMap and OpenMapTiles · terrain from Mapzen/AWS terrain tiles · topo map © OpenTopoMap · satellite © Esri · swisstopo · weather and elevation by Open-Meteo (CC BY 4.0) using DWD, MeteoSwiss and GeoSphere models · routing by BRouter and FOSSGIS OSRM · drive times by OSRM · photos from Wikimedia Commons (credited per photo) · trails overlay by Waymarked Trails · OSM queries via Overpass API. Grades and conditions are indicative; always check local information.</small></div>`,
+        <div class="set-sec"><h3>Data sources</h3><small class="muted">Map data © OpenStreetMap contributors (ODbL) via OpenFreeMap and OpenMapTiles · terrain from Mapzen/AWS terrain tiles · topo map © OpenTopoMap · satellite © Esri · swisstopo · weather and elevation by Open-Meteo (CC BY 4.0) using DWD, MeteoSwiss and GeoSphere models · routing by BRouter and FOSSGIS OSRM · drive times by OSRM · photos from Wikimedia Commons (credited per photo, and listed below) · trails overlay by Waymarked Trails · OSM queries via Overpass API. Grades and conditions are indicative; always check local information.</small>
+        <details><summary class="muted" style="cursor:pointer">Photo credits</summary><ul class="credits">${HIKES.filter(h => PHOTOS[h.id]).map(h => `<li>${esc(h.n)}. ${Media.credit(PHOTOS[h.id])}</li>`).join('')}</ul></details></div>
+        </details>
+        <p class="set-ver">Cordée version <b id="appVersion">${esc(VERSION)}</b><span id="verState"></span><br>${esc(Freshness.line(cat))}</p>`,
       foot: `<button type="button" class="btn ghost" data-close>Close</button><button class="btn primary" type="submit">Save settings</button>`,
       onOpen: f => {
+        $('#sSyncGo').onclick = () => { const d = $('#sAdv'); d.open = true; f.se.scrollIntoView({ block: 'center' }); f.se.focus({ preventScroll: true }); };
+        Update.show(Update.on);
         $('#sPickHome').onclick = () => { $('#dlg').close(); Pick.start('home'); };
         const saveSync = () => { S.sync.url = f.su.value.trim(); S.sync.key = f.sk.value.trim(); S.sync.email = f.se.value.trim(); saveSettings(); Sync.sb = null; };
         $('#sConnect').onclick = async () => { saveSync(); try { $('#syncStatus').textContent = 'Signing in…'; await Sync.signIn(f.se.value.trim(), f.sp.value); Sync.start(); } catch (e) { $('#syncStatus').textContent = e.message; } };
@@ -419,7 +428,7 @@ const Gpx = {
           const hiI = t.c.reduce((bi, p, i, a) => (p[2] ?? -1e9) > (a[bi][2] ?? -1e9) ? i : bi, 0);
           const hiP = t.c[hiI], near = [...HK].sort((a, b) => hav(a.start, [s[1], s[0]]) - hav(b.start, [s[1], s[0]]))[0];
           const id = 'my-' + uid(), p = [[s[1], s[0]], [hiP[1], hiP[0]]]; if (!loop) p.push([e[1], e[0]]);
-          const data = { n: f.gn.value.trim() || 'New hike', ar: near && hav(near.start, [s[1], s[0]]) < 25 ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(t.km * 10) / 10, up: t.asc, dn: t.desc, mx: t.mx || 0, lo: Math.round(s[2] ?? t.mn ?? 0), g: f.gg.value, sc: '', tg: [], ss: [5, 10], d: { r: 'free', t: f.gg.value === 'expert' ? 'no' : 'ok' }, b: 'Added from our GPX track.' };
+          const data = { n: f.gn.value.trim() || 'New hike', ar: near && hav(near.start, [s[1], s[0]]) < 25 ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(t.km * 10) / 10, up: t.asc, dn: t.desc, mx: t.mx || 0, lo: Math.round(s[2] ?? t.mn ?? 0), g: f.gg.value, sc: '', tg: [], ss: [5, 10], d: f.gg.value === 'expert' ? { t: 'no' } : {}, b: 'Added from our GPX track.' };
           putItem('hike:' + id, 'hike', data); rebuildHikes(); h = HBY[id];
           putItem('route:' + id, 'route', { c: simplify(t.c, 4).map(q => [Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5, q[2] != null ? Math.round(q[2]) : null]), wk: Routes.key(h), src: 'gpx', ts: Date.now() });
         } else h = HBY[pick];
@@ -431,14 +440,15 @@ const Gpx = {
 };
 
 /* ───────────── Read distance, climb and time from a watch or app screenshot ─────────────
-   Text recognition runs in the browser (tesseract.js), so the image never leaves the device. */
+   Text recognition runs in the browser (tesseract.js 5.1.1, in vendor/), so the image never leaves the device. Its engine and the
+   language file are fetched by the library itself, from the CDN below, at fixed versions. */
 const Shot = {
   cdn: 'https://cdn.jsdelivr.net/npm/',
   async read(file, prog) {
-    if (!window.Tesseract) await loadScript(this.cdn + 'tesseract.js@5.1.1/dist/tesseract.min.js');
+    if (!window.Tesseract) await loadScript('vendor/tesseract.min.js');
     const img = await this.prep(file);
     const w = await Tesseract.createWorker('eng', 1, {
-      workerPath: this.cdn + 'tesseract.js@5.1.1/dist/worker.min.js', corePath: this.cdn + 'tesseract.js-core@5.1.1',
+      workerPath: new URL('vendor/tesseract-worker.min.js', location.href).href, corePath: this.cdn + 'tesseract.js-core@5.1.1',
       langPath: this.cdn + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
       logger: m => { if (prog && m.status === 'recognizing text') prog(Math.round(m.progress * 100)); }
     });
@@ -548,7 +558,7 @@ const Pick = {
     this.marks.push(new maplibregl.Marker({ element: el }).setLngLat([p[1], p[0]]).addTo(map));
     if (this.pts.length === 1) return this.msg('Now tap the summit, lake or end point.');
     const near = [...HK].sort((a, b) => hav(a.start, p) - hav(b.start, p))[0];
-    const h = enrich({ id: 'my-' + uid(), n: '', ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: this.pts.slice(), ty: 'out', g: 'moderate', sc: 'T2', tg: [], ss: [5, 10], d: { r: 'free', t: 'ok' }, km: 0, up: 0, mx: 0, lo: 0, auto: true, custom: true });
+    const h = enrich({ id: 'my-' + uid(), n: '', ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: this.pts.slice(), ty: 'out', g: 'moderate', sc: 'T2', tg: [], ss: [5, 10], d: {}, km: 0, up: 0, mx: 0, lo: 0, auto: true, custom: true });
     this.stop();
     Dlg.hike(h, true);
   }
@@ -665,7 +675,7 @@ const Explore = {
     const loop = havLL(c[0], c[c.length - 1]) < 0.35, p = f.properties;
     const near = [...HK].sort((a, b) => havLL([a.start[1], a.start[0]], c[0]) - havLL([b.start[1], b.start[0]], c[0]))[0];
     const id = 'osm-' + rid, pts = [[c[0][1], c[0][0]], [c[hiI][1], c[hiI][0]]]; if (!loop) pts.push([c[c.length - 1][1], c[c.length - 1][0]]);
-    putItem('hike:' + id, 'hike', { n: p.name, ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: pts, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(st.km * 10) / 10, up: st.asc, dn: st.desc, mx: st.mx || 0, lo: c[0][2] || 0, g: p.g === 'unknown' ? 'moderate' : p.g, sc: p.sac ? 'T' + p.sac : '', tg: [], ss: [5, 10], d: { r: 'free', t: p.sac >= 4 ? 'no' : p.sac === 3 ? 'care' : 'ok' }, b: `Marked route from OpenStreetMap (relation ${rid}).`, links: [`https://hiking.waymarkedtrails.org/#route?id=${rid}`] });
+    putItem('hike:' + id, 'hike', { n: p.name, ar: near ? near.ar : 'My hikes', rg: near?.rg || '', c: near?.c || 'DE', p: pts, hi: 1, ty: loop ? 'loop' : 'trav', km: Math.round(st.km * 10) / 10, up: st.asc, dn: st.desc, mx: st.mx || 0, lo: c[0][2] || 0, g: p.g === 'unknown' ? 'moderate' : p.g, sc: p.sac ? 'T' + p.sac : '', tg: [], ss: [5, 10], d: p.sac >= 4 ? { t: 'no' } : p.sac === 3 ? { t: 'care' } : {}, b: `Marked route from OpenStreetMap (relation ${rid}).`, links: [`https://hiking.waymarkedtrails.org/#route?id=${rid}`] });
     rebuildHikes();
     putItem('route:' + id, 'route', { c: c.map(q => [Math.round(q[0] * 1e5) / 1e5, Math.round(q[1] * 1e5) / 1e5, q[2]]), wk: Routes.key(HBY[id]), src: 'gpx', ts: Date.now() });
     UI.refresh(); UI.openHike(id); toast('Added to your hikes');
@@ -1028,7 +1038,7 @@ function applyCloudSettings() {
 }
 
 /* ───────────── Sync (Supabase, optional) ───────────── */
-const SUPA_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
+const SUPA_JS = 'vendor/supabase.js';   // 2.117.3
 const SYNC_SQL = `create table if not exists public.cordee_items (
   id text primary key,
   kind text not null,
@@ -1132,7 +1142,7 @@ const Sync = {
   setStatus(s, msg) {
     this.status = s; this.msg = msg;
     const b = $('#btnSync'); if (b) { b.hidden = !this.configured(); b.className = 'icon-btn' + (s === 'ok' ? ' ok' : s === 'err' ? ' err' : ''); b.title = msg; b.setAttribute('aria-label', 'Sync: ' + msg); }
-    const el = $('#syncStatus'); if (el) el.textContent = msg;
+    for (const el of [$('#syncStatus'), $('#syncLine')]) if (el) el.textContent = msg;
   },
   start() {
     if (!this.configured()) { this.setStatus('off', 'Not set up'); return; }
@@ -1191,9 +1201,19 @@ function bindControls() {
   addEventListener('hashchange', () => { const m = location.hash.match(/^#hike-(.+)$/); if (m && HBY[m[1]] && UI.detailId !== m[1] && !Builder.on) UI.openHike(m[1]); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'system') { restyle(); if (UI.detailId) UI.openHike(UI.detailId, { noFly: true }); } });
 }
+/* What a map button does, in words: on hover, on keyboard focus, and when it is held down on a touch screen. */
+function bindTips() {
+  $$('#mapCtrls .ctrl').forEach(b => {
+    let t = 0, held = false; const off = () => { clearTimeout(t); setTimeout(() => b.classList.remove('tip'), held ? 1200 : 0); };
+    b.addEventListener('pointerdown', e => { held = false; if (e.pointerType === 'mouse') return; t = setTimeout(() => { held = true; b.classList.add('tip'); }, 450); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, off);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('click', e => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  });
+}
 function boot() {
   applyTheme(); rebuildHikes(); brandLine();
-  UI.buildFind(); bindControls(); Sheet.init();
+  Media.init(); UI.buildFind(); bindControls(); bindTips(); Sheet.init();
   UI.compute();
   UI.setTab(['hikes', 'find', 'weather', 'log', 'photos'].includes(UI.state.tab) ? UI.state.tab : 'hikes');
   if (window.maplibregl) initMap();
@@ -1201,16 +1221,19 @@ function boot() {
   UI.refresh();
   if (UI.state.wxOnMap) UI.setWxOnMap(true);
   const m = location.hash.match(/^#hike-(.+)$/); if (m && HBY[m[1]]) setTimeout(() => UI.openHike(m[1]), 700);
-  const wx = () => loadOverview().then(() => { UI.syncFind(); UI.refresh(); UI.renderMapDaybar(); }).catch(e => toast('Weather unavailable: ' + e.message, 4000));
+  /* the picks wait a moment for the forecast, then do without it and say so */
+  setTimeout(() => { if (!Weekend.waited) { Weekend.waited = true; Weekend.render(); } }, 4000);
+  const wx = () => loadOverview().then(() => { Weekend.wxState = 'ok'; }, e => { Weekend.wxState = 'failed'; if (!WX) toast('Weather unavailable: ' + e.message, 4000); }).then(() => { Weekend.waited = true; UI.syncFind(); UI.refresh(); UI.renderMapDaybar(); if (UI.state.tab === 'weather') UI.renderWeather(); });
   wx(); setInterval(wx, 30 * 6e4);
   loadDrive().then(() => UI.refresh());
   const snow = () => loadSnow().then(() => { UI.refresh(); if (UI.detailId && HBY[UI.detailId]) UI.loadDetailWeather(HBY[UI.detailId]); }).catch(e => console.warn('snow', e.message));
   snow(); setInterval(snow, 3 * 3600e3);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  Update.start();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   Sync.start();
   setTimeout(() => Album.upload(), 6000);
   loadShippedRoutes().then(got => {
+    Media.redraw();
     if (got) { pushHikeData(); if (UI.detailId && HBY[UI.detailId]) UI.openHike(UI.detailId, { noFly: true }); }
   }).finally(() => setTimeout(() => Routes.background(), 3500));
   loadCatalogue().then(changed => {

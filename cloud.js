@@ -9,7 +9,8 @@
     url: 'https://usgsrhwnnmumsbdgcgib.supabase.co',
     key: 'sb_publishable_J1dwK1TQB5ar7ebeplw1yA_f4a1HEt3'
   };
-  const SUPA_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
+  /* supabase-js 2.117.3, kept in this repository next to this file (vendor/), so no other site can change it */
+  const SUPA_JS = ((document.currentScript && document.currentScript.src) || '').replace(/cloud\.js.*$/, '') + 'vendor/supabase.js';
   const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { rawSet.call(localStorage, k, v); } catch (e) { } };

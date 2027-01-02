@@ -6,10 +6,13 @@
 
 Stops with a list of problems if the catalogue is invalid, so a broken
 hike never reaches the published app. Needs only the Python standard
-library (Pillow is used for the icons only if they are missing).
+library (Pillow only when a logo in src/logo/ has changed).
 """
-import json, math, pathlib, re, sys
+import json, math, pathlib, re, sys, urllib.parse
 from datetime import date
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import icons
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, DATA = ROOT / 'src', ROOT / 'data'
@@ -21,7 +24,7 @@ TAGS = {'lake', 'swim', 'summit', 'hut', 'waterfall', 'gorge', 'ridge', 'views',
         'train', 'castle', 'meadow', 'viaferrata'}  # the last four are searchable but not shown as filters
 KINDS = {'peak', 'hut', 'lake', 'pass', 'view', 'ridge', 'fall', 'gorge'}
 TYPES = {'loop', 'out', 'trav'}
-KEYS = ['id', 'n', 'ar', 'rg', 'c', 'p', 'pq', 'hi', 'tn', 'tk', 'ty', 'km', 'up', 'dn', 'mx', 'lo', 'g', 'sc', 'tg', 'ss', 'd', 'lf', 'b', 'ref', 'ad', 'pk']
+KEYS = ['id', 'n', 'ar', 'rg', 'c', 'p', 'pq', 'hi', 'tn', 'tk', 'ty', 'km', 'up', 'dn', 'mx', 'lo', 'g', 'sc', 'tg', 'ss', 'd', 'lf', 'b', 'ref', 'ck', 'ex', 'exn', 'exr', 'ad', 'pk']
 DOG_KEYS = {'r', 't', 'cow', 'h2o', 'n', 'src'}
 PARK_KEYS = {'n', 'p', 'v', 'f', 'x', 'r', 's'}
 PARK_ROLES = {'start', 'finish', 'valley', 'alt'}
@@ -118,6 +121,18 @@ def check(hikes):
                     for k in ('f', 'x'):
                         if k in c and (not isinstance(c[k], str) or not c[k].strip()): W2(f'"{k}" must be a non-empty text')
                     if 's' in c and (not isinstance(c['s'], str) or not c['s'].startswith('https://')): W2('"s" must be an https:// link')
+        if 'ck' in h:   # the day every figure was last compared with its sources
+            try: late = date.fromisoformat(h['ck']) > date.today()
+            except Exception: E('"ck" must be a date like 2026-11-02')
+            else:
+                if late: E('"ck" is in the future')
+                if not h.get('ref'): E('"ck" needs "ref": say what it was checked against')
+        if 'ex' in h:   # exposure: only ever what a source of this hike says
+            if isinstance(h['ex'], bool) or h['ex'] not in (0, 1, 2): E('"ex" must be 0 (none), 1 (some) or 2 (serious); leave it out when it is not known')
+            if h.get('exr') not in (h.get('ref') or []): E('"ex" needs "exr": the link in "ref" that says so')
+        for k in ('exn', 'exr'):
+            if k in h and 'ex' not in h: E(f'"{k}" only goes with "ex"')
+        if 'exn' in h and (not isinstance(h['exn'], str) or not h['exn'].strip()): E('"exn" must be a non-empty text')
         if 'ad' in h:
             try: date.fromisoformat(h['ad'])
             except Exception: E('"ad" must be a date like 2026-11-02')
@@ -166,12 +181,40 @@ def serialise(hikes):
     return '[\n' + ',\n'.join(json.dumps(ordered(h), ensure_ascii=False, separators=(',', ':')) for h in hikes) + '\n]\n'
 
 
+LICENCES = re.compile(r'CC BY(-SA)? \d\.\d( [a-z]{2})?|CC0|Public domain|Attribution')
+
+
+def load_photos(hikes):
+    """data/photos.json: one checked Wikimedia Commons photo per hike id. Returns (photos, problems)."""
+    f = DATA / 'photos.json'
+    if not f.exists(): return {}, []
+    ph, bad, ids = json.loads(f.read_text()), [], {h.get('id') for h in hikes if isinstance(h, dict)}
+    for hid, p in ph.items():
+        E = lambda msg: bad.append(f'photos.json {hid}: {msg}')
+        if hid not in ids: E('no such hike')
+        for k in ('f', 'u', 'a', 'l', 'x'):
+            if not isinstance(p.get(k), str) or not p[k].strip(): E(f'"{k}" is missing')
+        if not LICENCES.fullmatch(p.get('l', '')): E(f'licence "{p.get("l")}" is not one the app may show')
+        if p.get('l', '').startswith('CC') and not str(p.get('lu', '')).startswith('https://creativecommons.org/'): E('a Creative Commons photo needs the link to its licence ("lu")')
+        if not all(isinstance(p.get(k), int) and p[k] >= 780 or k == 'h' and isinstance(p.get(k), int) for k in ('w', 'h')): E('"w" and "h" (size of the original) are needed, at least 780 wide')
+        u = str(p.get('u', ''))
+        if not re.fullmatch(r'[0-9a-f]/[0-9a-f]{2}/[^/?#\s]+', u) or urllib.parse.unquote(u.split('/')[-1]).replace('_', ' ') != p.get('f'): E('"u" must be the address of the same file on upload.wikimedia.org')
+    return ph, bad
+
+
+JS = ['core.js', 'status.js', 'map.js', 'media.js', 'home.js', 'ui.js', 'builder.js', 'album.js', 'parking.js', 'offline.js', 'extras.js']
+
+
 def build(hikes):
     tpl = (SRC / 'index.template.html').read_text()
     css = (SRC / 'styles.css').read_text()
     body = (SRC / 'body.html').read_text()
-    js = '\n'.join((SRC / 'js' / f).read_text() for f in ['core.js', 'map.js', 'ui.js', 'builder.js', 'album.js', 'parking.js', 'extras.js'])
-    data = 'let HIKES = ' + serialise(hikes).rstrip() + ';'
+    version = re.search(r"const V = 'cordee-([^']+)'", (ROOT / 'sw.js').read_text()).group(1)
+    js = '\n'.join((SRC / 'js' / f).read_text() for f in JS).replace('{{VERSION}}', version)
+    mark = re.sub(r'<!--.*?-->|\n\s*', '', (SRC / 'logo' / 'cordee.svg').read_text(), flags=re.S).replace('<svg ', '<svg class="mark" aria-hidden="true" ', 1)
+    body = body.replace('{{MARK}}', mark)
+    photos, _ = load_photos(hikes)
+    data = 'let HIKES = ' + serialise(hikes).rstrip() + ';\nconst PHOTOS = ' + json.dumps(photos, ensure_ascii=False, separators=(',', ':')) + ';'
     html = tpl.replace('{{CSS}}', css).replace('{{BODY}}', body).replace('{{DATA}}', data).replace('{{JS}}', js)
     (ROOT / 'index.html').write_text(html)
     manifest = {
@@ -181,23 +224,8 @@ def build(hikes):
     }
     (ROOT / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
     (ROOT / '.nojekyll').touch()
-    if not all((ROOT / f'icon-{n}.png').exists() for n in (180, 192, 512)):
-        make_icons()
-    print(f'built index.html ({(ROOT / "index.html").stat().st_size // 1024} KB, {len(hikes)} hikes)')
-
-
-def make_icons():
-    from PIL import Image, ImageDraw
-    for size in (180, 192, 512):
-        W = size * 4
-        im = Image.new('RGB', (W, W), (27, 42, 50))
-        d = ImageDraw.Draw(im)
-        d.polygon([(0, W * .78), (W * .28, W * .46), (W * .42, W * .58), (W * .62, W * .32), (W, W * .72), (W, W), (0, W)], fill=(36, 56, 66))
-        pts = [(W * (.16 + .68 * t), W * (.70 - .44 * t) + math.sin(t * math.pi * 2) * W * .07) for t in (i / 100 for i in range(101))]
-        d.line(pts, fill=(184, 134, 42), width=int(W * .035), joint='curve')
-        for t, r, col in ((0, .075, (92, 178, 213)), (50, .075, (222, 107, 140)), (100, .055, (227, 234, 232))):
-            x, y = pts[t]; d.ellipse([x - W * r, y - W * r, x + W * r, y + W * r], fill=col)
-        im.resize((size, size), Image.LANCZOS).save(ROOT / f'icon-{size}.png')
+    icons.make_icons()
+    print(f'built index.html ({(ROOT / "index.html").stat().st_size // 1024} KB, {len(hikes)} hikes, {len(photos)} with a photo, version {version})')
 
 
 if __name__ == '__main__':
@@ -207,6 +235,7 @@ if __name__ == '__main__':
     except json.JSONDecodeError as e:
         sys.exit(f'data/hikes.json is not valid JSON: {e}')
     errors, warnings = check(hikes)
+    errors += load_photos(hikes)[1]
     for w in warnings: print('warning:', w)
     if errors:
         print('\n'.join('error: ' + e for e in errors))
